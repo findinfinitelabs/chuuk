@@ -20,6 +20,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import Counter
+from urllib.parse import urlparse
 
 from src.core.verb_verification import Baseline, renderings
 
@@ -84,6 +85,36 @@ _AUX = {"will", "would", "shall", "should", "can", "could", "may", "might", "mus
 _ADVERB_SUFFIX = ("ly",)
 _ADJ_SUFFIX = ("ful", "less", "ous", "ive", "able", "ible", "al", "ish", "ic")
 _NOUN_SUFFIX = ("tion", "sion", "ment", "ness", "ity", "ship", "hood", "er", "or", "ism")
+
+
+_WOL_DOC_ID = re.compile(r"/wol/d/[^/]+/[^/]+/(\d{5,})")
+
+
+def english_article_url(chuukese_url: str, supplied: str = "") -> tuple[str | None, str | None]:
+    """Which English page to pair with a Chuukese article: ``(url, note)``.
+
+    The editions of a wol.jw.org article share its document id, so a supplied
+    address that is the home page, another article or another site is wrong
+    (usually left over in the form) and the matching one is used instead.
+    ``note`` says so when the supplied address was set aside.
+    """
+    supplied = (supplied or "").strip()
+    found = _WOL_DOC_ID.search(chuukese_url or "")
+    doc_id = found.group(1) if found else None
+    derived = f"https://wol.jw.org/en/wol/d/r1/lp-e/{doc_id}" if doc_id else None
+    if not supplied:
+        return derived, None
+
+    parsed = urlparse(supplied)
+    usable = parsed.hostname == "wol.jw.org" and parsed.path.startswith("/en/") and "/wol/h/" not in parsed.path
+    if usable and doc_id:
+        given = _WOL_DOC_ID.search(parsed.path)
+        usable = bool(given) and given.group(1) == doc_id
+    if usable:
+        return supplied, None
+    if derived:
+        return derived, "The English address given was not this article, so the matching English article was used."
+    return None, "The English address given is not an English article on wol.jw.org."
 
 
 def suggest_grammar(english: str) -> str:

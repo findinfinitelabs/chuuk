@@ -6364,13 +6364,6 @@ def analyze_article_url():
     if not url.startswith(("http://", "https://")):
         return jsonify({"error": "URL must start with http:// or https://"}), 400
 
-    def derive_english_url(chk_url):
-        """Auto-derive English wol.jw.org URL from a Chuukese one."""
-        m = re.search(r"/(\d{5,})(?:\?|$|/)", chk_url)
-        if m:
-            return f"https://wol.jw.org/en/wol/d/r1/lp-e/{m.group(1)}"
-        return None
-
     def generate():
         from src.utils.scripture_parser import get_scripture_reference_pattern
 
@@ -6511,7 +6504,7 @@ def analyze_article_url():
             source_label = " › ".join(breadcrumb_parts) if breadcrumb_parts else ""
 
             # ── Fetch English article (optional) ────────────────────────────
-            resolved_english_url = english_url_param or derive_english_url(url)
+            resolved_english_url, english_note = _sa.english_article_url(url, english_url_param)
             # Chuukese paragraph index → that paragraph's English sentences.
             # Paragraphs are paired by content (shared pid, label, length),
             # not by position: the editions differ in footnotes and so in
@@ -6545,6 +6538,7 @@ def analyze_article_url():
                 "paragraph_count": len(chk_paragraphs),
                 "english_url": resolved_english_url,
                 "english_title": english_title,
+                "english_note": english_note,
                 "has_english": bool(english_para_sentences),
             })
 
@@ -6800,18 +6794,13 @@ def save_article_analysis():
 
         # Cosmos throttles bursts of writes (429); retry rather than lose the paragraphs.
         _cosmos_retry(paragraphs_col.delete_many, {"analysis_id": analysis_oid})
-        if paragraphs:
+        # One insert per paragraph: retrying a whole batch that was throttled
+        # part way re-sends the rows already stored and loses the rest.
+        for index, paragraph in enumerate(paragraphs):
             _cosmos_retry(
-                paragraphs_col.insert_many,
-                [
-                    {
-                        "analysis_id": analysis_oid,
-                        "paragraph_index": index,
-                        "paragraph": paragraph,
-                        "updated_at": now,
-                    }
-                    for index, paragraph in enumerate(paragraphs)
-                ],
+                paragraphs_col.insert_one,
+                {"analysis_id": analysis_oid, "paragraph_index": index, "paragraph": paragraph, "updated_at": now},
+                max_retries=10,
             )
 
         return jsonify({"success": True, "id": str(analysis_oid)})

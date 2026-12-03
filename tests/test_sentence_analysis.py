@@ -327,3 +327,24 @@ def test_save_pair_rejects_unknown_source_and_empty_text(mod):
     res = client.post("/api/sentences/pairs", json={"chuukese": "a b", "english": "c d", "source": "evil"})
     assert res.status_code == 201
     assert phrases.insert_one.call_args.args[0]["source"] == "user"
+
+
+def test_english_article_url():
+    from src.core.sentence_analysis import english_article_url
+
+    chk = "https://wol.jw.org/chk/wol/d/r303/lp-te/2026565"
+    en = "https://wol.jw.org/en/wol/d/r1/lp-e/2026565"
+    assert english_article_url(chk) == (en, None)
+    assert english_article_url(chk + "#h=3", en) == (en, None)
+    for wrong in (
+        "https://wol.jw.org/en/wol/h/r1/lp-e",
+        "https://wol.jw.org/en/wol/d/r1/lp-e/2026561",
+        "https://example.org/en/wol/d/r1/lp-e/2026565",
+        chk,
+    ):
+        url, note = english_article_url(chk, wrong)
+        assert url == en and note
+    bible = "https://wol.jw.org/chk/wol/b/r303/lp-te/nwt/40/13"
+    bible_en = "https://wol.jw.org/en/wol/b/r1/lp-e/nwtsty/40/13"
+    assert english_article_url(bible, bible_en) == (bible_en, None)
+    assert english_article_url(bible) == (None, None)
