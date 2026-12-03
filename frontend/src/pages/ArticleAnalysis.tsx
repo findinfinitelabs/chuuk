@@ -30,6 +30,7 @@ import { SuggestModal } from '../components/analysis/SuggestModal'
 import { WolExamplesDrawer } from '../components/analysis/WolExamples'
 import styles from '../components/analysis/analysis.module.css'
 import AddToTalk from '../components/AddToTalk'
+import { suggestCounterpart } from './wolUrls'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -80,6 +81,8 @@ interface ArticleMeta {
   english_url?: string
   english_title?: string
   has_english: boolean
+  /** Set when the English address given was not used. */
+  english_note?: string | null
 }
 
 interface SavedAnalysis {
@@ -282,12 +285,24 @@ function HistorySidebar({
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
+function Suggestion({ address, onUse }: { address: string; onUse: () => void }) {
+  return (
+    <Group gap="xs" wrap="wrap" mt={-6}>
+      <Text size="xs" c="dimmed" style={{ wordBreak: 'break-all' }}>Suggested: {address}</Text>
+      <Button size="compact-xs" variant="light" onClick={onUse}>Use</Button>
+    </Group>
+  )
+}
+
 export default function ArticleAnalysis() {
   const { role } = useUser()
   const isAdmin = role === 'admin'
 
   const [url, setUrl] = useState('')
   const [englishUrl, setEnglishUrl] = useState('')
+  // True only while the English box holds something the user typed; an address
+  // filled in for the last article must not follow on to the next one.
+  const englishTyped = useRef(false)
 
   const [meta, setMeta] = useState<ArticleMeta | null>(null)
   const [paragraphs, setParagraphs] = useState<StreamedParagraph[]>([])
@@ -374,6 +389,7 @@ export default function ArticleAnalysis() {
     })
     setParagraphs(doc.paragraphs || [])
     setUrl(doc.url)
+    englishTyped.current = false
     setEnglishUrl(doc.english_url || '')
     setDone(true)
   }
@@ -467,6 +483,11 @@ export default function ArticleAnalysis() {
     setDone(true)
   }
 
+  const suggestedEnglish = suggestCounterpart(url, 'chk', englishUrl)
+  // Only one side is offered at a time: when both are filled but disagree, the
+  // Chuukese article is the one being analysed, so the English one is changed.
+  const suggestedChuukese = suggestedEnglish ? null : suggestCounterpart(englishUrl, 'en', url)
+
   const handleAnalyze = async (opts: { force?: boolean } = {}) => {
     if (!url.trim()) { setError('Enter the article URL first'); return }
     setLoading(true); setDone(false); setError('')
@@ -521,7 +542,8 @@ export default function ArticleAnalysis() {
         if (event.type === 'meta') {
           finalMeta = event as unknown as ArticleMeta
           setMeta(finalMeta)
-          if (event.english_url && !englishUrl) setEnglishUrl(String(event.english_url))
+          englishTyped.current = false
+          setEnglishUrl(String(event.english_url || ''))
         } else if (event.type === 'paragraph') {
           const para = event as unknown as StreamedParagraph
           finalParas = [...finalParas, para]
@@ -588,20 +610,35 @@ export default function ArticleAnalysis() {
                 label="Chuukese article"
                 placeholder="https://wol.jw.org/chk/wol/d/r303/lp-te/2026281"
                 value={url}
-                onChange={(e) => setUrl(e.currentTarget.value)}
+                onChange={(e) => {
+                  setUrl(e.currentTarget.value)
+                  if (!englishTyped.current) setEnglishUrl('')
+                }}
                 leftSection={<IconWorld size={16} />}
                 onKeyDown={(e) => e.key === 'Enter' && !loading && handleAnalyze()}
                 disabled={loading}
               />
+              {suggestedChuukese && !loading && (
+                <Suggestion address={suggestedChuukese} onUse={() => setUrl(suggestedChuukese)} />
+              )}
               <TextInput
                 label="English article"
-                description="Optional — worked out from the Chuukese URL for wol.jw.org"
+                description="Optional — enter either article and the matching address is suggested"
                 placeholder="https://wol.jw.org/en/wol/d/r1/lp-e/2026281"
                 value={englishUrl}
-                onChange={(e) => setEnglishUrl(e.currentTarget.value)}
+                onChange={(e) => {
+                  englishTyped.current = e.currentTarget.value !== ''
+                  setEnglishUrl(e.currentTarget.value)
+                }}
                 leftSection={<IconLanguage size={14} />}
                 disabled={loading}
               />
+              {suggestedEnglish && !loading && (
+                <Suggestion
+                  address={suggestedEnglish}
+                  onUse={() => { englishTyped.current = false; setEnglishUrl(suggestedEnglish) }}
+                />
+              )}
               <Group justify="space-between" wrap="wrap">
                 <GlossLegend />
                 <Group gap="xs">
@@ -636,6 +673,7 @@ export default function ArticleAnalysis() {
                     )}
                     {!meta.has_english && <Badge color="orange" variant="light" size="sm">No English article found</Badge>}
                   </Group>
+                  {meta.english_note && <Text size="xs" c="orange">{meta.english_note}</Text>}
                 </Stack>
                 {(done || paragraphs.length > 0) && (
                   <Group gap="xs">

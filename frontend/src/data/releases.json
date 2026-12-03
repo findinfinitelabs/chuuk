@@ -2,6 +2,17 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version.",
   "releases": [
     {
+      "version": "1.0.0.17",
+      "date": "2026-12-03",
+      "title": "Article Analysis: the right English article, saved in full",
+      "notes": [
+        "Article Analysis: enter either the Chuukese or the English article address and the matching one is suggested with a Use button. The suggestion is worked out from the address; wol.jw.org is not contacted until you click Analyze.",
+        "Article Analysis: the English article box no longer keeps the address from the previous article when you paste a new Chuukese one.",
+        "Article Analysis: an English address that is the Watchtower Library home page, a different article or another site is set aside for the matching English article, and the page says so. An analysis saved without its English is put right with Re-analyze.",
+        "Article Analysis: a long article is saved in full when the database is busy; before, some paragraphs could be left out of the saved copy."
+      ]
+    },
+    {
       "version": "1.0.0.16",
       "date": "2026-11-20",
       "title": "Scripture Lookup: Chuukese words linked to their English",

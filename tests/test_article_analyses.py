@@ -66,6 +66,9 @@ class FakeCollection:
         self.docs.append(new_doc)
         return FakeUpdateResult(new_doc["_id"])
 
+    def insert_one(self, doc):
+        self.docs.append(doc.copy())
+
     def insert_many(self, docs):
         self.docs.extend(doc.copy() for doc in docs)
 
