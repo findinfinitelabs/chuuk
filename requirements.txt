@@ -61,5 +61,8 @@ xlsxwriter>=3.1.0
 chardet>=5.1.0
 python-magic>=0.4.27
 
+# Claude API: readable literal sentences on the article analysis page
+anthropic>=0.100.0
+
 # Testing
 pytest>=7.0.0

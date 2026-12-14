@@ -11,9 +11,10 @@
  * sidebar.
  */
 import { Fragment, useState, useRef, useEffect, useCallback, useMemo } from 'react'
+import type { ReactNode } from 'react'
 import {
   Container, Title, Text, TextInput, Button, Stack, Card, Group, Badge, Divider, Loader, Alert, Paper,
-  Anchor, Progress, Box, ScrollArea, ActionIcon, NavLink as MantineNavLink, Tooltip,
+  Anchor, Progress, Box, ScrollArea, ActionIcon, NavLink as MantineNavLink, Tooltip, HoverCard
 } from '@mantine/core'
 import {
   IconWorld, IconLanguage, IconAlertCircle, IconSearch, IconBookmark, IconExternalLink,
@@ -57,11 +58,16 @@ interface AnalyzedSentence {
   /** Indices into the paragraph's english_sentences this sentence translates. */
   english_indices?: number[]
   scriptures: string[]
+  /** English that stays close to the Chuukese wording but reads as a sentence (written by Claude). */
+  literal_sense?: string
 }
 
 interface StreamedParagraph {
   index: number
   is_heading: boolean
+  /** intro = date/song/theme/lesson statements; question = study question;
+   *  picture = picture caption. */
+  kind?: 'heading' | 'intro' | 'question' | 'picture' | 'paragraph'
   raw_text: string
   sentences: AnalyzedSentence[]
   sentence_count: number
@@ -110,6 +116,85 @@ function cleanScripture(ref: string): string {
   return ref.replace(/^\s*--\s*/, '').replace(/^\s*\(|\)\s*$/g, '').trim()
 }
 
+/** The sentence as printed, cut into plain text and its scripture citations
+ *  in order, so a citation stays where it stands: "… kilisou. (2 Tim. 3:2)".
+ *  Null when a citation can't be found in the text. */
+function sentenceSegments(s: AnalyzedSentence): { text: string; scripture: boolean }[] | null {
+  const full = s.chuukese || ''
+  if (!full || !s.scriptures?.length) return null
+  const out: { text: string; scripture: boolean }[] = []
+  let pos = 0
+  for (const ref of s.scriptures) {
+    const at = ref ? full.indexOf(ref, pos) : -1
+    if (at < 0) return null
+    if (at > pos) out.push({ text: full.slice(pos, at), scripture: false })
+    out.push({ text: ref, scripture: true })
+    pos = at + ref.length
+  }
+  if (pos < full.length) out.push({ text: full.slice(pos), scripture: false })
+  return out
+}
+
+interface VerseRow { ref: string; chuukese: string; english: string; source?: string }
+interface VerseEntry { verses: VerseRow[]; error?: string | null }
+
+/** Verses already looked up this session, by citation. */
+const verseCache = new Map<string, Promise<VerseEntry>>()
+
+function loadVerses(cite: string): Promise<VerseEntry> {
+  let hit = verseCache.get(cite)
+  if (!hit) {
+    hit = axios.post('/api/talks/scriptures', { refs: [cite] })
+      .then((r) => (r.data?.[cite] as VerseEntry) || { verses: [], error: 'Not found' })
+      .catch((e) => { verseCache.delete(cite); throw e })
+    verseCache.set(cite, hit)
+  }
+  return hit
+}
+
+/** A citation that shows its verses on hover, in Chuukese and English, from
+ *  the stored Bibles (New World Translation; Liebenzell Paipel for Chuukese
+ *  Genesis to Malachi). */
+function ScriptureHover({ cite, children }: { cite: string; children: ReactNode }) {
+  const [entry, setEntry] = useState<VerseEntry | null>(null)
+  const [failed, setFailed] = useState(false)
+  const open = () => {
+    if (entry) return
+    setFailed(false)
+    loadVerses(cleanScripture(cite)).then(setEntry).catch(() => setFailed(true))
+  }
+  const rows = (entry?.verses || []).filter((v) => v.chuukese || v.english)
+  return (
+    <HoverCard width={420} shadow="md" withArrow openDelay={150} closeDelay={100} onOpen={open}>
+      <HoverCard.Target>
+        <span style={{ cursor: 'help' }}>{children}</span>
+      </HoverCard.Target>
+      <HoverCard.Dropdown style={{ maxHeight: 360, overflowY: 'auto' }}>
+        {failed ? (
+          <Text size="sm" c="red">Could not load this scripture.</Text>
+        ) : !entry ? (
+          <Group gap="xs"><Loader size="xs" /><Text size="sm" c="dimmed">Loading…</Text></Group>
+        ) : rows.length === 0 ? (
+          <Text size="sm" c="dimmed">{entry.error || 'Not in the stored Bibles.'}</Text>
+        ) : (
+          <Stack gap="xs">
+            {rows.map((v) => (
+              <Box key={v.ref}>
+                <Group gap={6} mb={2}>
+                  <Text size="xs" fw={700} c="violet.8">{v.ref}</Text>
+                  <Text size="xs" c="dimmed">{v.source === 'liebenzell' ? 'Liebenzell Paipel / NWT' : 'New World Translation'}</Text>
+                </Group>
+                {v.chuukese && <Text size="sm">{v.chuukese}</Text>}
+                {v.english && <Text size="sm" c="dimmed" fs="italic">{v.english}</Text>}
+              </Box>
+            ))}
+          </Stack>
+        )}
+      </HoverCard.Dropdown>
+    </HoverCard>
+  )
+}
+
 function errorMessage(e: unknown, fallback: string): string {
   if (axios.isAxiosError(e)) return e.response?.data?.error || fallback
   return fallback
@@ -143,6 +228,24 @@ function paragraphMaps(p: StreamedParagraph): { dictionary: Dictionary; similar:
 function paragraphNumber(para: StreamedParagraph, fallback: number): number {
   const m = /^\s*(\d{1,3})\b/.exec(para.raw_text || '')
   return m ? parseInt(m[1], 10) : fallback
+}
+
+/** What a streamed paragraph is. Analyses saved before `kind` existed are
+ *  classified from the text: study questions open with "1." or "1-2.", and
+ *  everything before the first question is introduction. */
+function paragraphKind(para: StreamedParagraph, seenBody: boolean): NonNullable<StreamedParagraph['kind']> {
+  if (para.is_heading) return 'heading'
+  if (para.kind) return para.kind
+  if (/^\s*\d{1,3}(\s*[-–]\s*\d{1,3})?\.\s/.test(para.raw_text || '')) return 'question'
+  // Captions carry no paragraph number and point back at one: "(Ppii parakraf 1)".
+  if (!/^\s*\d/.test(para.raw_text || '') && /\((Ppii|See) para[a-z]*\.? [^)]*\d[^)]*\)/i.test(para.raw_text || '')) return 'picture'
+  return seenBody ? 'paragraph' : 'intro'
+}
+
+/** Question number(s) as printed, e.g. "1-2" for "1-2. Atun…". */
+function questionLabel(para: StreamedParagraph, fallback: number): string {
+  const m = /^\s*(\d{1,3}(?:\s*[-–]\s*\d{1,3})?)\./.exec(para.raw_text || '')
+  return m ? m[1].replace(/\s+/g, '') : String(fallback)
 }
 
 // ── Sentence ──────────────────────────────────────────────────────────────────
@@ -184,20 +287,30 @@ function SentenceRow({
         {sentence.scriptures.map((ref, ri) => (
           <Group key={ri} gap={4} wrap="nowrap">
             <IconBookmark size={12} color="#7950f2" />
-            <Text size="xs" fw={600} c="violet.7">{cleanScripture(ref)}</Text>
+            <ScriptureHover cite={ref}><Text size="xs" fw={600} c="violet.7" span>{cleanScripture(ref)}</Text></ScriptureHover>
           </Group>
         ))}
         <Box ml="auto"><AddToTalk chk={sentence.text_only} en={sentence.english_text || ''} source="article" reference={articleRef} /></Box>
       </Group>
       <Text className={styles.sentence}>
-        <GlossedWords
-          text={sentence.text_only}
-          dictionary={maps.dictionary}
-          similar={maps.similar}
-          phrases={maps.phrases}
-          onGloss={(g) => { onGloss(g); setHoverKey(g ? g.word.toLowerCase() : null) }}
-          onWordClick={(w) => onSelect({ word: w, key: w.toLowerCase(), sentence })}
-        />
+        {(sentenceSegments(sentence) || [{ text: sentence.text_only, scripture: false }]).map((seg, gi) => (
+          seg.scripture ? (
+            <ScriptureHover key={gi} cite={seg.text}><Text span fw={600} c="violet.7">{seg.text}</Text></ScriptureHover>
+          ) : (
+            <GlossedWords
+              key={gi}
+              text={seg.text}
+              dictionary={maps.dictionary}
+              similar={maps.similar}
+              phrases={maps.phrases}
+              onGloss={(g) => { onGloss(g); setHoverKey(g ? g.word.toLowerCase() : null) }}
+              onWordClick={(w) => onSelect({ word: w, key: w.toLowerCase(), sentence })}
+            />
+          )
+        ))}
+        {sentence.literal_sense && (
+          <Text span size="sm" c="dimmed" fs="italic"> ({sentence.literal_sense})</Text>
+        )}
       </Text>
       <Box className={styles.english}>
         {sentence.english_tokens && sentence.english_tokens.length > 0 ? (
@@ -340,6 +453,63 @@ export default function ArticleAnalysis() {
   }, [paragraphs, maps])
   const progressPct = meta ? Math.round((progress / meta.paragraph_count) * 100) : 0
 
+  // ── Literal sentences ───────────────────────────────────────────────────
+  // Once an analysis is complete, each sentence gets a readable literal
+  // English sentence, one request per paragraph, and the analysis is saved
+  // again with them so this happens once per article.
+  const paragraphsRef = useRef(paragraphs)
+  paragraphsRef.current = paragraphs
+  const literalTried = useRef('')
+  const [literalStatus, setLiteralStatus] = useState<{ at: number; of: number } | null>(null)
+  const [literalError, setLiteralError] = useState('')
+  const saveRef = useRef<(m: ArticleMeta, p: StreamedParagraph[], n: number) => Promise<void>>(async () => undefined)
+  const metaUrl = meta?.url || ''
+  useEffect(() => {
+    if (!done || loading || !meta || !metaUrl || literalTried.current === metaUrl) return
+    const todo = paragraphsRef.current
+      .map((p, pi) => ({ p, pi }))
+      .filter(({ p }) => !p.is_heading && p.sentences.some((sn) => !sn.literal_sense))
+    if (!todo.length) return
+    literalTried.current = metaUrl
+    let cancelled = false
+    const results = new Map<number, string[]>()
+    const merge = (paras: StreamedParagraph[]) => paras.map((p) => {
+      const got = results.get(p.index)
+      if (!got || got.length !== p.sentences.length) return p
+      return { ...p, sentences: p.sentences.map((sn, si) => ({ ...sn, literal_sense: got[si] })) }
+    })
+    ;(async () => {
+      setLiteralError('')
+      for (let i = 0; i < todo.length; i++) {
+        if (cancelled) return
+        setLiteralStatus({ at: i + 1, of: todo.length })
+        const { p } = todo[i]
+        try {
+          const res = await axios.post('/api/article-analysis/literal', {
+            sentences: p.sentences.map((sn) => ({
+              chuukese: sn.chuukese,
+              glosses: sn.words.map((w) => [w.original, w.english || '']),
+              english: sn.english_text || '',
+            })),
+          })
+          if (cancelled) return
+          results.set(p.index, res.data?.sentences || [])
+          setParagraphs(merge)
+        } catch (e) {
+          if (!cancelled) setLiteralError(errorMessage(e, 'Could not write the literal sentences'))
+          break
+        }
+      }
+      if (cancelled) return
+      setLiteralStatus(null)
+      if (results.size) {
+        const merged = merge(paragraphsRef.current)
+        await saveRef.current(meta, merged, merged.reduce((n, p) => n + (p.sentence_count || 0), 0))
+      }
+    })()
+    return () => { cancelled = true; setLiteralStatus(null) }
+  }, [done, loading, metaUrl]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // ── Saved analyses ──────────────────────────────────────────────────────
   const loadSaved = useCallback(async () => {
     setSidebarLoading(true)
@@ -375,9 +545,11 @@ export default function ArticleAnalysis() {
       setError(errorMessage(e, 'Could not save the analysis'))
     }
   }, [loadSaved])
+  saveRef.current = saveAnalysis
 
   /** Show a stored analysis document (from the sidebar or a lookup). */
   const applySavedDoc = (doc: any) => {
+    literalTried.current = ''
     setMeta({
       title: doc.chuukese_title,
       url: doc.url,
@@ -491,6 +663,7 @@ export default function ArticleAnalysis() {
   const handleAnalyze = async (opts: { force?: boolean } = {}) => {
     if (!url.trim()) { setError('Enter the article URL first'); return }
     setLoading(true); setDone(false); setError('')
+    literalTried.current = ''
     setMeta(null); setParagraphs([]); setProgress(0); setActiveId(null); setSelection(null); setGloss(null)
     abortRef.current = new AbortController()
 
@@ -729,12 +902,27 @@ export default function ArticleAnalysis() {
             </Paper>
           )}
 
+          {literalStatus && (
+            <Group gap="xs" mb="xs">
+              <Loader size="xs" />
+              <Text size="xs" c="dimmed">Writing literal sentences: paragraph {literalStatus.at} of {literalStatus.of}…</Text>
+            </Group>
+          )}
+          {literalError && (
+            <Text size="xs" c="dimmed" mb="xs">Literal sentences not added: {literalError}</Text>
+          )}
           {paragraphs.length > 0 && (
             <Stack gap="sm">
               {(() => {
                 let bodyCount = 0
+                let questionCount = 0
+                let seenBody = false
+                let introShown = false
+                let lastQ = ''
+                let pictureCount = 0
                 return paragraphs.map((para, pi) => {
-                  if (para.is_heading) {
+                  const kind = paragraphKind(para, seenBody)
+                  if (kind === 'heading') {
                     return (
                       <Paper key={para.index} withBorder radius="md" p="sm" className={styles.heading}>
                         <Group gap="xs">
@@ -744,23 +932,47 @@ export default function ArticleAnalysis() {
                       </Paper>
                     )
                   }
-                  bodyCount += 1
-                  const pn = paragraphNumber(para, bodyCount)
+                  let marker: string
+                  let title: string
+                  let prefix: string
+                  let showMarker = true
+                  if (kind === 'intro') {
+                    title = 'Introduction'; marker = 'i'; prefix = 'i'
+                    showMarker = !introShown
+                    introShown = true
+                  } else if (kind === 'question') {
+                    seenBody = true
+                    questionCount += 1
+                    lastQ = questionLabel(para, questionCount)
+                    title = `Question ${lastQ}`; marker = `Q${lastQ}`; prefix = `Q${lastQ}`
+                  } else if (kind === 'picture') {
+                    pictureCount += 1
+                    title = `Picture ${pictureCount}`; marker = 'Pic'; prefix = `Pic${pictureCount}`
+                  } else {
+                    seenBody = true
+                    bodyCount += 1
+                    const pn = paragraphNumber(para, bodyCount)
+                    title = `Paragraph ${pn}`; marker = String(pn); prefix = String(pn)
+                  }
                   return (
                     <Fragment key={para.index}>
-                      <Group gap="sm" align="center" wrap="nowrap" className={styles.paraMarker} mt={pi === 0 ? 0 : 'sm'}>
-                        <Text className={styles.paraNumber}>{pn}</Text>
-                        <Text size="sm" fw={600} c="violet.9" style={{ whiteSpace: 'nowrap' }}>
-                          Paragraph {pn}
-                        </Text>
-                        <Divider style={{ flex: 1 }} color="violet.2" />
-                        <Text size="xs" c="dimmed">{para.sentences.length} sentence{para.sentences.length === 1 ? '' : 's'}</Text>
-                      </Group>
+                      {showMarker && (
+                        <Group gap="sm" align="center" wrap="nowrap" className={styles.paraMarker} mt={pi === 0 ? 0 : 'sm'}>
+                          <Text className={styles.paraNumber}>{marker}</Text>
+                          <Text size="sm" fw={600} c="violet.9" style={{ whiteSpace: 'nowrap' }}>
+                            {title}
+                          </Text>
+                          <Divider style={{ flex: 1 }} color="violet.2" />
+                          {kind !== 'intro' && (
+                            <Text size="xs" c="dimmed">{para.sentences.length} sentence{para.sentences.length === 1 ? '' : 's'}</Text>
+                          )}
+                        </Group>
+                      )}
                       {para.sentences.map((s, si) => (
                         <SentenceRow
                           key={`${para.index}-${si}`}
                           sentence={s}
-                          label={`${pn}.${si + 1}`}
+                          label={kind === 'intro' ? `i${pi + 1}.${si + 1}` : `${prefix}.${si + 1}`}
                           maps={maps[pi]}
                           onGloss={setGloss}
                           onSelect={setSelection}

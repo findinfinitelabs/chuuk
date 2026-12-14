@@ -6399,8 +6399,23 @@ def analyze_article_url():
             except Exception as e:
                 return None, str(e)
 
+        def _kind_of(elem):
+            """Classify a wol.jw.org element: ``heading``, ``question`` (study
+            question), ``intro`` (date, song, theme text, lesson: statements, not
+            numbered paragraphs), ``picture`` (picture caption) or ``paragraph``."""
+            if elem.name in ("h2", "h3"):
+                return "heading"
+            if elem.find_parent("figcaption"):
+                return "picture"
+            classes = set(elem.get("class") or [])
+            if "qu" in classes:
+                return "question"
+            if classes & {"themeScrp", "pubRefs", "contextTtl"}:
+                return "intro"
+            return "paragraph"
+
         def parse_paragraphs(html):
-            """Return list of (tag, cleaned_text, pid) for meaningful elements.
+            """Return list of (tag, cleaned_text, pid, kind) for meaningful elements.
             ``pid`` is wol.jw.org's data-pid, shared by the language editions
             of an article where their paragraphs correspond."""
             soup = BeautifulSoup(html, "html.parser")
@@ -6418,7 +6433,7 @@ def analyze_article_url():
                 raw = re.sub(r"[\u200b\u200c\u200d\u00ad\ufeff\u2060]", "", raw)
                 raw = re.sub(r"\s+", " ", raw).strip()
                 if len(raw) >= 10:
-                    result.append((elem.name, raw, elem.get("data-pid")))
+                    result.append((elem.name, raw, elem.get("data-pid"), _kind_of(elem)))
             return result, soup
 
         def split_sentences(raw_text, scripture_pattern=None):
@@ -6520,8 +6535,8 @@ def analyze_article_url():
                     english_title = eng_title_elem.get_text(strip=True) if eng_title_elem else None
                     scripture_pattern_en = get_scripture_reference_pattern()
                     para_map = _align.align_paragraphs(
-                        [{"tag": t, "text": r, "pid": p} for t, r, p in chk_paragraphs],
-                        [{"tag": t, "text": r, "pid": p} for t, r, p in eng_paragraphs],
+                        [{"tag": t, "text": r, "pid": p} for t, r, p, _k in chk_paragraphs],
+                        [{"tag": t, "text": r, "pid": p} for t, r, p, _k in eng_paragraphs],
                     )
                     for i, j in enumerate(para_map):
                         if j is not None:
@@ -6546,7 +6561,7 @@ def analyze_article_url():
             scripture_pattern = get_scripture_reference_pattern()
             total_sentences = 0
 
-            for idx, (tag, raw_text, _pid) in enumerate(chk_paragraphs):
+            for idx, (tag, raw_text, _pid, kind) in enumerate(chk_paragraphs):
                 is_heading = tag in ("h2", "h3")
                 chk_sent_texts = split_sentences(raw_text, scripture_pattern)
                 eng_sent_texts = english_para_sentences.get(idx, [])
@@ -6589,6 +6604,7 @@ def analyze_article_url():
                     "type": "paragraph",
                     "index": idx,
                     "is_heading": is_heading,
+                    "kind": kind,
                     "raw_text": raw_text,
                     "sentences": sentences,
                     "sentence_count": len(sentences),
@@ -6614,6 +6630,46 @@ def analyze_article_url():
 # =============================================================================
 # Article Analysis persistence  (/api/article-analyses)
 # =============================================================================
+
+@app.route("/api/article-analysis/literal", methods=["POST"])
+@login_required
+def article_literal_sentences():
+    """A readable, close-to-Chuukese English sentence for each sentence of one
+    paragraph, written by Claude from the word glosses (see literal_sense).
+
+    Body: {"sentences": [{"chuukese", "glosses": [[word, english], ...], "english"}]}
+    Returns: {"sentences": [str, ...]} in the same order.
+    """
+    import anthropic
+
+    from src.core import literal_sense
+
+    data = request.get_json(silent=True) or {}
+    items = []
+    for raw in (data.get("sentences") or [])[: literal_sense.MAX_SENTENCES]:
+        chuukese = str((raw or {}).get("chuukese") or "").strip()
+        if not chuukese:
+            return jsonify({"error": "Every sentence needs its Chuukese text"}), 400
+        glosses = [[str(g[0]), str(g[1] or "")] for g in (raw.get("glosses") or []) if isinstance(g, list) and len(g) == 2]
+        items.append({"chuukese": chuukese[:2000], "glosses": glosses[:200], "english": str(raw.get("english") or "")[:2000]})
+    if not items:
+        return jsonify({"sentences": []})
+    try:
+        return jsonify({"sentences": literal_sense.literal_sentences(items)})
+    except literal_sense.Unavailable:
+        return jsonify({"error": "Literal sentences need ANTHROPIC_API_KEY to be set on the server"}), 503
+    except anthropic.AuthenticationError:
+        return jsonify({"error": "The Anthropic API key was rejected"}), 503
+    except anthropic.RateLimitError:
+        return jsonify({"error": "Claude is rate limited; try again shortly"}), 429
+    except anthropic.APIStatusError as e:
+        app.logger.warning("literal sentences: %s", e)
+        return jsonify({"error": f"Claude request failed ({e.status_code})"}), 502
+    except anthropic.APIConnectionError:
+        return jsonify({"error": "Could not reach Claude"}), 502
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 502
+
 
 def _get_article_analyses_collection():
     """Return (or lazily create) the article_analyses collection."""
