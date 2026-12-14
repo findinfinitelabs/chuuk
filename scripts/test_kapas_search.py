@@ -42,7 +42,7 @@ def test_kapas_search():
     connection_string = f"mongodb://{account_name}:{encoded_key}@{host}:10255/?ssl=true&replicaSet=globaldb&retrywrites=false&maxIdleTimeMS=120000"
 
     client = MongoClient(connection_string)
-    db = client["chuuk_dictionary"]
+    db = client[os.getenv("COSMOS_DATABASE_NAME") or "chuuk_dictionary"]
     dictionary_collection = db["dictionary"]
     phrases_collection = db["phrases"]
 

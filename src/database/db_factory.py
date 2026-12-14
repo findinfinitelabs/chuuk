@@ -128,11 +128,21 @@ def get_cosmos_client():
         raise ImportError("pymongo package required for MongoDB API. Install with: pip install pymongo")
 
 
+DEFAULT_DATABASE_NAME = "chuuk_dictionary"
+
+
+def get_database_name() -> str:
+    """The database every collection lives in. ``COSMOS_DATABASE_NAME`` picks
+    it (the deploy script sets it to the shared-throughput database, where all
+    collections draw on one RU/s pool instead of each paying for its own)."""
+    return os.getenv("COSMOS_DATABASE_NAME", "").strip() or DEFAULT_DATABASE_NAME
+
+
 def get_database_config():
     """Get Cosmos DB configuration"""
     return {
         "type": "cosmos",
-        "database_name": "chuuk_dictionary",
+        "database_name": get_database_name(),
         "container_name": "dictionary_entries",
         "pages_container": "dictionary_pages",
         "words_container": "words",

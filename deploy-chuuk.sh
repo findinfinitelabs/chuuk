@@ -15,6 +15,14 @@ OLLAMA_APP_NAME=${OLLAMA_APP_NAME:-chuuk-ollama}
 OLLAMA_IMAGE=${OLLAMA_IMAGE:-chuuk-ollama}
 IMAGE_TAG=${IMAGE_TAG:-latest}
 COSMOS_DB_NAME=${COSMOS_DB_NAME:-chuuk-dictionary-cosmos}
+# The MongoDB database inside that account. It has SHARED autoscale throughput:
+# every collection draws on one RU/s pool (covered by the account's free tier at
+# 1000 RU/s) instead of each collection paying for its own dedicated 400 RU/s.
+# A shared-throughput database holds at most 25 collections.
+COSMOS_DATABASE=${COSMOS_DATABASE:-chuuk_dictionary_shared}
+COSMOS_DATABASE_MAX_RU=${COSMOS_DATABASE_MAX_RU:-1000}
+# The original database, whose collections each had dedicated throughput.
+COSMOS_LEGACY_DATABASE=${COSMOS_LEGACY_DATABASE:-chuuk_dictionary}
 KEY_VAULT_NAME=${KEY_VAULT_NAME:-chuuk-kv-beta}
 KV_FLASK_SECRET_NAME=${KV_FLASK_SECRET_NAME:-flask-secret-key}
 KV_GOOGLE_API_KEY_NAME=${KV_GOOGLE_API_KEY_NAME:-google-cloud-api-key}
@@ -253,6 +261,33 @@ fetch_cosmos() {
   success "Cosmos DB credentials retrieved"
 }
 
+# Make sure the app's database exists with shared autoscale throughput, and
+# never point the app at an empty database while the legacy one still holds
+# the data: that needs scripts/migrate_to_shared_throughput.py first.
+ensure_cosmos_database() {
+  log "Ensuring Cosmos database ${COSMOS_DATABASE} (shared autoscale, max ${COSMOS_DATABASE_MAX_RU} RU/s)..."
+  if ! az cosmosdb mongodb database show --account-name "$COSMOS_DB_NAME" --resource-group "$RESOURCE_GROUP" --name "$COSMOS_DATABASE" >/dev/null 2>&1; then
+    az cosmosdb mongodb database create --account-name "$COSMOS_DB_NAME" --resource-group "$RESOURCE_GROUP" \
+      --name "$COSMOS_DATABASE" --max-throughput "$COSMOS_DATABASE_MAX_RU" >/dev/null
+    success "Created database ${COSMOS_DATABASE}"
+  fi
+  if ! az cosmosdb mongodb database throughput show --account-name "$COSMOS_DB_NAME" --resource-group "$RESOURCE_GROUP" --name "$COSMOS_DATABASE" >/dev/null 2>&1; then
+    die "Database ${COSMOS_DATABASE} has no shared throughput: each collection in it would be billed separately. Use a database created with --max-throughput."
+  fi
+  local collections legacy
+  collections=$(az cosmosdb mongodb collection list --account-name "$COSMOS_DB_NAME" --resource-group "$RESOURCE_GROUP" --database-name "$COSMOS_DATABASE" --query "length(@)" -o tsv)
+  if [ "${collections:-0}" = "0" ] && [ "$COSMOS_DATABASE" != "$COSMOS_LEGACY_DATABASE" ] && [ "${ALLOW_EMPTY_DATABASE:-0}" != "1" ]; then
+    legacy=$(az cosmosdb mongodb collection list --account-name "$COSMOS_DB_NAME" --resource-group "$RESOURCE_GROUP" --database-name "$COSMOS_LEGACY_DATABASE" --query "length(@)" -o tsv 2>/dev/null || echo 0)
+    if [ "${legacy:-0}" != "0" ]; then
+      die "Database ${COSMOS_DATABASE} is empty but ${COSMOS_LEGACY_DATABASE} holds ${legacy} collections. Copy the data first: python scripts/migrate_to_shared_throughput.py (or set ALLOW_EMPTY_DATABASE=1 to deploy anyway)."
+    fi
+  fi
+  if [ "${collections:-0}" -ge 24 ]; then
+    warn "Database ${COSMOS_DATABASE} has ${collections} collections; a shared-throughput database holds at most 25."
+  fi
+  success "Cosmos database ready (${collections:-0} collections)"
+}
+
 deploy_ollama() {
   log "Deploying Ollama Container App (${OLLAMA_APP_NAME})..."
   local image_ref="${ACR_LOGIN_SERVER}/${OLLAMA_IMAGE}:${IMAGE_TAG}"
@@ -307,6 +342,7 @@ deploy_main() {
     "DB_TYPE=cosmos"
     "COSMOS_DB_URI=${COSMOS_DB_URI}"
     "COSMOS_DB_KEY=${COSMOS_DB_KEY}"
+    "COSMOS_DATABASE_NAME=${COSMOS_DATABASE}"
     "FLASK_ENV=production"
     "FLASK_DEBUG=0"
     "FLASK_SECRET_KEY=${flask_secret}"
@@ -405,6 +441,7 @@ main() {
   ensure_model_storage
   build_images
   fetch_cosmos
+  ensure_cosmos_database
   deploy_ollama
   deploy_main
   echo ""

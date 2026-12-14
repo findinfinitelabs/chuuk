@@ -185,7 +185,9 @@ class TrainingPairCollector:
             # Collection is created lazily in app.py; fall back gracefully
             try:
                 client = self.db.client
-                db = client["chuuk_dictionary"]
+                from src.database.db_factory import get_database_name
+
+                db = client[get_database_name()]
                 col = db["article_analysis_paragraphs"]
             except Exception:
                 return pairs
@@ -221,7 +223,7 @@ class TrainingPairCollector:
         are skipped): short, natural spoken Chuukese with its English."""
         pairs: list[dict] = []
         try:
-            col = self.db.client["chuuk_dictionary"]["conversation_phrases"]
+            col = self.db.db["conversation_phrases"]
             for doc in col.find({"mt": False}, {"chk": 1, "en": 1}):
                 chk, eng = (doc.get("chk") or "").strip(), (doc.get("en") or "").strip()
                 if chk and eng and "{{" not in chk and "{{" not in eng:
@@ -269,7 +271,7 @@ class TrainingPairCollector:
             # Count individual sentences inside article_analysis_paragraphs,
             # not paragraph documents — each sentence is one training pair.
             try:
-                col = self.db.client["chuuk_dictionary"]["article_analysis_paragraphs"]
+                col = self.db.db["article_analysis_paragraphs"]
                 result = list(col.aggregate([
                     {"$project": {"sentence_count": {"$size": {"$ifNull": ["$paragraph.sentences", []]}}}},
                     {"$group": {"_id": None, "total": {"$sum": "$sentence_count"}}},
@@ -717,7 +719,7 @@ class ContinuousTrainer:
             para_count = db.paragraphs_collection.count_documents({})
             # Count individual sentences (each = one training pair), not paragraph docs
             try:
-                col = db.client["chuuk_dictionary"]["article_analysis_paragraphs"]
+                col = db.db["article_analysis_paragraphs"]
                 result = list(col.aggregate([
                     {"$project": {"sentence_count": {"$size": {"$ifNull": ["$paragraph.sentences", []]}}}},
                     {"$group": {"_id": None, "total": {"$sum": "$sentence_count"}}},
