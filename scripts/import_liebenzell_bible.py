@@ -30,10 +30,10 @@ def main():
     if args.no_db:
         return
     from dotenv import load_dotenv
-    from src.database.db_factory import get_cosmos_client
+    from src.database.db_factory import get_cosmos_client, get_database_name
 
     load_dotenv()
-    col = get_cosmos_client()["chuuk_dictionary"][lb.COLLECTION]
+    col = get_cosmos_client()[get_database_name()][lb.COLLECTION]
     n = 0
     for book, chs in sorted(bible.items()):
         for chapter, vs in sorted(chs.items()):

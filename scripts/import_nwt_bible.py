@@ -84,10 +84,10 @@ def main():
     if args.no_db:
         return
     from dotenv import load_dotenv
-    from src.database.db_factory import get_cosmos_client
+    from src.database.db_factory import get_cosmos_client, get_database_name
 
     load_dotenv()
-    col = get_cosmos_client()["chuuk_dictionary"][nb.COLLECTION]
+    col = get_cosmos_client()[get_database_name()][nb.COLLECTION]
     n = 0
     for lang, bible, source in (("en", en, nb.SOURCE_EN), ("chk", chk, nb.SOURCE_CHK)):
         for book, chs in sorted(bible.items(), key=lambda kv: int(kv[0])):
