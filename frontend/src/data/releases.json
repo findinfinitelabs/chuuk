@@ -2,6 +2,16 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version.",
   "releases": [
     {
+      "version": "1.0.0.18",
+      "date": "2026-12-03",
+      "title": "Usage dashboard for administrators",
+      "notes": [
+        "New Usage page (administrators only): active people, pages opened, features used and failed requests over 7, 30, 90 or 365 days, with daily charts, most used pages and features, and each person's activity and last sign-in.",
+        "Usage: documents processed (publication pages, articles, sentences, library searches, talks, game articles and matches) are counted for the period and for all time from what is already saved.",
+        "Usage: from this version the app records who opened which page or used which feature, when, whether it failed and how long it took. The text people type is not recorded."
+      ]
+    },
+    {
       "version": "1.0.0.17",
       "date": "2026-12-03",
       "title": "Article Analysis: the right English article, saved in full",
