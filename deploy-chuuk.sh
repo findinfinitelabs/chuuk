@@ -26,6 +26,8 @@ COSMOS_LEGACY_DATABASE=${COSMOS_LEGACY_DATABASE:-chuuk_dictionary}
 KEY_VAULT_NAME=${KEY_VAULT_NAME:-chuuk-kv-beta}
 KV_FLASK_SECRET_NAME=${KV_FLASK_SECRET_NAME:-flask-secret-key}
 KV_GOOGLE_API_KEY_NAME=${KV_GOOGLE_API_KEY_NAME:-google-cloud-api-key}
+# Optional: the Claude API key for the literal sentences on Article Analysis.
+KV_ANTHROPIC_API_KEY_NAME=${KV_ANTHROPIC_API_KEY_NAME:-anthropic-api-key}
 AZURE_SUBSCRIPTION=${AZURE_SUBSCRIPTION:-3aa4f5ef-02e6-469a-9de4-b3b1e4389ca5}
 # Storage account for persisting fine-tuned model weights across container restarts.
 # The share is mounted at /app/models inside the main container so that any models
@@ -360,6 +362,13 @@ deploy_main() {
   fi
   if [ -n "${OLLAMA_BASE_URL:-}" ]; then
     ENV_ARGS+=("OLLAMA_BASE_URL=${OLLAMA_BASE_URL}")
+  fi
+  local anthropic_key
+  anthropic_key=$(fetch_kv_secret "$KV_ANTHROPIC_API_KEY_NAME" 2>/dev/null || true)
+  if [ -n "$anthropic_key" ]; then
+    ENV_ARGS+=("ANTHROPIC_API_KEY=${anthropic_key}")
+  else
+    warn "No ${KV_ANTHROPIC_API_KEY_NAME} secret in ${KEY_VAULT_NAME}: literal sentences stay off."
   fi
 
   if az containerapp show --name "$MAIN_APP_NAME" --resource-group "$RESOURCE_GROUP" >/dev/null 2>&1; then
