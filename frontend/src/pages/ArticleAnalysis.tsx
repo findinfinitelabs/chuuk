@@ -450,6 +450,7 @@ export default function ArticleAnalysis() {
   const isAdmin = role === 'admin'
 
   const [url, setUrl] = useState('')
+  const contentRef = useRef<HTMLDivElement | null>(null)
   const [englishUrl, setEnglishUrl] = useState('')
   // True only while the English box holds something the user typed; an address
   // filled in for the last article must not follow on to the next one.
@@ -825,7 +826,7 @@ export default function ArticleAnalysis() {
           error={sidebarError}
         />
 
-        <Box style={{ flex: 1, minWidth: 0 }}>
+        <Box ref={contentRef} style={{ flex: 1, minWidth: 0 }}>
           <Paper p="md" withBorder mb="md">
             <Stack gap="sm">
               <TextInput
@@ -1079,7 +1080,7 @@ export default function ArticleAnalysis() {
         Articles are fetched live from wol.jw.org and saved so you can reopen them here. Word tints come from our Chuukese dictionary.
       </Text>
 
-      {gloss && <GlossCard gloss={gloss} above />}
+      {gloss && <GlossCard gloss={gloss} above beside={contentRef.current ? (({ left, right }) => ({ left, right }))(contentRef.current.getBoundingClientRect()) : null} />}
 
       <EntryEditor
         opened={!!editor}

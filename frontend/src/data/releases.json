@@ -8,7 +8,7 @@
       "notes": [
         "Article Analysis: each sentence now reads in four lines: the Chuukese, the word-by-word dictionary English in Chuukese order, a normal English sentence that holds to those word and phrase choices (written by Claude), and the Watchtower Library English.",
         "Article Analysis: the word-by-word line is tidied: one plain English word for each Chuukese word (the sense the Library English uses when the dictionary lists several), with no slashes or alternatives.",
-        "Article Analysis: hover a Chuukese word and what it became is highlighted in the word-by-word line, the normal-English sentence and the Library English, including words with no word-for-word match (pwal \"also\" lights up \"also\" and \"even\"). The word card now appears above the word so it does not cover those lines. Sentences written before this version get their highlights the first time you open the article.",
+        "Article Analysis: hover a Chuukese word and what it became is highlighted in the word-by-word line, the normal-English sentence and the Library English, including words with no word-for-word match (pwal \"also\" lights up \"also\" and \"even\"). The word card now appears beside the text, to the left or right of it, so it never covers a word. Sentences written before this version get their highlights the first time you open the article.",
         "Article Analysis: the normal-English line is written from the word-by-word line, so it keeps phrases such as \"days of the end\" instead of smoothing them away. Sentences written before this version keep their earlier wording.",
         "Fixed: when the app starts, a throttled database no longer leaves one worker without the dictionary pairs; the load waits and retries."
       ]

@@ -226,17 +226,34 @@ export function GlossedWords({
   })
 }
 
-export function GlossCard({ gloss, above = false }: { gloss: Gloss; above?: boolean }) {
-  // Keep the card on screen near the right and bottom edges. With `above` it
-  // sits over the word, so it does not hide the lines written under it.
-  const left = Math.min(gloss.x + 14, window.innerWidth - 300)
-  const lift = above && gloss.y > 260
-  const top = lift ? gloss.y - 16 : Math.min(gloss.y + 18, window.innerHeight - 220)
+export function GlossCard({ gloss, above = false, beside = null }: {
+  gloss: Gloss
+  /** Sit over the word (when there is room above it). */
+  above?: boolean
+  /** The horizontal extent of the text being read: the card goes in the space
+   *  to its left or right, so it never covers a word. */
+  beside?: { left: number; right: number } | null
+}) {
+  const WIDTH = 300
+  const GAP = 12
+  const room = beside
+    ? beside.left >= WIDTH + GAP + 8 ? 'left' : window.innerWidth - beside.right >= WIDTH + GAP + 8 ? 'right' : null
+    : null
+  // Keep the card on screen near the right and bottom edges.
+  const lift = !room && above && gloss.y > 260
+  const top = room
+    ? Math.max(76, Math.min(gloss.y - 24, window.innerHeight - 320))
+    : lift ? gloss.y - 16 : Math.min(gloss.y + 18, window.innerHeight - 220)
+  const place: React.CSSProperties = room === 'left' && beside
+    ? { right: window.innerWidth - beside.left + GAP, top }
+    : room === 'right' && beside
+      ? { left: beside.right + GAP, top }
+      : { left: Math.min(gloss.x + 14, window.innerWidth - WIDTH), top, transform: lift ? 'translateY(-100%)' : undefined }
   const { entry, similar, suggestion, phrase } = gloss
   const seenIn = entry?.appearances ? groupAppearances(entry.appearances) : []
 
   return (
-    <div className={styles.gloss} style={{ left, top, transform: lift ? 'translateY(-100%)' : undefined }}>
+    <div className={styles.gloss} style={place}>
       {phrase && (
         <div className={styles.glossPhrase}>
           <div className={styles.glossWord}>{phrase.entry.text}</div>
