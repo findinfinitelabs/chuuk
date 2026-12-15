@@ -44,6 +44,8 @@ except ImportError:
     from src.database.dictionary_db import DictionaryDB
 
 logging.basicConfig(level=logging.INFO)
+from src.utils.cosmos_retry import retry_throttled  # noqa: E402
+
 logger = logging.getLogger(__name__)
 
 
@@ -261,7 +263,8 @@ class HelsinkiChuukeseTranslator:
             logger.info("🔍 Loading dictionary data from MongoDB...")
 
             # Get all dictionary entries
-            all_entries = list(self.db.dictionary_collection.find({}))
+            # Several workers load this at once on start-up; ride out throttling.
+            all_entries = retry_throttled(lambda: list(self.db.dictionary_collection.find({})))
 
             self.training_data = []
             for entry in all_entries:

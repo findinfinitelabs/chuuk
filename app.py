@@ -6655,7 +6655,7 @@ def article_literal_sentences():
         if not chuukese:
             return jsonify({"error": "Every sentence needs its Chuukese text"}), 400
         glosses = [[str(g[0]), str(g[1] or "")] for g in (raw.get("glosses") or []) if isinstance(g, list) and len(g) == 2]
-        items.append({"chuukese": chuukese[:2000], "glosses": glosses[:200], "english": str(raw.get("english") or "")[:2000]})
+        items.append({"chuukese": chuukese[:2000], "glosses": glosses[:200], "transliteration": str(raw.get("transliteration") or "")[:2000], "english": str(raw.get("english") or "")[:2000]})
     if not items:
         return jsonify({"sentences": []})
     try:

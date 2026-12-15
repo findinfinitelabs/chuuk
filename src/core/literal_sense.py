@@ -22,6 +22,7 @@ SYSTEM = """You help English speakers who are learning Chuukese (the language of
 For each numbered sentence you are given:
 - the Chuukese sentence,
 - a word-by-word gloss from a dictionary ("?" where the dictionary has no entry; a gloss can be wrong for this context, since a word may have several meanings),
+- the transliteration: those glosses joined into one line, in Chuukese order, which the learner sees directly above your sentence,
 - sometimes the published English of the same sentence.
 
 Write one English sentence for each that is a close-to-Chuukese literal rendering: it keeps what the Chuukese actually says, in the Chuukese order of ideas and with the Chuukese way of describing things, but is a real sentence a reader can understand, not a list of words.
@@ -30,6 +31,7 @@ What this means in practice:
 - Stay closer to the Chuukese than to natural English. Where Chuukese describes something differently from English, keep the Chuukese description: "ránin lesópwólóón" is "the days of the end", not "the last days"; "resap sile kilisou" is "will not know thanks", not "would be unthankful".
 - Add only the small words English grammar needs (articles, "is", "of", tense). Drop Chuukese particles that have no English equivalent, such as the subject marker repeated after a noun, when keeping them would make the sentence unreadable.
 - The published English is there so you understand the meaning and choose the right sense of each word. Do not copy its phrasing; where it paraphrases, follow the Chuukese instead.
+- Your sentence is read right under the transliteration, so hold to its words and phrases wherever they make sense: if it says "days of the end", your sentence says "days of the end". Change a gloss only when it is plainly wrong for this sentence, and add only the small words that turn the line into a sentence.
 - Where the dictionary gloss is missing or does not fit, work the word out from the sentence and the published English.
 - Leave out scripture citations such as "(2 Tim. 3:2)", leading paragraph or question numbers, and footnote markers. Keep question markers like "(a)" and "(b)".
 - Do not add explanations, notes, alternatives or surrounding parentheses.
@@ -54,6 +56,8 @@ def _prompt(items: list[dict]) -> str:
     for n, item in enumerate(items, 1):
         glosses = " · ".join(f"{word} = {english or '?'}" for word, english in item.get("glosses") or [])
         lines = [f"{n}. Chuukese: {item['chuukese']}", f"   Word by word: {glosses or '?'}"]
+        if item.get("transliteration"):
+            lines.append(f"   Transliteration (what the learner sees): {item['transliteration']}")
         if item.get("english"):
             lines.append(f"   Published English: {item['english']}")
         blocks.append("\n".join(lines))

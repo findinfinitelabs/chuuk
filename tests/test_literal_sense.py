@@ -60,3 +60,8 @@ def test_without_credentials(monkeypatch):
     assert literal_sense.literal_sentences([]) == []
     with pytest.raises(literal_sense.Unavailable):
         literal_sense.literal_sentences(ITEMS)
+
+
+def test_prompt_includes_the_transliteration():
+    prompt = literal_sense._prompt([{"chuukese": "A kilisou.", "glosses": [], "transliteration": "he thank", "english": ""}])
+    assert "Transliteration (what the learner sees): he thank" in prompt

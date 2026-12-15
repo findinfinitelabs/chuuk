@@ -33,6 +33,7 @@ import styles from '../components/analysis/analysis.module.css'
 import AddToTalk from '../components/AddToTalk'
 import { suggestCounterpart } from './wolUrls'
 import { endRoles } from './articleEnd'
+import { glossLine } from './readingLine'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -251,6 +252,16 @@ function questionLabel(para: StreamedParagraph, fallback: number): string {
 
 // ── Sentence ──────────────────────────────────────────────────────────────────
 
+/** One of the lines under a sentence: a small label, then the text. */
+function ReadingLine({ label, tone, children }: { label: string; tone: 'gloss' | 'literal'; children: ReactNode }) {
+  return (
+    <Box mt={6} pl="sm" style={{ borderLeft: `3px solid var(--mantine-color-${tone === 'gloss' ? 'gray-4' : 'violet-3'})` }}>
+      <Text size="10px" fw={700} c="dimmed" tt="uppercase" style={{ letterSpacing: 0.6 }}>{label}</Text>
+      <Text size="sm" fs={tone === 'gloss' ? 'italic' : undefined} c={tone === 'gloss' ? 'dimmed' : undefined}>{children}</Text>
+    </Box>
+  )
+}
+
 function SentenceRow({
   sentence, label, maps, onGloss, onSelect, selectedKey, articleRef = '',
 }: {
@@ -265,6 +276,7 @@ function SentenceRow({
   selectedKey: string | null
 }) {
   const [hoverKey, setHoverKey] = useState<string | null>(null)
+  const wordByWord = glossLine(sentence.words, maps.dictionary, maps.phrases)
   const words = sentence.words.filter((w) => !/^\d+$/.test(w.original))
   const known = words.filter((w) => maps.dictionary[(w.key || w.original).toLowerCase()]).length
   const pct = words.length ? Math.round((known / words.length) * 100) : 0
@@ -309,10 +321,12 @@ function SentenceRow({
             />
           )
         ))}
-        {sentence.literal_sense && (
-          <Text span size="sm" c="dimmed" fs="italic"> ({sentence.literal_sense})</Text>
-        )}
       </Text>
+      <ReadingLine label="Word by word" tone="gloss">{wordByWord}</ReadingLine>
+      <ReadingLine label="Reads as" tone="literal">
+        {sentence.literal_sense || <Text span size="xs" c="dimmed" fs="italic">written after the analysis finishes</Text>}
+      </ReadingLine>
+      <Text size="10px" fw={700} c="dimmed" tt="uppercase" mt={6} style={{ letterSpacing: 0.6 }}>Watchtower Library English</Text>
       <Box className={styles.english}>
         {sentence.english_tokens && sentence.english_tokens.length > 0 ? (
           <Text className={styles.englishText}>
@@ -490,6 +504,7 @@ export default function ArticleAnalysis() {
             sentences: p.sentences.map((sn) => ({
               chuukese: sn.chuukese,
               glosses: sn.words.map((w) => [w.original, w.english || '']),
+              transliteration: glossLine(sn.words, paragraphMaps(p).dictionary, paragraphMaps(p).phrases),
               english: sn.english_text || '',
             })),
           })
