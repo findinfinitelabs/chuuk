@@ -6430,6 +6430,9 @@ def analyze_article_url():
                 return [], soup
             result = []
             for elem in article.find_all(["h2", "h3", "p", "li"]):
+                # A list item that wraps a paragraph is that paragraph again.
+                if elem.name == "li" and elem.find("p"):
+                    continue
                 raw = elem.get_text(separator=" ", strip=True)
                 raw = re.sub(r"[\u200b\u200c\u200d\u00ad\ufeff\u2060]", "", raw)
                 raw = re.sub(r"\s+", " ", raw).strip()

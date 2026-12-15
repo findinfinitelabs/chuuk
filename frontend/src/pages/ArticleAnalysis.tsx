@@ -32,6 +32,7 @@ import { WolExamplesDrawer } from '../components/analysis/WolExamples'
 import styles from '../components/analysis/analysis.module.css'
 import AddToTalk from '../components/AddToTalk'
 import { suggestCounterpart } from './wolUrls'
+import { endRoles } from './articleEnd'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -914,6 +915,10 @@ export default function ArticleAnalysis() {
           {paragraphs.length > 0 && (
             <Stack gap="sm">
               {(() => {
+                const { roles, drop } = endRoles(paragraphs)
+                let reviewCount = 0
+                let supplementShown = false
+                let supplementCount = 0
                 let bodyCount = 0
                 let questionCount = 0
                 let seenBody = false
@@ -921,7 +926,19 @@ export default function ArticleAnalysis() {
                 let lastQ = ''
                 let pictureCount = 0
                 return paragraphs.map((para, pi) => {
-                  const kind = paragraphKind(para, seenBody)
+                  if (drop[pi]) return null
+                  const role = roles[pi]
+                  if (role === 'review' && para.is_heading) {
+                    return (
+                      <Paper key={para.index} withBorder radius="md" p="sm" className={styles.heading} mt="md">
+                        <Group gap="xs">
+                          <Badge variant="filled" color="violet">Review</Badge>
+                          <Text fw={700} c="violet.9">{para.raw_text}</Text>
+                        </Group>
+                      </Paper>
+                    )
+                  }
+                  const kind = role === 'review' ? 'review' : role === 'supplementary' ? 'supplementary' : paragraphKind(para, seenBody)
                   if (kind === 'heading') {
                     return (
                       <Paper key={para.index} withBorder radius="md" p="sm" className={styles.heading}>
@@ -936,7 +953,15 @@ export default function ArticleAnalysis() {
                   let title: string
                   let prefix: string
                   let showMarker = true
-                  if (kind === 'intro') {
+                  if (kind === 'review') {
+                    reviewCount += 1
+                    title = `Review ${reviewCount}`; marker = `R${reviewCount}`; prefix = `R${reviewCount}`
+                  } else if (kind === 'supplementary') {
+                    supplementCount += 1
+                    title = 'Supplementary'; marker = '+'; prefix = `+${supplementCount}`
+                    showMarker = !supplementShown
+                    supplementShown = true
+                  } else if (kind === 'intro') {
                     title = 'Introduction'; marker = 'i'; prefix = 'i'
                     showMarker = !introShown
                     introShown = true
@@ -963,7 +988,7 @@ export default function ArticleAnalysis() {
                             {title}
                           </Text>
                           <Divider style={{ flex: 1 }} color="violet.2" />
-                          {kind !== 'intro' && (
+                          {kind !== 'intro' && kind !== 'supplementary' && (
                             <Text size="xs" c="dimmed">{para.sentences.length} sentence{para.sentences.length === 1 ? '' : 's'}</Text>
                           )}
                         </Group>
