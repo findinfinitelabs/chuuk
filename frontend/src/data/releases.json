@@ -2,6 +2,18 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version.",
   "releases": [
     {
+      "version": "1.0.0.21",
+      "date": "2026-12-15",
+      "title": "Definition review: better definitions for every entry",
+      "notes": [
+        "New Definition Review page: Claude has drafted a clearer definition for each dictionary entry in one house style (a short sentence with a capital and a full stop, numbered senses, a form line for derived words, a plain \"Literally\" line), with a confidence score and the evidence behind it. Nothing in the dictionary changes until a person accepts a draft.",
+        "The drafts use the dictionary's own example sentences and the Bible verses (New World Translation and Liebenzell, matched with the English) that contain the word, with accents folded so ä and á match. Sentences and verses themselves are left alone; they serve only as evidence.",
+        "Each entry has a flag. An admin can assign drafts to translators, singly or the next 100 in a confidence range, and a translator sees only the drafts assigned to them. Accept, edit then accept, reject or reopen; every accepted change keeps the previous wording in the entry history.",
+        "The house style removes slashes and quote marks: \"his/her\" becomes \"their\", \"emotional/mental\" becomes \"emotional or mental\", and literal meanings are written as \"Literally, flowing water\". WOL references are stored as short codes such as W1102011098, not web addresses, and become links when shown. Edits that break the style are refused with the reason.",
+        "Admins can accept up to 50 drafts at a time that are 90% confident or higher."
+      ]
+    },
+    {
       "version": "1.0.0.20",
       "date": "2026-12-15",
       "title": "Article Analysis: four lines per sentence",
