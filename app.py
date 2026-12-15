@@ -6655,11 +6655,12 @@ def article_literal_sentences():
         if not chuukese:
             return jsonify({"error": "Every sentence needs its Chuukese text"}), 400
         glosses = [[str(g[0]), str(g[1] or "")] for g in (raw.get("glosses") or []) if isinstance(g, list) and len(g) == 2]
-        items.append({"chuukese": chuukese[:2000], "glosses": glosses[:200], "english": str(raw.get("english") or "")[:2000]})
+        items.append({"chuukese": chuukese[:2000], "glosses": glosses[:200], "transliteration": str(raw.get("transliteration") or "")[:2000], "english": str(raw.get("english") or "")[:2000]})
     if not items:
         return jsonify({"sentences": []})
     try:
-        return jsonify({"sentences": literal_sense.literal_sentences(items)})
+        readings = literal_sense.literal_readings(items)
+        return jsonify({"sentences": [r["sentence"] for r in readings], "links": [r["links"] for r in readings]})
     except literal_sense.Unavailable:
         return jsonify({"error": "Literal sentences need ANTHROPIC_API_KEY to be set on the server"}), 503
     except anthropic.AuthenticationError:

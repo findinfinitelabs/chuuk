@@ -33,6 +33,9 @@ import styles from '../components/analysis/analysis.module.css'
 import AddToTalk from '../components/AddToTalk'
 import { suggestCounterpart } from './wolUrls'
 import { endRoles } from './articleEnd'
+import { glossParts, glossPerWord } from './readingLine'
+import { buildLinks } from './alignLinks'
+import type { WordLink } from './alignLinks'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -61,6 +64,8 @@ interface AnalyzedSentence {
   scriptures: string[]
   /** English that stays close to the Chuukese wording but reads as a sentence (written by Claude). */
   literal_sense?: string
+  /** Which English words of the reading and of the published English each Chuukese word became. */
+  links?: WordLink[]
 }
 
 interface StreamedParagraph {
@@ -251,6 +256,16 @@ function questionLabel(para: StreamedParagraph, fallback: number): string {
 
 // ── Sentence ──────────────────────────────────────────────────────────────────
 
+/** One of the lines under a sentence: a small label, then the text. */
+function ReadingLine({ label, tone, children }: { label: string; tone: 'gloss' | 'literal'; children: ReactNode }) {
+  return (
+    <Box mt={6} pl="sm" style={{ borderLeft: `3px solid var(--mantine-color-${tone === 'gloss' ? 'gray-4' : 'violet-3'})` }}>
+      <Text size="10px" fw={700} c="dimmed" tt="uppercase" style={{ letterSpacing: 0.6 }}>{label}</Text>
+      <Text size="sm" fs={tone === 'gloss' ? 'italic' : undefined} c={tone === 'gloss' ? 'dimmed' : undefined}>{children}</Text>
+    </Box>
+  )
+}
+
 function SentenceRow({
   sentence, label, maps, onGloss, onSelect, selectedKey, articleRef = '',
 }: {
@@ -265,18 +280,31 @@ function SentenceRow({
   selectedKey: string | null
 }) {
   const [hoverKey, setHoverKey] = useState<string | null>(null)
+  const parts = glossParts(sentence.words, maps.dictionary, maps.phrases, sentence.english_text || '')
   const words = sentence.words.filter((w) => !/^\d+$/.test(w.original))
   const known = words.filter((w) => maps.dictionary[(w.key || w.original).toLowerCase()]).length
   const pct = words.length ? Math.round((known / words.length) * 100) : 0
 
-  // English tokens lined up with the hovered (or selected) Chuukese word.
+  // What the hovered (or selected) Chuukese word became in each line below.
+  // Claude's links name the English words even where the dictionary has no
+  // word for word ("also" for pwal); the dictionary's own match is the fallback
+  // for the published English.
   const activeKey = hoverKey || selectedKey
-  const highlight = new Set<number>()
+  const activeWords = new Set<number>()
+  const highlight = new Set<number>() // published English
+  const litHit = new Set<number>() // reads-as sentence
   if (activeKey) {
-    sentence.words
-      .filter((w) => (w.key || w.original).toLowerCase() === activeKey)
-      .forEach((w) => (w.english_token_indices || []).forEach((i) => highlight.add(i)))
+    sentence.words.forEach((w, i) => {
+      if ((w.key || w.original).toLowerCase() !== activeKey) return
+      activeWords.add(i)
+      ;(w.english_token_indices || []).forEach((t) => highlight.add(t))
+    })
+    ;(sentence.links || []).filter((l) => activeWords.has(l.w)).forEach((l) => {
+      l.lit.forEach((t) => litHit.add(t))
+      l.wol.forEach((t) => highlight.add(t))
+    })
   }
+  const litTokens = (sentence.literal_sense || '').split(/\s+/).filter(Boolean)
 
   return (
     <Card withBorder padding="md" className={styles.result}>
@@ -309,10 +337,19 @@ function SentenceRow({
             />
           )
         ))}
-        {sentence.literal_sense && (
-          <Text span size="sm" c="dimmed" fs="italic"> ({sentence.literal_sense})</Text>
-        )}
       </Text>
+      <ReadingLine label="Word by word" tone="gloss">
+        {parts.map((p, i) => {
+          const on = [...activeWords].some((w) => w >= p.start && w < p.end)
+          return <span key={i} className={on ? styles.englishHit : undefined}>{p.text}{' '}</span>
+        })}
+      </ReadingLine>
+      <ReadingLine label="Reads as" tone="literal">
+        {litTokens.length > 0 ? litTokens.map((tok, ti) => (
+          <span key={ti} className={litHit.has(ti) ? styles.englishHit : undefined}>{tok}{' '}</span>
+        )) : <Text span size="xs" c="dimmed" fs="italic">written after the analysis finishes</Text>}
+      </ReadingLine>
+      <Text size="10px" fw={700} c="dimmed" tt="uppercase" mt={6} style={{ letterSpacing: 0.6 }}>Watchtower Library English</Text>
       <Box className={styles.english}>
         {sentence.english_tokens && sentence.english_tokens.length > 0 ? (
           <Text className={styles.englishText}>
@@ -413,6 +450,7 @@ export default function ArticleAnalysis() {
   const isAdmin = role === 'admin'
 
   const [url, setUrl] = useState('')
+  const contentRef = useRef<HTMLDivElement | null>(null)
   const [englishUrl, setEnglishUrl] = useState('')
   // True only while the English box holds something the user typed; an address
   // filled in for the last article must not follow on to the next one.
@@ -469,15 +507,22 @@ export default function ArticleAnalysis() {
     if (!done || loading || !meta || !metaUrl || literalTried.current === metaUrl) return
     const todo = paragraphsRef.current
       .map((p, pi) => ({ p, pi }))
-      .filter(({ p }) => !p.is_heading && p.sentences.some((sn) => !sn.literal_sense))
+      .filter(({ p }) => !p.is_heading && p.sentences.some((sn) => !sn.literal_sense || !sn.links))
     if (!todo.length) return
     literalTried.current = metaUrl
     let cancelled = false
-    const results = new Map<number, string[]>()
+    const results = new Map<number, { sentences: string[]; links: { word: number; literal: string; wol: string }[][] }>()
     const merge = (paras: StreamedParagraph[]) => paras.map((p) => {
       const got = results.get(p.index)
-      if (!got || got.length !== p.sentences.length) return p
-      return { ...p, sentences: p.sentences.map((sn, si) => ({ ...sn, literal_sense: got[si] })) }
+      if (!got || got.sentences.length !== p.sentences.length) return p
+      return {
+        ...p,
+        sentences: p.sentences.map((sn, si) => ({
+          ...sn,
+          literal_sense: got.sentences[si],
+          links: buildLinks(got.links[si] || [], got.sentences[si] || '', sn.english_text || '', sn.words.length),
+        })),
+      }
     })
     ;(async () => {
       setLiteralError('')
@@ -489,12 +534,16 @@ export default function ArticleAnalysis() {
           const res = await axios.post('/api/article-analysis/literal', {
             sentences: p.sentences.map((sn) => ({
               chuukese: sn.chuukese,
-              glosses: sn.words.map((w) => [w.original, w.english || '']),
+              // The word-by-word line as the learner sees it, one gloss per word.
+              glosses: glossPerWord(sn.words, paragraphMaps(p).dictionary, paragraphMaps(p).phrases, sn.english_text || '')
+                .map((g, wi) => [sn.words[wi].original, g]),
+              transliteration: glossParts(sn.words, paragraphMaps(p).dictionary, paragraphMaps(p).phrases, sn.english_text || '')
+                .map((part) => part.text).join(' '),
               english: sn.english_text || '',
             })),
           })
           if (cancelled) return
-          results.set(p.index, res.data?.sentences || [])
+          results.set(p.index, { sentences: res.data?.sentences || [], links: res.data?.links || [] })
           setParagraphs(merge)
         } catch (e) {
           if (!cancelled) setLiteralError(errorMessage(e, 'Could not write the literal sentences'))
@@ -777,7 +826,7 @@ export default function ArticleAnalysis() {
           error={sidebarError}
         />
 
-        <Box style={{ flex: 1, minWidth: 0 }}>
+        <Box ref={contentRef} style={{ flex: 1, minWidth: 0 }}>
           <Paper p="md" withBorder mb="md">
             <Stack gap="sm">
               <TextInput
@@ -1031,7 +1080,7 @@ export default function ArticleAnalysis() {
         Articles are fetched live from wol.jw.org and saved so you can reopen them here. Word tints come from our Chuukese dictionary.
       </Text>
 
-      {gloss && <GlossCard gloss={gloss} />}
+      {gloss && <GlossCard gloss={gloss} above beside={contentRef.current ? (({ left, right }) => ({ left, right }))(contentRef.current.getBoundingClientRect()) : null} />}
 
       <EntryEditor
         opened={!!editor}
