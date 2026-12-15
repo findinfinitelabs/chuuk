@@ -226,15 +226,17 @@ export function GlossedWords({
   })
 }
 
-export function GlossCard({ gloss }: { gloss: Gloss }) {
-  // Keep the card on screen near the right and bottom edges.
+export function GlossCard({ gloss, above = false }: { gloss: Gloss; above?: boolean }) {
+  // Keep the card on screen near the right and bottom edges. With `above` it
+  // sits over the word, so it does not hide the lines written under it.
   const left = Math.min(gloss.x + 14, window.innerWidth - 300)
-  const top = Math.min(gloss.y + 18, window.innerHeight - 220)
+  const lift = above && gloss.y > 260
+  const top = lift ? gloss.y - 16 : Math.min(gloss.y + 18, window.innerHeight - 220)
   const { entry, similar, suggestion, phrase } = gloss
   const seenIn = entry?.appearances ? groupAppearances(entry.appearances) : []
 
   return (
-    <div className={styles.gloss} style={{ left, top }}>
+    <div className={styles.gloss} style={{ left, top, transform: lift ? 'translateY(-100%)' : undefined }}>
       {phrase && (
         <div className={styles.glossPhrase}>
           <div className={styles.glossWord}>{phrase.entry.text}</div>

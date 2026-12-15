@@ -36,11 +36,28 @@ What this means in practice:
 - Leave out scripture citations such as "(2 Tim. 3:2)", leading paragraph or question numbers, and footnote markers. Keep question markers like "(a)" and "(b)".
 - Do not add explanations, notes, alternatives or surrounding parentheses.
 
-Return exactly one sentence per numbered input, in the same order."""
+For each sentence also say which English words each numbered Chuukese word became, so the learner can see where it went:
+- "links" has an entry per Chuukese word that has an English counterpart: its number from the Words list, "literal" the word or short phrase of YOUR sentence that carries it, and "wol" the word or short phrase of the Published English that carries it.
+- Copy "literal" and "wol" exactly as they are written in those sentences, one word or a short run of consecutive words; leave one empty ("") if that sentence has nothing for it.
+- Many words have no word-for-word equivalent, only a counterpart in meaning: pwal "also" may be "Furthermore" in the published English; a marker such as "a" may be only the tense of a verb. Link those to the nearest equivalent. Skip a word only when nothing in a sentence corresponds to it.
+- A Chuukese word may be linked once; do not link the same English word to two Chuukese words.
+
+Return exactly one entry per numbered input, in the same order."""
 
 
-class _Sentences(BaseModel):
-    sentences: list[str]
+class _Link(BaseModel):
+    word: int
+    literal: str
+    wol: str
+
+
+class _Reading(BaseModel):
+    sentence: str
+    links: list[_Link]
+
+
+class _Readings(BaseModel):
+    readings: list[_Reading]
 
 
 class Unavailable(RuntimeError):
@@ -54,8 +71,10 @@ def available() -> bool:
 def _prompt(items: list[dict]) -> str:
     blocks = []
     for n, item in enumerate(items, 1):
-        glosses = " · ".join(f"{word} = {english or '?'}" for word, english in item.get("glosses") or [])
-        lines = [f"{n}. Chuukese: {item['chuukese']}", f"   Word by word: {glosses or '?'}"]
+        words = "\n".join(
+            f"      {i}. {word} = {english or '?'}" for i, (word, english) in enumerate(item.get("glosses") or [], 1)
+        )
+        lines = [f"{n}. Chuukese: {item['chuukese']}", f"   Words:\n{words or '      ?'}"]
         if item.get("transliteration"):
             lines.append(f"   Transliteration (what the learner sees): {item['transliteration']}")
         if item.get("english"):
@@ -64,13 +83,23 @@ def _prompt(items: list[dict]) -> str:
     return "\n\n".join(blocks)
 
 
-def literal_sentences(items: list[dict]) -> list[str]:
-    """One readable literal English sentence per item, in order.
+def _clean_links(links, count: int) -> list[dict]:
+    out = []
+    for link in links:
+        if 1 <= link.word <= count and (link.literal.strip() or link.wol.strip()):
+            out.append({"word": link.word, "literal": link.literal.strip(), "wol": link.wol.strip()})
+    return out
+
+
+def literal_readings(items: list[dict]) -> list[dict]:
+    """One reading per item, in order: ``{"sentence": str, "links": [{"word",
+    "literal", "wol"}]}``. ``links`` say which words of the sentence and of the
+    published English each numbered Chuukese word became.
 
     Each item is ``{"chuukese": str, "glosses": [[word, english], ...],
-    "english": str | None}``. Raises ``Unavailable`` without credentials and
-    ``anthropic`` errors when the request fails; a reply that does not line up
-    with the items one to one raises ``ValueError``.
+    "transliteration": str, "english": str | None}``. Raises ``Unavailable``
+    without credentials and ``anthropic`` errors when the request fails; a reply
+    that does not line up with the items one to one raises ``ValueError``.
     """
     if not items:
         return []
@@ -83,13 +112,21 @@ def literal_sentences(items: list[dict]) -> list[str]:
         model=MODEL,
         max_tokens=16000,
         system=SYSTEM,
-        output_config={"effort": "low"},
+        output_config={"effort": "medium"},
         messages=[{"role": "user", "content": _prompt(items)}],
-        output_format=_Sentences,
+        output_format=_Readings,
     )
     if response.stop_reason == "refusal" or response.parsed_output is None:
         raise ValueError("Claude returned no sentences")
-    sentences = [s.strip() for s in response.parsed_output.sentences]
-    if len(sentences) != len(items):
-        raise ValueError(f"Expected {len(items)} sentences, got {len(sentences)}")
-    return sentences
+    readings = response.parsed_output.readings
+    if len(readings) != len(items):
+        raise ValueError(f"Expected {len(items)} sentences, got {len(readings)}")
+    return [
+        {"sentence": r.sentence.strip(), "links": _clean_links(r.links, len(item.get("glosses") or []))}
+        for r, item in zip(readings, items)
+    ]
+
+
+def literal_sentences(items: list[dict]) -> list[str]:
+    """Just the sentences of ``literal_readings``."""
+    return [r["sentence"] for r in literal_readings(items)]
