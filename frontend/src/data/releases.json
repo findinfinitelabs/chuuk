@@ -2,6 +2,16 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version.",
   "releases": [
     {
+      "version": "1.0.0.19",
+      "date": "2026-12-15",
+      "title": "Article Analysis: review and supplementary",
+      "notes": [
+        "Article Analysis: the three questions at the end of a lesson are now headed Review (Review 1, 2 and 3) instead of being counted as paragraphs.",
+        "Article Analysis: everything after the review (the song, notes, prayer and picture descriptions) is grouped as Supplementary.",
+        "Article Analysis: each review question is shown once. A list item that wrapped its paragraph was being read twice, once with the \"Your answer\" prompt; saved analyses are tidied when opened."
+      ]
+    },
+    {
       "version": "1.0.0.18",
       "date": "2026-12-15",
       "title": "Usage dashboard for administrators",
