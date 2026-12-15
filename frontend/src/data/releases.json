@@ -2,6 +2,18 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version.",
   "releases": [
     {
+      "version": "1.0.0.18",
+      "date": "2026-12-15",
+      "title": "Usage dashboard for administrators",
+      "notes": [
+        "Article Analysis: the introduction (date, song, theme text), study questions and picture captions are told apart, so paragraph numbers match the article; scripture citations stay in their sentence with the verses on hover in Chuukese and English; and, when the server has a Claude API key, each sentence gets a readable English sentence close to the Chuukese wording.",
+        "Behind the scenes: all data now lives in one Cosmos database with shared throughput, so new features no longer add a fixed monthly charge.",
+        "New Usage page (administrators only): active people, pages opened, features used and failed requests over 7, 30, 90 or 365 days, with daily charts, most used pages and features, and each person's activity and last sign-in.",
+        "Usage: documents processed (publication pages, articles, sentences, library searches, talks, game articles and matches) are counted for the period and for all time from what is already saved.",
+        "Usage: from this version the app records who opened which page or used which feature, when, whether it failed and how long it took. The text people type is not recorded."
+      ]
+    },
+    {
       "version": "1.0.0.17",
       "date": "2026-12-03",
       "title": "Article Analysis: the right English article, saved in full",

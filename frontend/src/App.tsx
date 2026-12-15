@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import { AppShell, NavLink, Title, Group, MantineProvider, Burger, TextInput, Menu, Button, Avatar, Text, Container, Alert, Divider } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { Notifications } from '@mantine/notifications'
-import { IconHome, IconSearch, IconBooks, IconDatabase, IconLanguage, IconPuzzle, IconMessages, IconPresentation, IconLogout, IconUser, IconLock, IconFileText, IconWorld, IconBrain, IconQuote, IconChecklist, IconAbc, IconBook } from '@tabler/icons-react'
+import { IconHome, IconSearch, IconBooks, IconDatabase, IconLanguage, IconPuzzle, IconMessages, IconPresentation, IconLogout, IconUser, IconLock, IconFileText, IconWorld, IconBrain, IconQuote, IconChecklist, IconAbc, IconBook, IconChartBar } from '@tabler/icons-react'
 import axios from 'axios'
 import Home from './pages/Home'
 import Lookup from './pages/Lookup'
@@ -21,6 +21,7 @@ import Verbs from './pages/Verbs'
 import VerbLookup from './pages/VerbLookup'
 import Compose from './pages/Compose'
 import AdminUsers from './pages/AdminUsers'
+import Usage from './pages/Usage'
 import ReviewQueue from './pages/ReviewQueue'
 import AITraining from './pages/AITraining'
 import Login from './pages/Login'
@@ -348,6 +349,17 @@ function App() {
                 onClick={toggleNav}
               />
             )}
+            {hasPermission('usage') && (
+              <NavLink 
+                label="Usage" 
+                leftSection={<IconChartBar size="1.2rem" />} 
+                component={Link}
+                to="/admin/usage"
+                active={location.pathname === '/admin/usage'}
+                className="nav-link"
+                onClick={toggleNav}
+              />
+            )}
             {hasPermission('admin_users') && (
               <NavLink 
                 label="Users" 
@@ -463,6 +475,7 @@ function App() {
               <Route path="/grammar" element={hasPermission('grammar') ? <Grammar /> : <AccessDenied />} />
               <Route path="/compose" element={hasPermission('grammar') ? <Compose /> : <AccessDenied />} />
               <Route path="/admin/users" element={hasPermission('admin_users') ? <AdminUsers /> : <AccessDenied />} />
+              <Route path="/admin/usage" element={hasPermission('usage') ? <Usage /> : <AccessDenied />} />
               <Route path="/admin/reviews" element={hasPermission('reviews') ? <ReviewQueue /> : <AccessDenied />} />
               <Route path="/ai-training" element={hasPermission('ai_training') ? <AITraining /> : <AccessDenied />} />
               <Route path="/conversation" element={hasPermission('sentences') ? <Conversation /> : <AccessDenied />} />

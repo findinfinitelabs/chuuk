@@ -577,6 +577,7 @@ ROLE_PERMISSIONS = {
         "new_publication",
         "grammar",
         "admin_users",
+        "usage",
         "ai_training",
         "reviews",
     ],
@@ -7073,6 +7074,12 @@ app.register_blueprint(_talks_blueprint(lambda: dict_db, login_required, _cosmos
 from src.api.bible import create_blueprint as _bible_blueprint  # noqa: E402
 
 app.register_blueprint(_bible_blueprint(lambda: dict_db, login_required, _analyze_text, _get_similarity_index))
+
+
+# Usage tracking and the admin dashboard (src/api/usage.py).
+from src.api.usage import install as _install_usage  # noqa: E402
+
+_install_usage(app, lambda: dict_db, role_required)
 
 
 # Catch-all route for React (must be last)
