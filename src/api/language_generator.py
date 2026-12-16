@@ -19,7 +19,7 @@ def install(app, role_required) -> Blueprint:
                 "tenses": list(lg.TENSES),
                 "persons": [{"id": p["id"], "en": p["en"]} for p in d["persons"]],
                 "words": lg.words(),
-                "unresolved": d["unresolved"],
+                "findings": d["findings"],
             }
         )
 
