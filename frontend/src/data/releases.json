@@ -2,6 +2,16 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version.",
   "releases": [
     {
+      "version": "1.0.0.22",
+      "date": "2026-12-15",
+      "title": "Language generator",
+      "notes": [
+        "New Language Generator page that builds Chuukese sentences from slot patterns, following the Universal Language Generators sheet: subject, verb, ewe, noun, then a description, tense, where and when, with (ren) and want-to sentences, one level at a time.",
+        "Each sentence is shown with its English meaning and laid out in the sheet's columns. You can fix the person or the tense, and repeat a set of sentences with a seed.",
+        "The words are the sheet's own. Where the sheet gives no English, the meaning was looked up in the dictionary and then on wol.jw.org, and the page's word list shows the source of each one, with the dictionary's spelling. Inferred meanings are marked for a speaker to check, and the few words still unsettled are listed. Words are paired only when they fit, but the sentences can still be silly in meaning."
+      ]
+    },
+    {
       "version": "1.0.0.21",
       "date": "2026-12-15",
       "title": "Definition review: better definitions for every entry",
