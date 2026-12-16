@@ -18,9 +18,8 @@ def install(app, role_required) -> Blueprint:
                 "levels": [{"level": k, "label": v} for k, v in lg.LEVELS.items()],
                 "tenses": list(lg.TENSES),
                 "persons": [{"id": p["id"], "en": p["en"]} for p in d["persons"]],
-                "counts": {k: len(d[k]) for k in ("verbs", "nouns", "descriptions", "places", "times", "companions")},
-                "inferred": lg.inferred_notes(),
-                "to_do": d.get("to_do", ""),
+                "words": lg.words(),
+                "unresolved": d["unresolved"],
             }
         )
 

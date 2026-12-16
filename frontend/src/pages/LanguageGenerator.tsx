@@ -12,12 +12,13 @@ import axios from 'axios'
 
 interface Slot { role: string; chuukese: string; english: string }
 interface Sentence { chuukese: string; english: string; person: string; tense: string; slots: Slot[] }
+interface Word { slot: string; chuukese: string; english: string; dictionary: string; source: string }
 interface Options {
   levels: { level: number; label: string }[]
   tenses: string[]
   persons: { id: string; en: string }[]
-  inferred: string[]
-  to_do: string
+  words: Word[]
+  unresolved: { chk: string; note: string }[]
 }
 
 export default function LanguageGenerator() {
@@ -28,6 +29,7 @@ export default function LanguageGenerator() {
   const [count, setCount] = useState<number | string>(10)
   const [seed, setSeed] = useState<number | string>('')
   const [sentences, setSentences] = useState<Sentence[]>([])
+  const [source, setSource] = useState<string>('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -123,12 +125,38 @@ export default function LanguageGenerator() {
           </Paper>
         )}
 
-        {(options.inferred.length > 0 || options.to_do) && (
-          <Alert color="gray" title="Still to check">
-            {options.inferred.length > 0 && (
-              <Text size="sm">Not on the sheet, so a speaker should check: {options.inferred.join('; ')}.</Text>
-            )}
-            {options.to_do && <Text size="sm" mt={options.inferred.length ? 'xs' : 0}>{options.to_do}</Text>}
+        <Paper withBorder p="md">
+          <Group justify="space-between" align="flex-end" mb="xs">
+            <div>
+              <Text fw={600}>Word list</Text>
+              <Text size="sm" c="dimmed">Where each English meaning came from. A speaker should check the inferred ones.</Text>
+            </div>
+            <Select label="Source" value={source} onChange={v => setSource(v || '')} clearable placeholder="All" w={160}
+              data={['sheet', 'dictionary', 'WOL', 'inferred']} />
+          </Group>
+          <Table.ScrollContainer minWidth={600} mah={420}>
+            <Table verticalSpacing={4} stickyHeader>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Chuukese</Table.Th><Table.Th>Dictionary spelling</Table.Th><Table.Th>English</Table.Th>
+                  <Table.Th>Slot</Table.Th><Table.Th>Source</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {options.words.filter(w => !source || w.source === source).map((w, i) => (
+                  <Table.Tr key={i}>
+                    <Table.Td>{w.chuukese}</Table.Td><Table.Td>{w.dictionary}</Table.Td><Table.Td>{w.english}</Table.Td>
+                    <Table.Td>{w.slot}</Table.Td><Table.Td>{w.source}</Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        </Paper>
+
+        {options.unresolved.length > 0 && (
+          <Alert color="gray" title="On the sheet but not used yet">
+            {options.unresolved.map(u => <Text size="sm" key={u.chk}><b>{u.chk}</b>: {u.note}.</Text>)}
           </Alert>
         )}
       </Stack>
