@@ -332,6 +332,23 @@ function Sentences() {
     if (lit) persist(analysis, now.current.translation, now.current.source, now.current.userTranslation, lit)
   }
 
+  /** Replace a translation saved from an earlier model. */
+  const translateAgain = async () => {
+    if (!analysis) return
+    const mine = runId.current
+    const before = translation
+    setTranslation({ state: 'loading' })
+    const t = await translate(analysis.sentence)
+    if (mine !== runId.current) return
+    if (t.state !== 'done') {
+      setTranslation(before)
+      setError(t.state === 'error' ? t.message : 'Claude is not set up on this server')
+      return
+    }
+    setTranslation(t)
+    persist(analysis, t, now.current.source, now.current.userTranslation)
+  }
+
   /** Full analysis of a new sentence: dictionary, WOL source and model in parallel, then saved. */
   const analyze = useCallback(async (text: string) => {
     const mine = ++runId.current
@@ -646,13 +663,16 @@ function Sentences() {
                 {!userTranslation && translation.state !== 'idle' && (
                   <Box className={styles.english} style={{ opacity: sourceEnglish ? 0.75 : 1 }}>
                     {translation.state === 'loading' && (
-                      <Group gap={6}><Loader size={12} /><Text size="xs" c="dimmed">Translating with the model…</Text></Group>
+                      <Group gap={6}><Loader size={12} /><Text size="xs" c="dimmed">Translating with Claude…</Text></Group>
                     )}
                     {translation.state === 'done' && (
                       <>
                         <Text className={styles.englishText}>{translation.text || <Text component="span" c="dimmed" fs="italic">The model returned nothing.</Text>}</Text>
                         <Group gap="xs" mt={4}>
                           <Badge variant="light" color="grape" size="xs" leftSection={<IconRobot size={10} />}>{translation.engine}</Badge>
+                          {translation.engine !== 'Claude' && (
+                            <Button size="compact-xs" variant="subtle" leftSection={<IconSparkles size={12} />} onClick={translateAgain}>Translate with Claude</Button>
+                          )}
                           <Text size="xs" c="dimmed">
                             {sourceEnglish
                               ? 'Model translation, for comparison only — the source text above is the real English.'
@@ -662,7 +682,7 @@ function Sentences() {
                       </>
                     )}
                     {translation.state === 'unavailable' && (
-                      <Text size="xs" c="dimmed">The {translation.engine} model is not loaded on this server, so there is no sentence translation.</Text>
+                      <Text size="xs" c="dimmed">{translation.engine} is not set up on this server, so there is no sentence translation.</Text>
                     )}
                     {translation.state === 'error' && <Text size="xs" c="red">{translation.message}</Text>}
                   </Box>

@@ -12,6 +12,7 @@ Routes
     GET  /api/conversation/sources                subjects, lessons, workbook weeks
     GET  /api/conversation/flow?subject=&statement=&lesson=
     PUT  /api/conversation/phrases/<phrase_id>    {chk} correct a line
+    POST /api/conversation/translate              {lines} a person's own conversation, all at once
     GET  /api/conversations                       the caller's saved conversations
     POST /api/conversations                       save one
     GET  /api/conversations/<id>
@@ -33,6 +34,7 @@ from src.api import user_library as _lib
 SOURCES = "conversation_sources"
 PHRASES = "conversation_phrases"
 SAVED = "conversations"
+MAX_PEOPLE, MAX_LINES, MAX_CHARS = 12, 80, 8000
 FLOW_PATH = Path(__file__).resolve().parent.parent / "data" / "conversation_flow.json"
 _SLOT = re.compile(r"\{\{(\w+)\}\}")
 _flow_cache: dict | None = None
@@ -52,7 +54,7 @@ def fill_slots(text: str, ctx: dict) -> str:
     return _SLOT.sub(lambda m: str(ctx.get(m.group(1)) or f"[{m.group(1)}]"), text or "")
 
 
-def create_blueprint(get_db: Callable, login_required: Callable, cosmos_retry: Callable) -> Blueprint:
+def create_blueprint(get_db: Callable, login_required: Callable, cosmos_retry: Callable, translate_lines: Callable | None = None, translate_error: Callable = str) -> Blueprint:
     bp = Blueprint("conversation", __name__)
 
     def col(name):
@@ -292,6 +294,42 @@ def create_blueprint(get_db: Callable, login_required: Callable, cosmos_retry: C
         cosmos_retry(lambda: c.update_one({"phrase_id": phrase_id}, {"$set": doc, "$unset": {"engine": "", "filled_at": ""}}, upsert=True))
         return jsonify({"success": True, "phrase": {k: v for k, v in doc.items() if k != "edited_at"}})
 
+    # ------------------------------------------------------- own conversations
+
+    @bp.route("/api/conversation/translate", methods=["POST"])
+    @login_required
+    def api_translate_lines():
+        """Chuukese for every line that has none; lines with `chk` are context."""
+        data = request.get_json(silent=True) or {}
+        lines = []
+        for raw in data.get("lines") or []:
+            if not isinstance(raw, dict) or not str(raw.get("text") or "").strip():
+                return jsonify({"error": "Every line needs its words"}), 400
+            speaker = raw.get("speaker")
+            lines.append({"speaker": speaker if isinstance(speaker, int) and 0 <= speaker < MAX_PEOPLE else 0, "text": " ".join(str(raw["text"]).split()), "chk": str(raw.get("chk") or "").strip()})
+        if not lines:
+            return jsonify({"error": "Add a line first"}), 400
+        if len(lines) > MAX_LINES or sum(len(x["text"]) for x in lines) > MAX_CHARS:
+            return jsonify({"error": f"That conversation is too long to translate at once ({MAX_LINES} lines or {MAX_CHARS:,} characters at most)"}), 400
+        if translate_lines is None:
+            return jsonify({"error": "Translation is not set up on this server"}), 503
+        try:
+            got = translate_lines(lines)
+        except Exception as e:
+            return jsonify({"error": translate_error(e)}), 502
+        return jsonify({"lines": [{"index": i, **line} for i, line in sorted(got.items())]})
+
+    def clean_script(data: dict) -> dict | None:
+        """The people and lines of a person's own conversation, or None when it has no lines."""
+        people = [{"id": str(p.get("id") or ""), "name": str(p.get("name") or "").strip()[:60]} for p in (data.get("people") or [])[:MAX_PEOPLE] if isinstance(p, dict)]
+        known = {p["id"] for p in people}
+        lines = [
+            {"id": str(x.get("id") or ""), "person": x.get("person"), "en": str(x.get("en") or "").strip(), "chk": str(x.get("chk") or "").strip(), "edited": bool(x.get("edited"))}
+            for x in (data.get("lines") or [])[:MAX_LINES]
+            if isinstance(x, dict) and x.get("person") in known and (x.get("en") or x.get("chk"))
+        ]
+        return {"people": people, "lines": lines} if lines else None
+
     # -------------------------------------------------------------------- saved
 
     def serialize(doc: dict) -> dict:
@@ -302,6 +340,10 @@ def create_blueprint(get_db: Callable, login_required: Callable, cosmos_retry: C
                 out[f] = out[f].isoformat()
         return out
 
+    def is_mine(oid) -> bool:
+        """Saved conversations are personal: only their own user opens or changes them."""
+        return oid in _lib.item_ids(get_db(), "conversation")
+
     @bp.route("/api/conversations", methods=["GET"])
     @login_required
     def api_list():
@@ -309,7 +351,7 @@ def create_blueprint(get_db: Callable, login_required: Callable, cosmos_retry: C
         if c is None:
             return jsonify({"error": "Database unavailable"}), 503
         mine = _lib.user_filter(get_db(), "conversation")
-        docs = cosmos_retry(lambda: list(c.find(mine, {"path": 0})))
+        docs = cosmos_retry(lambda: list(c.find(mine, {"path": 0, "lines": 0})))
         docs.sort(key=lambda d: d.get("updated_at") or d.get("created_at") or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
         return jsonify([serialize(d) for d in docs])
 
@@ -323,18 +365,20 @@ def create_blueprint(get_db: Callable, login_required: Callable, cosmos_retry: C
         if c is None:
             return jsonify({"error": "Database unavailable"}), 503
         data = request.get_json(silent=True) or {}
-        path = data.get("path") or []
-        if not isinstance(path, list) or not path:
-            return jsonify({"error": "path is required"}), 400
         now = datetime.now(timezone.utc)
+        if data.get("kind") == "script":
+            script = clean_script(data)
+            if not script:
+                return jsonify({"error": "Add a line first"}), 400
+            content = {"kind": "script", **script, "step_count": len(script["lines"])}
+        else:
+            path = data.get("path") or []
+            if not isinstance(path, list) or not path:
+                return jsonify({"error": "path is required"}), 400
+            content = {**{f: data.get(f) for f in ("subject", "statement", "lesson", "week")}, "path": path, "step_count": len(path)}
         doc = {
             "title": (data.get("title") or "").strip()[:200] or "Conversation",
-            "subject": data.get("subject"),
-            "statement": data.get("statement"),
-            "lesson": data.get("lesson"),
-            "week": data.get("week"),
-            "path": path,
-            "step_count": len(path),
+            **content,
             "updated_at": now,
             "created_by": _lib.current_email(),
         }
@@ -344,6 +388,8 @@ def create_blueprint(get_db: Callable, login_required: Callable, cosmos_retry: C
                 oid = ObjectId(data["id"])
             except InvalidId:
                 return jsonify({"error": "Invalid ID"}), 400
+            if not is_mine(oid):
+                return jsonify({"error": "Not found"}), 404
             cosmos_retry(lambda: c.update_one({"_id": oid}, {"$set": doc}))
         else:
             doc["created_at"] = now
@@ -364,7 +410,7 @@ def create_blueprint(get_db: Callable, login_required: Callable, cosmos_retry: C
             oid = ObjectId(conversation_id)
         except InvalidId:
             return jsonify({"error": "Invalid ID"}), 400
-        doc = cosmos_retry(lambda: c.find_one({"_id": oid}))
+        doc = cosmos_retry(lambda: c.find_one({"_id": oid})) if is_mine(oid) else None
         if not doc:
             return jsonify({"error": "Not found"}), 404
         return jsonify(serialize(doc))
@@ -382,6 +428,8 @@ def create_blueprint(get_db: Callable, login_required: Callable, cosmos_retry: C
             oid = ObjectId(conversation_id)
         except InvalidId:
             return jsonify({"error": "Invalid ID"}), 400
+        if not is_mine(oid):
+            return jsonify({"error": "Not found"}), 404
         if _lib.unlink(get_db(), "conversation", oid) == 0:
             cosmos_retry(lambda: c.delete_one({"_id": oid}))
         return jsonify({"success": True})

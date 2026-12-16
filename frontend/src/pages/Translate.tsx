@@ -1,29 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
-import { Card, Title, Text, Textarea, Button, Group, Stack, Radio, Alert, Badge, Paper, LoadingOverlay, Progress, Autocomplete, Table, ActionIcon, Modal, Divider, Slider } from '@mantine/core'
-import { IconLanguage, IconArrowsExchange, IconCheck, IconAlertCircle, IconRobot, IconRefresh, IconBrandGoogle, IconDeviceFloppy, IconBrain, IconBook, IconPlus } from '@tabler/icons-react'
+import { Card, Title, Text, Textarea, Button, Group, Stack, Radio, Alert, Badge, Paper, LoadingOverlay, Autocomplete, Table, ActionIcon, Modal, Divider, Slider } from '@mantine/core'
+import { IconSparkles, IconLanguage, IconArrowsExchange, IconCheck, IconAlertCircle, IconBrandGoogle, IconDeviceFloppy, IconBook, IconPlus } from '@tabler/icons-react'
 import { notifications } from '@mantine/notifications'
 import axios from 'axios'
 import { useUser } from '../contexts/UserContext'
 import { useUserCache } from '../hooks/useUserCache'
+import type { Translations } from '../components/machineTranslate'
 
-interface TranslationResults {
-  google?: string
-  helsinki?: string
-  ollama?: string
-}
-
-interface TrainingStatus {
-  is_training: boolean
-  models_training: string[]
-  progress?: number
-  message?: string
-  last_training?: string
-  epoch_current?: number | null
-  epoch_total?: number | null
-  epoch_step_pct?: number | null
-  epoch_loss?: number | null
-  current_direction?: string | null
-}
 
 interface PhraseTranslation {
   original: string
@@ -38,28 +21,23 @@ function Translate() {
   // Cached state - persists across sessions
   const [cachedText, setCachedText] = useUserCache('translate_text', '', userEmail)
   const [cachedDirection, setCachedDirection] = useUserCache<'chk_to_en' | 'en_to_chk'>('translate_direction', 'chk_to_en', userEmail)
-  const [cachedTranslations, setCachedTranslations] = useUserCache<TranslationResults>('translate_results', {}, userEmail)
+  const [cachedTranslations, setCachedTranslations] = useUserCache<Translations>('translate_results_v2', {}, userEmail)
   
   const [text, setText] = useState(cachedText)
-  const [translations, setTranslations] = useState<TranslationResults>(cachedTranslations)
-  // Name of the neural engine behind the `helsinki` result (Helsinki-NLP or MADLAD-400)
-  const [engineName, setEngineName] = useState<string>('Helsinki-NLP')
+  const [translations, setTranslations] = useState<Translations>(cachedTranslations)
+  const [failed, setFailed] = useState<Translations>({}) // why an engine gave no answer
   const [phraseTranslations, setPhraseTranslations] = useState<PhraseTranslation[]>([])
   const [correction, setCorrection] = useState('')
   const [direction, setDirection] = useState<'chk_to_en' | 'en_to_chk'>(cachedDirection)
   const [loading, setLoading] = useState(false)
   const [savingCorrection, setSavingCorrection] = useState(false)
   const [error, setError] = useState('')
-  const [modelStatus, setModelStatus] = useState<'available' | 'unavailable' | 'checking'>('checking')
-  const [trainingStatus, setTrainingStatus] = useState<TrainingStatus | null>(null)
   const [suggestions, setSuggestions] = useState<string[]>([])
   const [relatedEntries, setRelatedEntries] = useState<any[]>([])
   const [saveModalOpen, setSaveModalOpen] = useState(false)
   const [selectedPhrase, setSelectedPhrase] = useState<PhraseTranslation | null>(null)
   const [userConfidence, setUserConfidence] = useState<number>(3)
   const [existingPhraseMatch, setExistingPhraseMatch] = useState<any>(null)
-  const [trainingStartTime, setTrainingStartTime] = useState<number | null>(null)
-  const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const textInputRef = useRef<HTMLInputElement>(null)
 
   // Sync local state to cache when it changes
@@ -83,43 +61,6 @@ function Translate() {
     setDirection(cachedDirection)
     setTranslations(cachedTranslations)
   }, [userEmail])
-
-  // Poll training status
-  useEffect(() => {
-    const checkTrainingStatus = async () => {
-      try {
-        const response = await axios.get('/api/translate/training-status')
-        setTrainingStatus(response.data)
-      } catch (err) {
-        console.error('Failed to check training status:', err)
-      }
-    }
-
-    // Check immediately
-    checkTrainingStatus()
-
-    // Poll every 5 seconds
-    const interval = setInterval(checkTrainingStatus, 5000)
-
-    return () => clearInterval(interval)
-  }, [])
-
-  // Elapsed timer — starts when training begins, resets when done
-  useEffect(() => {
-    if (trainingStatus?.is_training) {
-      if (trainingStartTime === null) {
-        setTrainingStartTime(Date.now())
-        setElapsedSeconds(0)
-      }
-      const tick = setInterval(() => {
-        setElapsedSeconds(Math.floor((Date.now() - (trainingStartTime ?? Date.now())) / 1000))
-      }, 1000)
-      return () => clearInterval(tick)
-    } else {
-      setTrainingStartTime(null)
-      setElapsedSeconds(0)
-    }
-  }, [trainingStatus?.is_training, trainingStartTime])
 
   // Load suggestions when text changes
   useEffect(() => {
@@ -186,6 +127,7 @@ function Translate() {
     setLoading(true)
     setError('')
     setTranslations({})
+    setFailed({})
     setPhraseTranslations([])
     setCorrection('') // Clear previous correction
     setRelatedEntries([])
@@ -214,7 +156,9 @@ function Translate() {
 
       if (fullTextResponse.data.success) {
         setTranslations(fullTextResponse.data.translations)
-        if (fullTextResponse.data.engine_name) setEngineName(fullTextResponse.data.engine_name)
+        setFailed(fullTextResponse.data.errors || {})
+      } else {
+        setError(fullTextResponse.data.error || 'Failed to translate text')
       }
 
       // Split text into phrases for phrase-by-phrase breakdown
@@ -329,14 +273,13 @@ function Translate() {
       const response = await axios.post('/api/translate/correction', {
         original_text: text.trim(),
         corrected_text: correction.trim(),
-        direction,
-        retrain: true // Trigger retraining
+        direction
       })
 
       if (response.data.success) {
         notifications.show({
           title: 'Correction Saved',
-          message: 'Translation corrected and models will be retrained',
+          message: 'Claude will follow it when it translates similar text',
           color: 'green'
         })
         // Clear only the correction field; leave translation results visible
@@ -359,42 +302,6 @@ function Translate() {
     }
   }
 
-  const checkModelStatus = async () => {
-    try {
-      const response = await axios.get('/api/translate/status')
-      setModelStatus(response.data.available ? 'available' : 'unavailable')
-    } catch {
-      setModelStatus('unavailable')
-    }
-  }
-
-  const trainModel = async (modelType: 'llm' | 'helsinki') => {
-    try {
-      notifications.show({
-        title: 'Training Started',
-        message: `Training ${modelType === 'llm' ? 'Ollama' : 'Helsinki-NLP'} model...`,
-        color: 'blue'
-      })
-
-      const endpoint = modelType === 'llm' ? '/api/train/ollama' : '/api/train/helsinki'
-      await axios.post(endpoint)
-
-      notifications.show({
-        title: 'Training Complete',
-        message: 'Model training completed successfully',
-        color: 'green'
-      })
-
-      checkModelStatus()
-    } catch (err) {
-      notifications.show({
-        title: 'Training Failed',
-        message: 'Failed to train model',
-        color: 'red'
-      })
-    }
-  }
-
   return (
     <Stack gap="lg">
       {/* Header Card */}
@@ -404,42 +311,9 @@ function Translate() {
           AI-Powered Chuukese Translation
         </Title>
         <Text color="dimmed">
-          Compare translations from Google Translate and Helsinki-NLP side-by-side.
+          Claude translates with the help of our dictionary and sentences from wol.jw.org, beside Google Translate for a second opinion.
         </Text>
       </Card>
-
-      {/* Model Status */}
-      {modelStatus === 'available' ? (
-        <Alert icon={<IconCheck size={16} />} title="AI Translation Models Ready" color="green">
-          <Text size="sm" mb="md">
-            Local Chuukese translators are trained and ready to use.
-          </Text>
-          <Group gap="xs">
-            <Button
-              size="xs"
-              variant="outline"
-              color="green"
-              leftSection={<IconRefresh size={14} />}
-              onClick={() => trainModel('helsinki')}
-            >
-              Fine-tune Helsinki
-            </Button>
-          </Group>
-        </Alert>
-      ) : modelStatus === 'unavailable' ? (
-        <Alert icon={<IconAlertCircle size={16} />} title="Local AI Model Not Available" color="yellow">
-          <Text size="sm" mb="md">
-            The translation model needs to be installed and trained first.
-          </Text>
-          <Button
-            size="sm"
-            leftSection={<IconRobot size={16} />}
-            onClick={() => trainModel('llm')}
-          >
-            Train AI Model
-          </Button>
-        </Alert>
-      ) : null}
 
       {/* Translation Direction */}
       <Card withBorder>
@@ -518,9 +392,38 @@ function Translate() {
       )}
 
       {/* Translation Results - Four columns */}
-      {(translations.google || translations.helsinki) && (
+      {(translations.google || translations.claude || failed.google || failed.claude) && (
         <>
           <Group grow align="stretch">
+            {/* Claude */}
+            <Card withBorder>
+              <Card.Section withBorder inheritPadding py="sm">
+                <Group gap="xs">
+                  <IconSparkles size={20} color="var(--mantine-color-green-6)" />
+                  <Title order={4}>Claude</Title>
+                </Group>
+              </Card.Section>
+              <Card.Section inheritPadding py="md" pos="relative">
+                <LoadingOverlay visible={loading} />
+                {translations.claude ? (
+                  <Paper p="md" withBorder style={{ backgroundColor: 'var(--mantine-color-green-0)', minHeight: '150px' }}>
+                    <Text
+                      style={{
+                        fontFamily: '"Noto Sans", "Arial Unicode MS", system-ui, sans-serif',
+                        whiteSpace: 'pre-wrap'
+                      }}
+                    >
+                      {translations.claude}
+                    </Text>
+                  </Paper>
+                ) : (
+                  <Text color="dimmed" ta="center" py="xl">
+                    {failed.claude || 'Translating…'}
+                  </Text>
+                )}
+              </Card.Section>
+            </Card>
+
             {/* Google Translate */}
             <Card withBorder>
               <Card.Section withBorder inheritPadding py="sm">
@@ -544,36 +447,7 @@ function Translate() {
                   </Paper>
                 ) : (
                   <Text color="dimmed" ta="center" py="xl">
-                    Translating...
-                  </Text>
-                )}
-              </Card.Section>
-            </Card>
-
-            {/* Helsinki-NLP */}
-            <Card withBorder>
-              <Card.Section withBorder inheritPadding py="sm">
-                <Group gap="xs">
-                  <IconLanguage size={20} color="var(--mantine-color-green-6)" />
-                  <Title order={4}>{engineName}</Title>
-                </Group>
-              </Card.Section>
-              <Card.Section inheritPadding py="md" pos="relative">
-                <LoadingOverlay visible={loading} />
-                {translations.helsinki ? (
-                  <Paper p="md" withBorder style={{ backgroundColor: 'var(--mantine-color-green-0)', minHeight: '150px' }}>
-                    <Text
-                      style={{
-                        fontFamily: '"Noto Sans", "Arial Unicode MS", system-ui, sans-serif',
-                        whiteSpace: 'pre-wrap'
-                      }}
-                    >
-                      {translations.helsinki}
-                    </Text>
-                  </Paper>
-                ) : (
-                  <Text color="dimmed" ta="center" py="xl">
-                    Translating...
+                    {failed.google || 'Translating…'}
                   </Text>
                 )}
               </Card.Section>
@@ -608,10 +482,10 @@ function Translate() {
                     disabled={!correction.trim()}
                     color="orange"
                   >
-                    Save & Retrain Models
+                    Save Correction
                   </Button>
                   <Text size="xs" c="dimmed">
-                    This will add your correction to the database and retrain the AI models for better accuracy.
+                    Your correction is added to the database, and Claude follows it for similar text from then on.
                   </Text>
                 </Stack>
               </Card.Section>
@@ -915,153 +789,16 @@ function Translate() {
         <Title order={3} mb="md">Translation Tips</Title>
         <Stack gap="sm">
           <Text size="sm">
-            • <strong>Google Translate</strong> uses general translation but may not support Chuukese directly
+            • <strong>Claude</strong> is given the dictionary entries for your words and similar sentences from wol.jw.org
           </Text>
           <Text size="sm">
-            • <strong>Helsinki-NLP</strong> is trained specifically on Chuukese and works best for direct translations
+            • <strong>Google Translate</strong> works without our dictionary, so where the two agree you can be more confident
           </Text>
           <Text size="sm">
-            • <strong>Ollama AI</strong> provides contextual understanding and natural language processing
-          </Text>
-          <Text size="sm">
-            • Compare all three results to get the best translation
+            • Check anything you will publish with someone who speaks Chuukese, above all translations into Chuukese
           </Text>
         </Stack>
       </Card>
-
-      {/* Training Status */}
-      {trainingStatus && (
-        <Card withBorder>
-          <Group justify="space-between" mb="md">
-            <Group gap="xs">
-              <IconBrain size={24} color="var(--mantine-color-violet-6)" />
-              <Title order={3}>Model Training Status</Title>
-            </Group>
-            {trainingStatus.is_training && (
-              <Badge color="violet" variant="light" size="lg" leftSection="🔄">
-                Training in Progress
-              </Badge>
-            )}
-          </Group>
-
-          {trainingStatus.is_training ? (
-            <Stack gap="md">
-              {/* Step + elapsed timer */}
-              {(() => {
-                const pct = trainingStatus.progress || 0
-                let step = 1, stepLabel = 'Validating with Google Translate'
-                if (pct >= 15 && pct < 60) { step = 2; stepLabel = 'Fine-tuning Helsinki-NLP models' }
-                else if (pct >= 60) { step = 3; stepLabel = 'Training Ollama AI model' }
-                const mins = Math.floor(elapsedSeconds / 60)
-                const secs = elapsedSeconds % 60
-                const elapsed = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`
-                return (
-                  <Group justify="space-between" align="flex-start">
-                    <Stack gap={2}>
-                      <Text size="sm" fw={600} c="violet">
-                        Step {step} of 3 — {stepLabel}
-                      </Text>
-                      {trainingStatus.epoch_current != null && trainingStatus.epoch_total != null && (
-                        <Stack gap={4}>
-                          <Group gap="sm" align="center">
-                            <Badge color="green" variant="light" size="sm">
-                              Epoch {trainingStatus.epoch_current} / {trainingStatus.epoch_total}
-                            </Badge>
-                            {trainingStatus.epoch_loss != null && (
-                              <Text size="xs" c="dimmed">loss: {trainingStatus.epoch_loss}</Text>
-                            )}
-                            {trainingStatus.epoch_step_pct != null && (
-                              <Text size="xs" c="dimmed">{trainingStatus.epoch_step_pct}%</Text>
-                            )}
-                          </Group>
-                          <Progress
-                            value={trainingStatus.epoch_step_pct ?? 0}
-                            size="sm"
-                            radius="xl"
-                            color="green"
-                            striped
-                            animated={trainingStatus.epoch_step_pct !== 100}
-                          />
-                        </Stack>
-                      )}
-                      <Text size="sm" c="dimmed">
-                        {trainingStatus.message || 'Training models with your corrections...'}
-                      </Text>
-                    </Stack>
-                    <Stack gap={2} align="flex-end">
-                      <Badge color="gray" variant="outline" size="sm">⏱ {elapsed}</Badge>
-                      <Text size="xs" c="dimmed">~20–40 min total</Text>
-                    </Stack>
-                  </Group>
-                )
-              })()}
-
-              {/* Overall progress bar */}
-              <Progress
-                value={trainingStatus.progress || 0}
-                size="xl"
-                radius="xl"
-                striped
-                animated
-                color="violet"
-              />
-              <Text size="xs" c="dimmed" ta="right">{trainingStatus.progress || 0}% complete</Text>
-
-              {trainingStatus.models_training && trainingStatus.models_training.length > 0 && (
-                <Stack gap="xs">
-                  {trainingStatus.models_training.map((model) => {
-                    const pct = trainingStatus.progress || 0
-                    let modelDone = false
-                    let modelActive = false
-                    let progressColor = 'gray'
-                    if (model.includes('Google')) {
-                      modelDone = pct >= 15
-                      modelActive = pct < 15
-                      progressColor = 'blue'
-                    } else if (model.includes('Helsinki')) {
-                      modelDone = pct >= 60
-                      modelActive = pct >= 15 && pct < 60
-                      progressColor = 'green'
-                    } else if (model.includes('Ollama')) {
-                      modelDone = pct >= 100
-                      modelActive = pct >= 60
-                      progressColor = 'violet'
-                    }
-                    return (
-                      <Group key={model} gap="sm" align="center">
-                        <Text size="xs" style={{ width: 16, textAlign: 'center' }}>
-                          {modelDone ? '✅' : modelActive ? '🔄' : '⏳'}
-                        </Text>
-                        <Text size="sm" fw={modelActive ? 600 : 400} c={modelDone ? 'dimmed' : modelActive ? undefined : 'dimmed'} style={{ minWidth: '200px' }}>
-                          {model}
-                        </Text>
-                        <Text size="xs" c={modelDone ? 'teal' : modelActive ? progressColor : 'dimmed'}>
-                          {modelDone ? 'Done' : modelActive ? 'Running...' : 'Waiting'}
-                        </Text>
-                      </Group>
-                    )
-                  })}
-                </Stack>
-              )}
-
-              <Alert color="blue" variant="light">
-                Helsinki fine-tuning runs on CPU and takes the longest (~20–35 min). You can continue using the app while training runs in the background.
-              </Alert>
-            </Stack>
-          ) : (
-            <Stack gap="sm">
-              <Text size="sm" c="dimmed">
-                Models are ready. Add corrections to improve translation accuracy.
-              </Text>
-              {trainingStatus.last_training && (
-                <Text size="xs" c="dimmed">
-                  Last trained: {new Date(trainingStatus.last_training).toLocaleString()}
-                </Text>
-              )}
-            </Stack>
-          )}
-        </Card>
-      )}
     </Stack>
   )
 }

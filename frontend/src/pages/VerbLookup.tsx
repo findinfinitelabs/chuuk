@@ -14,6 +14,7 @@ import { IconAbc, IconCheck, IconSearch, IconSparkles, IconWorld } from '@tabler
 import axios from 'axios'
 import { useSearchParams } from 'react-router-dom'
 import AddToTalk from '../components/AddToTalk'
+import { machineTranslate } from '../components/machineTranslate'
 import styles from './VerbLookup.module.css'
 
 interface Cell { tense: string; marker: string; chuukese: string }
@@ -65,15 +66,6 @@ function englishPattern(meanings: string[]): RegExp | null {
     return `${e}(?:s|es|ed|ing|${w.slice(-1)}ed|${w.slice(-1)}ing)?`
   })
   return new RegExp(`\\b(?:${alts.join('|')})\\b`, 'i')
-}
-
-/** Translate one way with the site's engines (Google first on the hosted site). */
-async function machineTranslate(text: string, direction: 'en_to_chk' | 'chk_to_en'): Promise<string> {
-  const res = await axios.post('/api/translate', { text, direction })
-  const t = res.data?.translations || {}
-  const order = [res.data?.preferred === 'google' ? 'google' : 'helsinki', 'helsinki', 'madlad', 'model', 'google']
-  const pick = order.map((k) => (typeof t[k] === 'string' ? t[k] : t[k]?.text)).find((v) => typeof v === 'string' && v.trim() && !/error|not available|not configured/i.test(v))
-  return pick ? String(pick).trim() : ''
 }
 
 const normChk = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()

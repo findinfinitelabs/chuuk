@@ -1,0 +1,14 @@
+.page { max-width: 1000px; }
+.chk { font-size: 1.1rem; font-weight: 600; line-height: 1.4; }
+
+.row { display: flex; align-items: flex-start; gap: 10px; }
+
+@media (max-width: 600px) {
+  .row { flex-direction: column; gap: 4px; }
+}
+
+@media print {
+  .screenOnly { display: none !important; }
+  :global(.mantine-AppShell-header), :global(.mantine-AppShell-navbar), :global(.mantine-AppShell-footer) { display: none !important; }
+  .line { break-inside: avoid; }
+}

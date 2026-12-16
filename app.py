@@ -10,6 +10,7 @@ import time
 import json
 import uuid
 import threading
+from concurrent.futures import ThreadPoolExecutor
 import secrets
 import smtplib
 from email.mime.text import MIMEText
@@ -70,6 +71,7 @@ from src.api import user_library as _lib
 from src.core import sentence_analysis as _sa
 from src.core import sentence_align as _align
 from src.core import definition_style, entry_browser, word_evidence
+from src.translation import claude_translator
 from src.database.entry_rows import EntryRows
 from src.utils.cosmos_retry import retry_throttled
 from src.database.publication_manager import PublicationManager
@@ -84,9 +86,8 @@ from src.core.wol_health import USER_AGENT as _WOL_USER_AGENT
 # or TRANSLATION_ENGINE=madlad (Google MADLAD-400 3B + LoRA, pre-trained on Chuukese).
 # The module-level name `helsinki_translator` is kept for backward compatibility;
 # it holds whichever engine is active. Both expose the same translate_* methods.
-# Which engine's answer the pages take first. The hosted site has no GPU and
-# runs Helsinki there, so it is set to "google"; locally MADLAD is preferred.
-PREFERRED_TRANSLATION_ENGINE = os.getenv("PREFERRED_TRANSLATION_ENGINE", "model").strip().lower() or "model"
+# The pages no longer use it: they translate with Claude and Google
+# (src/translation/claude_translator.py). It stays for training and comparison.
 
 try:
     from src.training.trainer_factory import engine_display_name, get_translator, translation_engine
@@ -1593,6 +1594,52 @@ def update_publication_confidence(pub_id):
 #     return redirect('/')
 
 
+_claude_knowledge: dict = {"stamp": None, "known": None}
+
+
+def _translation_help():
+    """What the dictionary offers Claude for a translation, rebuilt only when a row changes; None while the rows load."""
+    if not entry_rows.ready():
+        entry_rows.warm()
+        return None
+    rows = entry_rows.rows()
+    if _claude_knowledge["stamp"] != entry_rows.stamp():
+        _claude_knowledge.update(known=claude_translator.Knowledge(rows), stamp=entry_rows.stamp())
+    return _claude_knowledge["known"]
+
+
+def _claude_error(e: Exception) -> str:
+    """What to tell the person; the details go to the log."""
+    import anthropic  # noqa: PLC0415
+
+    app.logger.warning("claude translation: %s: %s", type(e).__name__, e)
+    if isinstance(e, claude_translator.Unavailable):
+        return "Claude is not set up on this server"
+    if isinstance(e, anthropic.RateLimitError):
+        return "Claude is busy. Please try again in a moment."
+    return "Claude could not translate this. Please try again."
+
+
+def _google_translate(text: str, direction: str) -> str:
+    """Google's translation; raises with a message fit to show."""
+    api_key = os.getenv("GOOGLE_CLOUD_API_KEY")
+    if not api_key:
+        raise RuntimeError("Google Translate is not set up on this server")
+    source, target = ("chk", "en") if direction == "chk_to_en" else ("en", "chk")
+    try:
+        response = requests.post(
+            "https://translation.googleapis.com/language/translate/v2",
+            params={"key": api_key}, json={"q": text, "source": source, "target": target, "format": "text"}, timeout=15,
+        )
+    except requests.RequestException as e:
+        app.logger.warning("google translate: %s", type(e).__name__)  # the message holds the key
+        raise RuntimeError("Could not reach Google Translate") from None
+    if response.status_code != 200:
+        app.logger.warning("google translate: status %s", response.status_code)
+        raise RuntimeError("Google Translate could not translate this. Please try again.")
+    return response.json()["data"]["translations"][0]["translatedText"]
+
+
 def translate_phrases(phrases, direction):
     """Translate multiple phrases individually and return with confidence scores"""
     api_key = os.getenv("GOOGLE_CLOUD_API_KEY")
@@ -1655,7 +1702,7 @@ def translate_phrases(phrases, direction):
 
 @app.route("/api/translate", methods=["POST"])
 def api_translate():
-    """Translate using all three sources: Google, Helsinki, Ollama"""
+    """Translate with Claude (helped by our dictionary) and Google, side by side."""
     try:
         data = request.get_json()
         text = data.get("text", "").strip()
@@ -1676,82 +1723,28 @@ def api_translate():
         if phrases:
             return translate_phrases(phrases, direction)
 
-        # Otherwise, translate full text
-        results = {
-            "success": True,
-            "original_text": text,
-            "translations": {},
-            "engine": TRANSLATION_ENGINE,
-            "engine_name": TRANSLATION_ENGINE_NAME,
-            # Which answer the pages should show first: "google" on the hosted
-            # site (PREFERRED_TRANSLATION_ENGINE=google), else the neural model.
-            "preferred": PREFERRED_TRANSLATION_ENGINE,
-        }
+        if len(text) > claude_translator.MAX_TEXT:
+            return jsonify({"success": False, "error": f"Text is too long ({claude_translator.MAX_TEXT} characters max)"})
 
-        # Google Translate - Using REST API with API key
-        try:
-            api_key = os.getenv("GOOGLE_CLOUD_API_KEY")
-
-            if api_key:
-                # Use REST API directly with API key
-                url = f"https://translation.googleapis.com/language/translate/v2?key={api_key}"
-
-                payload = {"q": text, "target": "en" if direction == "chk_to_en" else "chk", "format": "text"}
-
-                # Add source language if not auto-detect
-                if direction == "chk_to_en":
-                    payload["source"] = "chk"
-                elif direction == "en_to_chk":
-                    payload["source"] = "en"
-
-                response = requests.post(url, json=payload, timeout=10)
-
-                if response.status_code == 200:
-                    result = response.json()
-                    translation = result["data"]["translations"][0]["translatedText"]
-                    results["translations"]["google"] = translation
-                else:
-                    error_msg = response.json().get("error", {}).get("message", f"Status {response.status_code}")
-                    results["translations"]["google"] = f"Google API error: {error_msg}"
-            else:
-                results["translations"]["google"] = "Google Translate API key not configured"
-        except Exception as e:
-            results["translations"]["google"] = f"Google Translate error: {str(e)}"
-
-        # Helsinki-NLP
-        try:
-            if helsinki_translator:
-                if direction == "chk_to_en":
-                    helsinki_result = helsinki_translator.translate_chuukese_to_english(text)
-                else:
-                    helsinki_result = helsinki_translator.translate_english_to_chuukese(text)
-                results["translations"]["helsinki"] = helsinki_result
-            else:
-                results["translations"]["helsinki"] = f"{TRANSLATION_ENGINE_NAME} translator not available"
-        except Exception as e:
-            results["translations"]["helsinki"] = f"Error: {str(e)}"
-
-        # Ollama LLM (disabled by default; set OLLAMA_ENABLED=true to activate)
-        if not OLLAMA_ENABLED:
-            results["translations"]["ollama"] = {"available": False, "reason": "Ollama disabled (OLLAMA_ENABLED=false)"}
-        else:
+        translations, errors = {}, {}
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            google = pool.submit(_google_translate, text, direction)
             try:
-                from src.translation.llm_trainer import ChuukeseLLMTrainer
-
-                ollama_trainer = ChuukeseLLMTrainer()
-
-                if ollama_trainer.check_ollama_installation():
-                    ollama_result = ollama_trainer.translate_text(text, direction)
-                    results["translations"]["ollama"] = ollama_result
-                else:
-                    results["translations"]["ollama"] = "Ollama is not running. Start Ollama to use this translator."
+                translations["claude"] = claude_translator.translate(text, direction, _translation_help())
             except Exception as e:
-                results["translations"]["ollama"] = f"Error: {str(e)}"
-
-        return jsonify(results)
+                errors["claude"] = _claude_error(e)
+            try:
+                translations["google"] = google.result()
+            except RuntimeError as e:
+                errors["google"] = str(e)
+            except Exception as e:
+                app.logger.warning("google translate: %s", type(e).__name__)
+                errors["google"] = "Google Translate could not translate this. Please try again."
+        return jsonify({"success": True, "original_text": text, "translations": translations, "errors": errors})
 
     except Exception as e:
-        return jsonify({"success": False, "error": f"Translation failed: {str(e)}"})
+        app.logger.exception("translate")
+        return jsonify({"success": False, "error": f"Translation failed: {type(e).__name__}"})
 
 
 @app.route("/api/translate/correction", methods=["POST"])
@@ -4610,7 +4603,7 @@ def api_reviews_bulk():
 
 @app.route("/api/translate/word-suggestions", methods=["POST"])
 def api_word_suggestions():
-    """Translate each Chuukese token via Helsinki and cross-reference against the matched English sentence.
+    """Gloss each Chuukese token with Claude and cross-reference against the matched English sentence.
     Returns per-token suggestions: matched English word(s) + grammar recommendation."""
     try:
         data = request.get_json()
@@ -4619,9 +4612,6 @@ def api_word_suggestions():
 
         if not chuukese_tokens or not english_sentence:
             return jsonify({"error": "chuukese_tokens and english_sentence are required"}), 400
-
-        if not helsinki_translator:
-            return jsonify({"error": "Helsinki translator not available"}), 503
 
         # Normalised English words for matching (lowercase, strip punctuation)
         import re as _re
@@ -4750,22 +4740,31 @@ def api_word_suggestions():
                 return "particle" if w in ("a", "an", "the") else "preposition"
             return "noun"  # default
 
-        suggestions = []
-        for token in chuukese_tokens:
-            token = token.strip()
-            if not token:
-                continue
-
-            # First check if word already exists in dictionary
-            existing = dict_db.dictionary_collection.find_one(
+        tokens = [str(t).strip() for t in chuukese_tokens[:200] if str(t).strip()]
+        in_dictionary = {}
+        for token in tokens:
+            found = dict_db.dictionary_collection.find_one(
                 {"chuukese_word": {"$regex": f"^{_re.escape(token)}$", "$options": "i"}},
                 {"english_translation": 1, "grammar": 1},
             )
+            if found:
+                in_dictionary[token] = found
+        unknown = list(dict.fromkeys(t for t in tokens if t not in in_dictionary))
+        try:
+            glosses = dict(zip(unknown, claude_translator.word_glosses(unknown, " ".join(tokens), english_sentence, _translation_help())))
+        except Exception as e:
+            _claude_error(e)  # logged; the person still gets the dictionary's answers
+            glosses = {}
+
+        suggestions = []
+        for token in tokens:
+
+            existing = in_dictionary.get(token)
             if existing:
                 suggestions.append(
                     {
                         "chuukese": token,
-                        "helsinki_translation": existing.get("english_translation", ""),
+                        "suggested_translation": existing.get("english_translation", ""),
                         "matched_english_words": [],
                         "grammar_suggestion": existing.get("grammar", "noun"),
                         "in_dictionary": True,
@@ -4774,11 +4773,7 @@ def api_word_suggestions():
                 )
                 continue
 
-            # Translate via Helsinki
-            try:
-                translation = helsinki_translator.translate_chuukese_to_english(token).strip()
-            except Exception:
-                translation = ""
+            translation = glosses.get(token, "")
 
             # Cross-reference against words in the English sentence
             translation_words = [_norm(w) for w in translation.split() if _norm(w)]
@@ -4797,7 +4792,7 @@ def api_word_suggestions():
             suggestions.append(
                 {
                     "chuukese": token,
-                    "helsinki_translation": translation,
+                    "suggested_translation": translation,
                     "matched_english_words": matched,
                     "grammar_suggestion": grammar,
                     "in_dictionary": False,
@@ -5951,10 +5946,10 @@ def analyze_sentence():
 @app.route("/api/sentences/translate", methods=["POST"])
 @login_required
 def api_sentence_translate():
-    """Translate one Chuukese sentence with the neural engine alone.
+    """Translate one Chuukese sentence with Claude alone.
 
-    Kept apart from /api/translate, which also calls Google and Ollama: the
-    analysis page wants the model's reading of the sentence and nothing else.
+    Kept apart from /api/translate, which also calls Google: the analysis page
+    wants one reading of the sentence and nothing else.
     """
     data = request.get_json(silent=True) or {}
     text = (data.get("text") or "").strip()
@@ -5962,20 +5957,13 @@ def api_sentence_translate():
         return jsonify({"error": "text is required"}), 400
     if len(text) > 2000:
         return jsonify({"error": "Text is too long (2000 characters max)"}), 400
-    if not helsinki_translator:
-        return jsonify({"translation": None, "available": False, "engine_name": TRANSLATION_ENGINE_NAME})
+    if not claude_translator.available():
+        return jsonify({"translation": None, "available": False, "engine_name": claude_translator.NAME})
     try:
-        translation = helsinki_translator.translate_chuukese_to_english(text)
+        translation = claude_translator.translate(text, "chk_to_en", _translation_help())
     except Exception as e:
-        return jsonify({"error": f"Translation failed: {e}"}), 500
-    return jsonify(
-        {
-            "translation": (translation or "").strip(),
-            "available": True,
-            "engine": TRANSLATION_ENGINE,
-            "engine_name": TRANSLATION_ENGINE_NAME,
-        }
-    )
+        return jsonify({"error": _claude_error(e)}), 502
+    return jsonify({"translation": translation, "available": True, "engine": "claude", "engine_name": claude_translator.NAME})
 
 
 @app.route("/api/sentences/source", methods=["POST"])
@@ -6136,16 +6124,13 @@ def api_sentence_suggest():
 
         model_word = ""
         model_sentence = english_given if english_is_model else None
-        if helsinki_translator:
+        if claude_translator.available():
             try:
-                model_word = (helsinki_translator.translate_chuukese_to_english(word) or "").strip()
+                model_word = claude_translator.word_glosses([word], sentence, context_english or "", _translation_help())[0]
+                if sentence and not context_english and not model_sentence:
+                    model_sentence = claude_translator.translate(sentence, "chk_to_en", _translation_help())
             except Exception as e:
-                print(f"⚠️ Model gloss failed for {word!r}: {e}")
-            if sentence and not context_english and not model_sentence:
-                try:
-                    model_sentence = (helsinki_translator.translate_chuukese_to_english(sentence) or "").strip()
-                except Exception as e:
-                    print(f"⚠️ Model translation failed: {e}")
+                app.logger.warning("claude gloss of a word: %s: %s", type(e).__name__, e)
 
         wol = {"pairs": [], "renderings": [], "total": 0, "error": None}
         if use_wol:
@@ -6174,7 +6159,7 @@ def api_sentence_suggest():
                 "word": word,
                 "variants": variants,
                 "similar": similar,
-                "model": {"word": model_word, "sentence": model_sentence, "engine_name": TRANSLATION_ENGINE_NAME},
+                "model": {"word": model_word, "sentence": model_sentence, "engine_name": claude_translator.NAME},
                 "wol": wol,
                 "proposal": proposal,
             }
@@ -6989,7 +6974,7 @@ from src.api.sentence_analyses import create_blueprint as _sentence_analyses_blu
 app.register_blueprint(_sentence_analyses_blueprint(lambda: dict_db, login_required, _cosmos_retry, _freshen_definitions))
 from src.api.conversation import create_blueprint as _conversation_blueprint  # noqa: E402
 
-app.register_blueprint(_conversation_blueprint(lambda: dict_db, login_required, _cosmos_retry))
+app.register_blueprint(_conversation_blueprint(lambda: dict_db, login_required, _cosmos_retry, lambda lines: claude_translator.translate_conversation(lines, _translation_help()), _claude_error))
 from src.api.talks import create_blueprint as _talks_blueprint  # noqa: E402
 from src.api.verbs import create_blueprint as _verbs_blueprint  # noqa: E402
 

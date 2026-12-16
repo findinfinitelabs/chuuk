@@ -2,6 +2,18 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version.",
   "releases": [
     {
+      "version": "1.0.0.26",
+      "date": "2026-12-16",
+      "title": "Your own conversations in Chuukese, and translations by Claude and Google",
+      "notes": [
+        "Conversation Builder: choose My own conversation, paste a conversation in English and translate all of it to Chuukese at once, so each line fits what was said before it. Add, rename or remove people, add, edit or move lines, then save or print it.",
+        "Printing works again on pages other than the Talk Builder, where it came out blank.",
+        "Translate: Claude replaces Helsinki-NLP, beside Google Translate. Claude is given the dictionary entries for your words and similar sentences from wol.jw.org. In a test on 97 wol.jw.org sentences it did best in both directions.",
+        "Translate: a saved correction is followed the next time Claude translates similar text, with no retraining to wait for.",
+        "Sentence Analysis, Verb Lookup, Conversation, Talk Builder and the Translation Game use Claude too. A sentence saved with an older translation has a button to translate it again."
+      ]
+    },
+    {
       "version": "1.0.0.25",
       "date": "2026-12-16",
       "title": "Full definitions on hover, literal readings in Sentence Analysis, and search suggestions on every page",
