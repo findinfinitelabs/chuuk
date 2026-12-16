@@ -23,6 +23,7 @@ import Compose from './pages/Compose'
 import AdminUsers from './pages/AdminUsers'
 import Usage from './pages/Usage'
 import ReviewQueue from './pages/ReviewQueue'
+import DefinitionReview from './pages/DefinitionReview'
 import AITraining from './pages/AITraining'
 import Login from './pages/Login'
 import Footer from './components/Footer'
@@ -382,6 +383,17 @@ function App() {
                 onClick={toggleNav}
               />
             )}
+            {hasPermission('definitions') && (
+              <NavLink 
+                label="Definition Review" 
+                leftSection={<IconChecklist size="1.2rem" />} 
+                component={Link}
+                to="/definitions"
+                active={location.pathname === '/definitions'}
+                className="nav-link"
+                onClick={toggleNav}
+              />
+            )}
             {hasPermission('ai_training') && (
               <NavLink 
                 label="AI Training" 
@@ -477,6 +489,7 @@ function App() {
               <Route path="/admin/users" element={hasPermission('admin_users') ? <AdminUsers /> : <AccessDenied />} />
               <Route path="/admin/usage" element={hasPermission('usage') ? <Usage /> : <AccessDenied />} />
               <Route path="/admin/reviews" element={hasPermission('reviews') ? <ReviewQueue /> : <AccessDenied />} />
+              <Route path="/definitions" element={hasPermission('definitions') ? <DefinitionReview /> : <AccessDenied />} />
               <Route path="/ai-training" element={hasPermission('ai_training') ? <AITraining /> : <AccessDenied />} />
               <Route path="/conversation" element={hasPermission('sentences') ? <Conversation /> : <AccessDenied />} />
               <Route path="/talks" element={hasPermission('sentences') ? <TalkBuilder /> : <AccessDenied />} />

@@ -565,7 +565,7 @@ def role_required(*allowed_roles):
 # Role permissions mapping
 ROLE_PERMISSIONS = {
     "user": ["home", "lookup", "sentences", "translate", "grammar", "game"],
-    "translator": ["home", "lookup", "sentences", "translate", "database", "game", "grammar", "ai_training"],
+    "translator": ["home", "lookup", "sentences", "translate", "database", "game", "grammar", "ai_training", "definitions"],
     "admin": [
         "home",
         "lookup",
@@ -580,6 +580,7 @@ ROLE_PERMISSIONS = {
         "usage",
         "ai_training",
         "reviews",
+        "definitions",
     ],
 }
 
@@ -4531,7 +4532,10 @@ def api_reviews_summary():
             return jsonify({"error": "Database unavailable"}), 503
         counts = list(
             col.aggregate(
-                [{"$group": {"_id": {"kind": "$kind", "outcome": "$outcome", "status": "$status"}, "n": {"$sum": 1}}}]
+                [
+                    {"$match": {"kind": {"$ne": "definition"}}},
+                    {"$group": {"_id": {"kind": "$kind", "outcome": "$outcome", "status": "$status"}, "n": {"$sum": 1}}},
+                ]
             )
         )
         rows = [{**c["_id"], "count": c["n"]} for c in counts]
@@ -4562,6 +4566,8 @@ def api_reviews_list():
             value = (request.args.get(key) or "").strip()
             if value:
                 query[key] = value
+        if "kind" not in query:
+            query["kind"] = {"$ne": "definition"}  # definitions have their own page
         q = (request.args.get("q") or "").strip()
         if q:
             query["headword"] = {"$regex": re.escape(q), "$options": "i"}
@@ -7084,6 +7090,11 @@ app.register_blueprint(_bible_blueprint(lambda: dict_db, login_required, _analyz
 from src.api.usage import install as _install_usage  # noqa: E402
 
 _install_usage(app, lambda: dict_db, role_required)
+
+# Definition review: proposals assigned to translators (src/api/definition_reviews.py).
+from src.api.definition_reviews import install as _install_definition_reviews  # noqa: E402
+
+_install_definition_reviews(app, lambda: dict_db, get_user_db, role_required)
 
 
 # Catch-all route for React (must be last)
