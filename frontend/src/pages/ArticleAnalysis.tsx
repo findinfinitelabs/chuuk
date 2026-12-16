@@ -28,6 +28,7 @@ import type { PhraseMap } from '../components/glossUtils'
 import { EntryEditor } from '../components/analysis/EntryEditor'
 import type { EntryPrefill, EntrySaved } from '../components/analysis/EntryEditor'
 import { SuggestModal } from '../components/analysis/SuggestModal'
+import { ReadingLine } from '../components/analysis/ReadingLine'
 import { WolExamplesDrawer } from '../components/analysis/WolExamples'
 import styles from '../components/analysis/analysis.module.css'
 import AddToTalk from '../components/AddToTalk'
@@ -256,16 +257,6 @@ function questionLabel(para: StreamedParagraph, fallback: number): string {
 
 // ── Sentence ──────────────────────────────────────────────────────────────────
 
-/** One of the lines under a sentence: a small label, then the text. */
-function ReadingLine({ label, tone, children }: { label: string; tone: 'gloss' | 'literal'; children: ReactNode }) {
-  return (
-    <Box className={styles.reading} style={{ borderLeft: `3px solid var(--mantine-color-${tone === 'gloss' ? 'gray-4' : 'violet-3'})` }}>
-      <Text size="10px" fw={700} c="dimmed" tt="uppercase" mb={4} style={{ letterSpacing: 0.6 }}>{label}</Text>
-      <Text size="sm" className={styles.readingText} fs={tone === 'gloss' ? 'italic' : undefined} c={tone === 'gloss' ? 'dimmed' : undefined}>{children}</Text>
-    </Box>
-  )
-}
-
 function SentenceRow({
   sentence, label, maps, onGloss, onSelect, selectedKey, articleRef = '',
 }: {
@@ -307,7 +298,7 @@ function SentenceRow({
   const litTokens = (sentence.literal_sense || '').split(/\s+/).filter(Boolean)
 
   return (
-    <Card withBorder padding="md" className={styles.result}>
+    <Card withBorder padding="md" className={styles.result} data-reading>
       <Group gap="xs" mb={6} wrap="wrap">
         <Badge size="sm" variant="outline" color="violet" fw={700}>{label}</Badge>
         <Badge size="xs" variant="light" color={pct >= 80 ? 'green' : pct >= 50 ? 'yellow' : 'red'}>
@@ -450,7 +441,6 @@ export default function ArticleAnalysis() {
   const isAdmin = role === 'admin'
 
   const [url, setUrl] = useState('')
-  const contentRef = useRef<HTMLDivElement | null>(null)
   const [englishUrl, setEnglishUrl] = useState('')
   // True only while the English box holds something the user typed; an address
   // filled in for the last article must not follow on to the next one.
@@ -826,7 +816,7 @@ export default function ArticleAnalysis() {
           error={sidebarError}
         />
 
-        <Box ref={contentRef} style={{ flex: 1, minWidth: 0 }}>
+        <Box style={{ flex: 1, minWidth: 0 }}>
           <Paper p="md" withBorder mb="md">
             <Stack gap="sm">
               <TextInput
@@ -1080,7 +1070,7 @@ export default function ArticleAnalysis() {
         Articles are fetched live from wol.jw.org and saved so you can reopen them here. Word tints come from our Chuukese dictionary.
       </Text>
 
-      {gloss && <GlossCard gloss={gloss} above beside={contentRef.current ? (({ left, right }) => ({ left, right }))(contentRef.current.getBoundingClientRect()) : null} />}
+      {gloss && <GlossCard gloss={gloss} />}
 
       <EntryEditor
         opened={!!editor}

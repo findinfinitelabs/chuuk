@@ -307,3 +307,26 @@ def test_lookup_and_suggest_routes(monkeypatch):
     assert client.get("/api/lookup?word=firm").status_code == 200
     db.search_word.assert_called_once()
     rows.warm.assert_called()
+
+
+def test_saved_analyses_get_the_current_definitions():
+    blocks = [
+        {"dictionary": {"péchékkúl": {"entry_id": "1", "english": "strong", "definition": "old"}, "x": {"entry_id": "77", "definition": "kept"}, "y": {"english": "no id"}},
+         "phrases": {"a pechekkul": {"text": "A Péchékkúl", "definition": ""}}},
+        {},
+    ]
+    eb.freshen(blocks, ROWS + [{"_id": 8, "chuukese_phrase": "a péchékkúl", "definition": "It has strength."}])
+    words = blocks[0]["dictionary"]
+    assert words["péchékkúl"]["definition"] == "Having strength." and words["péchékkúl"]["english"] == "strong"
+    assert words["x"]["definition"] == "kept" and words["y"] == {"english": "no id"}
+    assert blocks[0]["phrases"]["a pechekkul"]["definition"] == "It has strength."
+
+
+def test_the_word_index_is_reused_while_it_is_fresh(monkeypatch):
+    from datetime import datetime, timezone
+
+    import app as app_module
+
+    index = {"by_norm": {}}
+    monkeypatch.setattr(app_module, "_similar_index_cache", {"index": index, "timestamp": datetime.now(timezone.utc)})
+    assert app_module._get_similarity_index() is index

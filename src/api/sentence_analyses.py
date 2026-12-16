@@ -58,7 +58,7 @@ def serialize(doc: dict) -> dict:
     return out
 
 
-def create_blueprint(get_db: Callable, login_required: Callable, cosmos_retry: Callable) -> Blueprint:
+def create_blueprint(get_db: Callable, login_required: Callable, cosmos_retry: Callable, freshen: Callable = lambda blocks: None) -> Blueprint:
     bp = Blueprint("sentence_analyses", __name__)
 
     def collection():
@@ -102,6 +102,7 @@ def create_blueprint(get_db: Callable, login_required: Callable, cosmos_retry: C
         doc = col.find_one({"_id": oid})
         if not doc:
             return jsonify({"error": "Not found"}), 404
+        freshen([doc])
         return jsonify(serialize(doc))
 
     @bp.route("/api/sentence-analyses", methods=["POST"])
@@ -151,6 +152,10 @@ def create_blueprint(get_db: Callable, login_required: Callable, cosmos_retry: C
             "has_user_translation": bool(user_translation),
             "updated_at": now,
         }
+        # The "Reads as" sentence and its word links; one already saved stays when none is sent.
+        literal = data.get("literal")
+        if isinstance(literal, dict) and str(literal.get("sentence") or "").strip():
+            payload["literal"] = {"sentence": str(literal["sentence"]).strip(), "links": literal.get("links") if isinstance(literal.get("links"), list) else []}
         key = query_key(sentence)
         try:
             result = cosmos_retry(
@@ -184,6 +189,7 @@ def create_blueprint(get_db: Callable, login_required: Callable, cosmos_retry: C
         if not doc:
             return jsonify({"found": False}), 404
         _lib.link(get_db(), "sentence", doc["_id"])
+        freshen([doc])
         out = serialize(doc)
         out["found"] = True
         return jsonify(out)

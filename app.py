@@ -26,6 +26,7 @@ from flask import (
     send_from_directory,
     Response,
     session,
+    stream_with_context,
 )
 
 # from flask_cors import CORS
@@ -232,6 +233,9 @@ If you didn't request this link, you can safely ignore this email.
 
 # Initialize database first
 dict_db = DictionaryDB()
+CACHE_EXPIRY_SECONDS = 300  # for the word index and the Bible coverage summary
+distinct_values_cache: dict = {}
+
 entry_rows = EntryRows(lambda: dict_db.db)
 if os.getenv("FLASK_ENV") != "testing":
     entry_rows.warm()
@@ -6581,6 +6585,17 @@ def article_literal_sentences():
         return jsonify({"error": str(e)}), 502
 
 
+def _freshen_definitions(blocks: list[dict]) -> None:
+    """Today's definitions for a saved analysis, from memory; left as saved while the rows load."""
+    try:
+        if entry_rows.ready():
+            entry_browser.freshen(blocks, entry_rows.rows())
+        else:
+            entry_rows.warm()
+    except Exception as e:  # an older definition is better than no page
+        app.logger.warning("definitions of a saved analysis not refreshed: %s", e)
+
+
 def _get_article_analyses_collection():
     """Return (or lazily create) the article_analyses collection."""
     if dict_db.db is None:
@@ -6699,6 +6714,7 @@ def get_article_analysis(analysis_id):
             return jsonify({"error": "Analysis not found"}), 404
 
         doc["paragraphs"] = _load_article_analysis_paragraphs(oid, fallback_doc=doc)
+        _freshen_definitions(doc["paragraphs"])
         doc["_id"] = str(doc["_id"])
         if isinstance(doc.get("created_at"), datetime):
             doc["created_at"] = doc["created_at"].isoformat()
@@ -6791,6 +6807,7 @@ def lookup_article_analysis():
             return jsonify({"found": False}), 404
         _lib.link(dict_db, "article", doc["_id"])
         doc["paragraphs"] = _load_article_analysis_paragraphs(doc["_id"], fallback_doc=doc)
+        _freshen_definitions(doc["paragraphs"])
         doc["_id"] = str(doc["_id"])
         for field in ("created_at", "updated_at"):
             if isinstance(doc.get(field), datetime):
@@ -6969,7 +6986,7 @@ def update_dictionary_word():
 # Saved sentence analyses live in their own blueprint (src/api/sentence_analyses.py).
 from src.api.sentence_analyses import create_blueprint as _sentence_analyses_blueprint  # noqa: E402
 
-app.register_blueprint(_sentence_analyses_blueprint(lambda: dict_db, login_required, _cosmos_retry))
+app.register_blueprint(_sentence_analyses_blueprint(lambda: dict_db, login_required, _cosmos_retry, _freshen_definitions))
 from src.api.conversation import create_blueprint as _conversation_blueprint  # noqa: E402
 
 app.register_blueprint(_conversation_blueprint(lambda: dict_db, login_required, _cosmos_retry))

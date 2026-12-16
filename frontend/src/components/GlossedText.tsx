@@ -8,7 +8,7 @@
  * Used by the Watchtower Library search page and the Translation Game. The
  * `dictionary` and `similar` maps come from the backend's `_attach_dictionary`.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FocusEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { Group, Switch, Text } from '@mantine/core'
 import { setIndicators, useIndicators } from './glossSettings'
@@ -226,53 +226,68 @@ export function GlossedWords({
   })
 }
 
-export function GlossCard({ gloss, above = false, beside = null }: {
-  gloss: Gloss
-  /** Sit over the word (when there is room above it). */
-  above?: boolean
-  /** The horizontal extent of the text being read: the card goes in the space
-   *  to its left or right, so it never covers a word. */
-  beside?: { left: number; right: number } | null
-}) {
-  const WIDTH = 300
-  const GAP = 12
-  const room = beside
-    ? beside.left >= WIDTH + GAP + 8 ? 'left' : window.innerWidth - beside.right >= WIDTH + GAP + 8 ? 'right' : null
-    : null
-  // Keep the card on screen near the right and bottom edges.
-  const lift = !room && above && gloss.y > 260
-  const top = room
-    ? Math.max(76, Math.min(gloss.y - 24, window.innerHeight - 320))
-    : lift ? gloss.y - 16 : Math.min(gloss.y + 18, window.innerHeight - 220)
-  const place: React.CSSProperties = room === 'left' && beside
-    ? { right: window.innerWidth - beside.left + GAP, top }
-    : room === 'right' && beside
-      ? { left: beside.right + GAP, top }
-      : { left: Math.min(gloss.x + 14, window.innerWidth - WIDTH), top, transform: lift ? 'translateY(-100%)' : undefined }
+/** What a word or phrase means: its full definition, one line per numbered sense.
+ *  The short English stands in only where no definition has been written. */
+function Meaning({ definition, english, none }: { definition?: string; english: string; none: string }) {
+  const text = (definition || '').trim() || english
+  if (!text) return <div className={styles.glossMeta}>{none}</div>
+  return <div className={styles.glossDefinition}>{text}</div>
+}
+
+/** Where the card goes, so it covers none of the text being read: in the margin
+ *  beside it, else above it, else below it. The text is the nearest element
+ *  marked `data-reading` around the word, or the word's own paragraph. Only when
+ *  nothing fits (a paragraph taller than the window) does it sit over other
+ *  lines, and then never over the word's own line. */
+function placeCard(card: HTMLElement, x: number, y: number) {
+  const GAP = 10
+  const TOP = 72 // under the page header
+  const { width, height } = card.getBoundingClientRect()
+  const W = window.innerWidth
+  const H = window.innerHeight
+  const under = document.elementFromPoint(x, y - 2) || document.elementFromPoint(x, y)
+  const block = under?.closest('[data-reading]')
+  const text = (block || under?.closest('p'))?.getBoundingClientRect()
+  const within = (v: number, size: number, from: number, to: number) => Math.max(from, Math.min(v, to - size))
+  let left = within(x + 14, width, 8, W - 8)
+  let top = y - 24 - height >= TOP ? y - 24 - height : Math.min(y + 24, H - height - 8)
+  if (text) {
+    // A bare paragraph may have its translation beside it, so only a marked block uses the margin.
+    if (block && text.right + GAP + width <= W - 8) {
+      left = text.right + GAP
+      top = within(y - 24, height, TOP, H - 8)
+    } else if (block && text.left - GAP - width >= 8) {
+      left = text.left - GAP - width
+      top = within(y - 24, height, TOP, H - 8)
+    } else if (text.top - GAP - height >= TOP) {
+      top = text.top - GAP - height
+    } else if (text.bottom + GAP + height <= H - 8) {
+      top = text.bottom + GAP
+    }
+  }
+  card.style.left = `${left}px`
+  card.style.top = `${top}px`
+  card.style.visibility = 'visible'
+}
+
+export function GlossCard({ gloss }: { gloss: Gloss }) {
+  const card = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => { if (card.current) placeCard(card.current, gloss.x, gloss.y) }, [gloss])
   const { entry, similar, suggestion, phrase } = gloss
   const seenIn = entry?.appearances ? groupAppearances(entry.appearances) : []
 
   return (
-    <div className={styles.gloss} style={place}>
+    <div ref={card} className={styles.gloss} style={{ left: 0, top: 0, visibility: 'hidden' }}>
       {phrase && (
         <div className={styles.glossPhrase}>
           <div className={styles.glossWord}>{phrase.entry.text}</div>
-          {phrase.entry.english ? (
-            <div className={styles.glossEnglish}>{phrase.entry.english}</div>
-          ) : (
-            <div className={styles.glossMeta}>Phrase in the dictionary — no English translation yet</div>
-          )}
-          {(phrase.entry.grammar || phrase.entry.definition) && (
-            <div className={styles.glossMeta}>
-              {phrase.entry.grammar}
-              {phrase.entry.grammar && phrase.entry.definition ? ' · ' : ''}
-              {phrase.entry.definition}
-            </div>
-          )}
+          {phrase.entry.kind !== 'grammar' && <Meaning definition={phrase.entry.definition} english={phrase.entry.english} none="Phrase in the dictionary — no English translation yet" />}
+          {phrase.entry.grammar && <div className={styles.glossMeta}>{phrase.entry.grammar}</div>}
           <ul className={styles.glossList}>
-            {phrase.words.map((w, i) => (
+            {/* the word under the pointer has its own definition below */}
+            {phrase.words.filter((w) => w.word.toLowerCase() !== gloss.word.toLowerCase()).map((w, i) => (
               <li key={`${w.word}-${i}`}>
-                {w.word}: <span>{w.entry?.english || (w.entry ? 'no translation yet' : 'not in dictionary')}</span>
+                {w.word}: <span className={styles.glossSense}>{w.entry?.definition || w.entry?.english || (w.entry ? 'no translation yet' : 'not in dictionary')}</span>
               </li>
             ))}
           </ul>
@@ -295,18 +310,9 @@ export function GlossCard({ gloss, above = false, beside = null }: {
                 : ''}
             </div>
           )}
-          {entry.status === 'translated' ? (
-            <div className={styles.glossEnglish}>{entry.english}</div>
-          ) : (
-            <div className={styles.glossMeta}>In the dictionary — no English translation yet</div>
-          )}
-          {(entry.grammar || entry.definition || entry.verified) && (
-            <div className={styles.glossMeta}>
-              {entry.grammar}
-              {entry.grammar && entry.definition ? ' · ' : ''}
-              {entry.definition}
-              {entry.verified ? (entry.grammar || entry.definition ? ' · ' : '') + 'confirmed' : ''}
-            </div>
+          <Meaning definition={entry.definition} english={entry.english} none="In the dictionary — no English translation yet" />
+          {(entry.grammar || entry.verified) && (
+            <div className={styles.glossMeta}>{[entry.grammar, entry.verified && 'confirmed'].filter(Boolean).join(' · ')}</div>
           )}
           {seenIn.length > 0 && (
             <>

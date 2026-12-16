@@ -158,6 +158,29 @@ def lookup(rows: list[dict], text: str, *, limit: int = 50, exact: bool = False)
     return list(out.values())
 
 
+def freshen(blocks: list[dict], rows: list[dict]) -> None:
+    """Put today's definitions into saved analyses, which keep the dictionary as it
+    was when they were made. Each block has the `dictionary` and `phrases` maps."""
+    held = [e for b in blocks for e in (b.get("dictionary") or {}).values() if isinstance(e, dict) and e.get("entry_id")]
+    phrases = [p for b in blocks for p in (b.get("phrases") or {}).values() if isinstance(p, dict) and p.get("text")]
+    ids, texts = {str(e["entry_id"]) for e in held}, {p["text"].strip().lower() for p in phrases}
+    if not ids and not texts:
+        return
+    by_id, by_text = {}, {}
+    for r in rows:
+        definition = str(r.get("definition") or "").strip()
+        if not definition:
+            continue
+        if str(r.get("_id")) in ids:
+            by_id[str(r["_id"])] = definition
+        if (text := chuukese(r).strip().lower()) in texts:
+            by_text.setdefault(text, definition)
+    for e in held:
+        e["definition"] = by_id.get(str(e["entry_id"]), e.get("definition") or "")
+    for p in phrases:
+        p["definition"] = by_text.get(p["text"].strip().lower(), p.get("definition") or "")
+
+
 def distinct(rows: list[dict], field: str) -> list[str]:
     return sorted({str(r[field]) for r in rows if r.get("_collection") == "dictionary_entries" and str(r.get(field) or "").strip()})
 

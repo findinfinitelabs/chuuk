@@ -169,3 +169,14 @@ def test_bad_ids_and_empty_sentence(harness):
     assert client.get("/api/sentence-analyses/not-an-id").status_code == 400
     assert client.post("/api/sentence-analyses", json={"sentence": "  "}).status_code == 400
     assert client.get(f"/api/sentence-analyses/{ObjectId()}").status_code == 404
+
+
+def test_the_literal_sentence_is_kept_when_a_later_save_has_none(harness):
+    _, client, col = harness
+    _login(client)
+    save = lambda **kw: client.post("/api/sentence-analyses", json={"sentence": "Ua mochen.", **kw}).get_json()["id"]  # noqa: E731
+    links = [{"word": 1, "literal": "I", "wol": ""}]
+    saved = save(literal={"sentence": " I want. ", "links": links})
+    save(user_translation={"english": "I want it."})
+    save(literal={"sentence": ""})
+    assert client.get(f"/api/sentence-analyses/{saved}").get_json()["literal"] == {"sentence": "I want.", "links": links}
