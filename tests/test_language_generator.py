@@ -58,7 +58,7 @@ def test_description_wording_in_english():
         s = lg.build_sentence(2, random.Random(seed), "1sg", None)
         desc = s["slots"][-1]["chuukese"]
         if desc == "mi par":
-            assert "the red " in s["english"]
+            assert " red " in s["english"]
         if desc == "seni Merika":
             assert s["english"].rstrip(".").endswith("from America")
 

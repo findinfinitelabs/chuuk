@@ -50,14 +50,11 @@ WORD_LISTS = {
 }
 
 _DATA_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "language_generator_data.json")
-_data: Optional[Dict[str, Any]] = None
+with open(_DATA_PATH, encoding="utf-8") as _fh:
+    _data: Dict[str, Any] = json.load(_fh)
 
 
 def data() -> Dict[str, Any]:
-    global _data
-    if _data is None:
-        with open(_DATA_PATH, encoding="utf-8") as fh:
-            _data = json.load(fh)
     return _data
 
 
