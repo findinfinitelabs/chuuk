@@ -9,7 +9,7 @@
  * then the model's guess. Completed analyses are saved and listed in the
  * sidebar so they can be reopened without re-running the lookups.
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Container, Title, Text, Textarea, Button, Stack, Card, Group, Badge, Loader, Alert, Paper, Table, ActionIcon,
   Tooltip, Box, Divider, Anchor, ScrollArea, NavLink as MantineNavLink,
@@ -31,6 +31,10 @@ import { SavePairModal } from '../components/analysis/SavePairModal'
 import type { PairSource } from '../components/analysis/SavePairModal'
 import styles from '../components/analysis/analysis.module.css'
 import AddToTalk from '../components/AddToTalk'
+import { ReadingLine } from '../components/analysis/ReadingLine'
+import { glossParts, glossPerWord } from './readingLine'
+import { buildLinks } from './alignLinks'
+import type { RawLink } from './alignLinks'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -79,6 +83,10 @@ interface UserTranslation {
   saved_by?: string
 }
 
+/** The close-to-Chuukese English sentence Claude writes, and which of its words each Chuukese word became. */
+interface Literal { sentence: string; links: RawLink[] }
+type LiteralState = { state: 'idle' } | { state: 'loading' } | { state: 'done'; literal: Literal } | { state: 'error'; message: string }
+
 /** One row in the saved-analyses sidebar. */
 interface SavedAnalysis {
   id: string
@@ -96,6 +104,16 @@ interface SavedAnalysis {
 function errorMessage(e: unknown, fallback: string): string {
   if (axios.isAxiosError(e)) return e.response?.data?.error || fallback
   return fallback
+}
+
+const wordList = (a: SentenceAnalysis) => a.words.map((w) => ({ original: w.word, key: w.key }))
+
+/** English known to be this sentence's: what the user saved, or the sentence as
+ *  printed on wol.jw.org. Never the model's guess or a whole paragraph. */
+function realEnglish(s: Source, ut: UserTranslation | null): string {
+  if (ut) return ut.english
+  const en = s.state === 'found' && s.match.exact ? s.match.english : null
+  return en && en.scope === 'sentence' ? en.text : ''
 }
 
 /** One row per distinct word, in order of first appearance. */
@@ -196,6 +214,7 @@ function Sentences() {
   const [translation, setTranslation] = useState<Translation>({ state: 'idle' })
   const [source, setSource] = useState<Source>({ state: 'idle' })
   const [userTranslation, setUserTranslation] = useState<UserTranslation | null>(null)
+  const [literal, setLiteral] = useState<LiteralState>({ state: 'idle' })
   const [gloss, setGloss] = useState<Gloss | null>(null)
   const [savePair, setSavePair] = useState<{ english: string; origin: PairSource } | null>(null)
 
@@ -210,6 +229,12 @@ function Sentences() {
   const [savedError, setSavedError] = useState('')
   const [activeId, setActiveId] = useState<string | null>(null)
   const [fromSaved, setFromSaved] = useState(false)
+
+  // What is on screen now, for work that finishes later: the sentence may have
+  // changed, or a translation been added, while Claude was writing.
+  const runId = useRef(0)
+  const now = useRef({ translation, source, userTranslation })
+  useEffect(() => { now.current = { translation, source, userTranslation } }, [translation, source, userTranslation])
 
   const refreshSaved = useCallback(async () => {
     setSavedLoading(true)
@@ -234,6 +259,7 @@ function Sentences() {
     t: Translation,
     s: Source,
     ut: UserTranslation | null,
+    lit?: Literal,
   ) => {
     try {
       const res = await axios.post('/api/sentence-analyses', {
@@ -245,6 +271,7 @@ function Sentences() {
         translation: t.state === 'done' ? { text: t.text, engine: t.engine } : null,
         source: s.state === 'found' ? s.match : null,
         user_translation: ut,
+        literal: lit,
       })
       if (res.data?.id) setActiveId(res.data.id)
       refreshSaved()
@@ -274,8 +301,41 @@ function Sentences() {
     }
   }
 
+  /** Ask Claude for the "Reads as" sentence. Null when it failed or the page moved on. */
+  const writeLiteral = useCallback(async (a: SentenceAnalysis, english: string): Promise<Literal | null> => {
+    const mine = runId.current
+    setLiteral({ state: 'loading' })
+    try {
+      const words = wordList(a)
+      const res = await axios.post('/api/article-analysis/literal', {
+        sentences: [{
+          chuukese: a.sentence,
+          glosses: glossPerWord(words, a.dictionary, a.phrases, english).map((g, i) => [words[i].original, g]),
+          transliteration: glossParts(words, a.dictionary, a.phrases, english).map((p) => p.text).join(' '),
+          english,
+        }],
+      })
+      if (mine !== runId.current) return null
+      const lit = { sentence: res.data?.sentences?.[0] || '', links: res.data?.links?.[0] || [] }
+      setLiteral(lit.sentence ? { state: 'done', literal: lit } : { state: 'error', message: 'Claude returned no sentence' })
+      return lit.sentence ? lit : null
+    } catch (e) {
+      if (mine === runId.current) setLiteral({ state: 'error', message: errorMessage(e, 'Could not write the literal sentence') })
+      return null
+    }
+  }, [])
+
+  /** The button on a sentence saved without one. */
+  const addLiteral = async () => {
+    if (!analysis) return
+    const lit = await writeLiteral(analysis, realEnglish(source, userTranslation))
+    if (lit) persist(analysis, now.current.translation, now.current.source, now.current.userTranslation, lit)
+  }
+
   /** Full analysis of a new sentence: dictionary, WOL source and model in parallel, then saved. */
   const analyze = useCallback(async (text: string) => {
+    const mine = ++runId.current
+    setLiteral({ state: 'idle' })
     setLoading(true); setError('')
     setTranslation({ state: 'loading' }); setSource({ state: 'loading' })
     setUserTranslation(null); setActiveId(null); setFromSaved(false)
@@ -290,6 +350,7 @@ function Sentences() {
         setTranslation(doc.translation?.text !== undefined ? { state: 'done', text: doc.translation.text, engine: doc.translation.engine || 'model' } : { state: 'idle' })
         setSource(doc.source ? { state: 'found', match: doc.source } : { state: 'none' })
         setUserTranslation(doc.user_translation || null)
+        setLiteral(doc.literal?.sentence ? { state: 'done', literal: doc.literal } : { state: 'idle' })
         setActiveId(doc.id); setFromSaved(true); setLoading(false)
         refreshSaved()
         return
@@ -310,10 +371,15 @@ function Sentences() {
     } finally {
       setLoading(false)
     }
-    if (!a) return
+    if (!a || mine !== runId.current) return
+    const done = a
+    const literalP = sourceP.then((s) => (mine === runId.current ? writeLiteral(done, realEnglish(s, null)) : null))
     const [s, t] = await Promise.all([sourceP, translationP])
-    persist(a, t, s, null)
-  }, [persist, refreshSaved])
+    if (mine !== runId.current) return
+    await persist(a, t, s, now.current.userTranslation)
+    const lit = await literalP
+    if (lit && mine === runId.current) persist(a, t, s, now.current.userTranslation, lit)
+  }, [persist, refreshSaved, writeLiteral])
 
   /** After an add or edit, re-read the dictionary so the tints update. */
   const refresh = async () => {
@@ -336,12 +402,15 @@ function Sentences() {
 
   /** Reopen a saved analysis: one database read, no lookups. */
   const openSaved = async (item: SavedAnalysis) => {
+    const mine = ++runId.current
     setActiveId(item.id)
     setGloss(null); setError('')
     setLoading(true)
     try {
       const res = await axios.get(`/api/sentence-analyses/${item.id}`)
+      if (mine !== runId.current) return
       const doc = res.data
+      setLiteral(doc.literal?.sentence ? { state: 'done', literal: doc.literal } : { state: 'idle' })
       setSentence(doc.sentence)
       setAnalysis({ sentence: doc.sentence, words: doc.words || [], dictionary: doc.dictionary || {}, similar: doc.similar || {}, phrases: doc.phrases || {} })
       setTranslation(doc.translation?.text !== undefined ? { state: 'done', text: doc.translation.text, engine: doc.translation.engine || 'model' } : { state: 'idle' })
@@ -384,6 +453,16 @@ function Sentences() {
     const entry = analysis?.dictionary[word.toLowerCase()]
     setEditor({ word, entry, prefill: prefill ?? null })
   }
+
+  // The two reading lines, and what the hovered word became in each.
+  const english = realEnglish(source, userTranslation)
+  const parts = analysis ? glossParts(wordList(analysis), analysis.dictionary, analysis.phrases, english) : []
+  const litText = literal.state === 'done' ? literal.literal.sentence : ''
+  const litTokens = litText.split(/\s+/).filter(Boolean)
+  const links = analysis && literal.state === 'done' ? buildLinks(literal.literal.links, litText, '', analysis.words.length) : []
+  const hovered = new Set<number>()
+  if (analysis && gloss) analysis.words.forEach((w, i) => { if (w.word.toLowerCase() === gloss.word.toLowerCase()) hovered.add(i) })
+  const litHit = new Set(links.filter((l) => hovered.has(l.w)).flatMap((l) => l.lit))
 
   const rows = analysis ? distinctWords(analysis.words) : []
   const phrases = analysis ? Object.values(analysis.phrases) : []
@@ -444,7 +523,7 @@ function Sentences() {
                 </Alert>
               )}
 
-              <Card withBorder padding="md" className={styles.result}>
+              <Card withBorder padding="md" className={styles.result} data-reading>
                 <Text className={`${styles.sentence} ${styles.sentenceLarge}`}>
                   <GlossedWords
                     text={analysis.sentence}
@@ -456,6 +535,26 @@ function Sentences() {
                   />
                 </Text>
                 <Group justify="flex-end" mt={4}><AddToTalk chk={analysis.sentence} en={bestEnglish || ''} source="sentence analysis" variant="button" size="xs" /></Group>
+
+                <ReadingLine label="Word by word" tone="gloss">
+                  {parts.map((p, i) => {
+                    const on = [...hovered].some((w) => w >= p.start && w < p.end)
+                    return <span key={i}><span className={`${styles.glossPart} ${on ? styles.englishHit : ''}`}>{p.text}</span>{' '}</span>
+                  })}
+                </ReadingLine>
+                <ReadingLine label="Reads as" tone="literal">
+                  {literal.state === 'done' && litTokens.map((tok, i) => (
+                    <span key={i}><span className={litHit.has(i) ? styles.englishHit : undefined}>{tok}</span>{' '}</span>
+                  ))}
+                  {literal.state === 'loading' && <Group gap={6}><Loader size={12} /><Text size="xs" c="dimmed">Writing a sentence close to the Chuukese…</Text></Group>}
+                  {literal.state === 'error' && <Text size="xs" c="red">{literal.message}</Text>}
+                  {(literal.state === 'error' || (literal.state === 'idle' && fromSaved)) && (
+                    <Button size="compact-xs" variant="subtle" leftSection={<IconSparkles size={12} />} onClick={addLiteral}>
+                      {literal.state === 'error' ? 'Try again' : 'Write this line'}
+                    </Button>
+                  )}
+                  {literal.state === 'idle' && !fromSaved && <Text size="xs" c="dimmed" fs="italic">written once the sentence has been looked up</Text>}
+                </ReadingLine>
 
                 {/* The translation the user added: replaces the model's */}
                 {userTranslation && (
@@ -623,7 +722,7 @@ function Sentences() {
                               : near && near.length > 0
                                 ? <Text size="xs" c="dimmed">similar: {near.slice(0, 4).map((s) => s.english ? `${s.word} (${s.english})` : s.word).join(', ')}{near.length > 4 ? '…' : ''}</Text>
                                 : <Text size="xs" c="dimmed">—</Text>}
-                            {entry?.definition && <Text size="xs" c="dimmed" lineClamp={1}>{entry.definition}</Text>}
+                            {entry?.definition && <Text size="xs" c="dimmed" style={{ whiteSpace: 'pre-line' }}>{entry.definition}</Text>}
                           </Table.Td>
                           <Table.Td>
                             {entry?.grammar && <Badge size="xs" variant="outline">{entry.grammar}</Badge>}

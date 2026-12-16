@@ -44,8 +44,10 @@ function Lookup() {
   const [filterScripture, setFilterScripture] = useState<string>('')
   const [exactMatch, setExactMatch] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
-  const { suggestions, suggest, clear: clearSuggestions } = useSuggestions()
-  const picked = useRef(false)
+  const { inputProps, type: typeWord, clear: clearSuggestions } = useSuggestions(setWord, (text) => {
+    setWord(text)
+    performSearch(text)
+  })
   const [searched, setSearched] = useState('')
 
   // Sync local state to cache when it changes
@@ -123,19 +125,6 @@ function Lookup() {
     performSearch(word)
   }
 
-  const handleType = (text: string) => {
-    setWord(text)
-    // Autocomplete also reports the option just picked as typed text
-    if (picked.current) picked.current = false
-    else suggest(text)
-  }
-
-  const handlePick = (text: string) => {
-    picked.current = true
-    clearSuggestions()
-    performSearch(text)
-  }
-
   const insertAccent = (char: string) => {
     const input = searchInputRef.current
     if (!input) return
@@ -145,7 +134,7 @@ function Lookup() {
     const text = word
     const newText = text.substring(0, start) + char + text.substring(end)
     
-    handleType(newText)
+    typeWord(newText)
     
     setTimeout(() => {
       input.focus()
@@ -280,23 +269,7 @@ function Lookup() {
             label="Search Dictionary"
             placeholder="Enter Chuukese word or English translation..."
             value={word}
-            onChange={handleType}
-            onOptionSubmit={handlePick}
-            data={suggestions.map(s => s.chuukese)}
-            filter={({ options }) => options}
-            renderOption={({ option }) => {
-              const s = suggestions.find(x => x.chuukese === option.value)
-              return (
-                <Group justify="space-between" wrap="nowrap" gap="md" w="100%">
-                  <div style={{ minWidth: 0 }}>
-                    <Text size="sm" fw={600} truncate>{option.value}</Text>
-                    <Text size="xs" c="dimmed" truncate>{s?.english}</Text>
-                  </div>
-                  <Text size="xs" c="dimmed" style={{ flexShrink: 0 }}>{s?.grammar || s?.type}</Text>
-                </Group>
-              )
-            }}
-            maxDropdownHeight={360}
+            {...inputProps}
             description="Searches both Chuukese and English"
             mb="sm"
           />

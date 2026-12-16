@@ -1,6 +1,6 @@
 import { Routes, Route, Link, useLocation, Navigate, useNavigate } from 'react-router-dom'
 import { useState, useEffect } from 'react'
-import { AppShell, NavLink, Title, Group, MantineProvider, Burger, TextInput, Menu, Button, Avatar, Text, Container, Alert, Divider } from '@mantine/core'
+import { AppShell, NavLink, Title, Group, MantineProvider, Burger, Menu, Button, Avatar, Text, Container, Alert, Divider } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { Notifications } from '@mantine/notifications'
 import { IconHome, IconSearch, IconBooks, IconDatabase, IconLanguage, IconPuzzle, IconMessages, IconPresentation, IconLogout, IconUser, IconLock, IconFileText, IconWorld, IconBrain, IconQuote, IconChecklist, IconAbc, IconBook, IconChartBar } from '@tabler/icons-react'
@@ -27,6 +27,7 @@ import DefinitionReview from './pages/DefinitionReview'
 import LanguageGenerator from './pages/LanguageGenerator'
 import AITraining from './pages/AITraining'
 import Login from './pages/Login'
+import HeaderSearch from './components/HeaderSearch'
 import Footer from './components/Footer'
 import UpdateToast from './components/UpdateToast'
 import Conversation from './pages/Conversation'
@@ -63,7 +64,6 @@ function App() {
   const location = useLocation()
   const navigate = useNavigate()
   const [navOpened, { toggle: toggleNav }] = useDisclosure()
-  const [globalSearch, setGlobalSearch] = useState('')
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null)
   const [user, setUser] = useState<User | null>(null)
   const [permissions, setPermissions] = useState<string[]>([])
@@ -146,13 +146,6 @@ function App() {
       setUser(null)
     } catch (error) {
       console.error('Logout failed:', error)
-    }
-  }
-  
-  const handleGlobalSearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && globalSearch.trim()) {
-      navigate(`/lookup?q=${encodeURIComponent(globalSearch.trim())}`)
-      setGlobalSearch('')
     }
   }
   
@@ -434,28 +427,9 @@ function App() {
               <Title order={1} className="app-title" hiddenFrom="sm">Chuuk AI</Title>
             </Group>
             <Group wrap="nowrap" gap="sm">
-              <TextInput
-                placeholder="Search..."
-                leftSection={<IconSearch size={16} />}
-                value={globalSearch}
-                onChange={(e) => setGlobalSearch(e.target.value)}
-                onKeyDown={handleGlobalSearch}
+              <HeaderSearch
                 onFocus={() => setShowHighlights(false)}
                 className={showHighlights ? 'highlight-element' : ''}
-                visibleFrom="xs"
-                styles={{
-                  root: {
-                    width: 'clamp(120px, 20vw, 250px)'
-                  },
-                  input: {
-                    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-                    color: 'white',
-                    borderColor: 'rgba(255, 255, 255, 0.3)',
-                    '&::placeholder': {
-                      color: 'rgba(255, 255, 255, 0.6)'
-                    }
-                  }
-                }}
               />
               <Menu shadow="md" width={200}>
                 <Menu.Target>

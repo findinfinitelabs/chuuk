@@ -2,6 +2,17 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version.",
   "releases": [
     {
+      "version": "1.0.0.25",
+      "date": "2026-12-16",
+      "title": "Full definitions on hover, literal readings in Sentence Analysis, and search suggestions on every page",
+      "notes": [
+        "Hover a Chuukese word on any page to see its full definition, with each sense numbered, instead of the short English. The card stays clear of the text you are reading. Saved articles and sentences show the current definitions too.",
+        "Sentence Analysis: a Word by word line shows each word's English in Chuukese order, and a Reads as line gives an English sentence close to the Chuukese. Hover a word to see where it went in both. Sentences saved earlier have a button to write the Reads as line.",
+        "Fixed: looking words up in Article Analysis, Sentence Analysis and wol.jw.org search could fail after the first time.",
+        "The search box at the top of every page now suggests words and phrases as you type, like the one on Dictionary Lookup. Pick one to open it there."
+      ]
+    },
+    {
       "version": "1.0.0.24",
       "date": "2026-12-16",
       "title": "Search suggestions, and easier to read article analysis",

@@ -96,6 +96,13 @@
   color: var(--focus-outline);
 }
 
+.glossDefinition {
+  margin: 2px 0 4px;
+  color: var(--text-primary);
+  line-height: 1.45;
+  white-space: pre-line; /* one line per numbered sense */
+}
+
 .glossEnglish {
   color: var(--text-primary);
   font-weight: 600;
@@ -124,6 +131,11 @@
 .glossList li span {
   color: var(--phrase-underline);
   font-size: 0.76rem;
+}
+
+/* Beats the one-line style of the list: a definition has a line per sense */
+.glossList li .glossSense {
+  white-space: pre-line;
 }
 
 /* An article the word was matched in: title, then the English sentence */
