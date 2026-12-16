@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Card, Title, Text, TextInput, Button, Group, Stack, Loader, Alert, Badge, Grid, Select, ScrollArea, Checkbox } from '@mantine/core'
+import { Card, Title, Text, Autocomplete, Button, Group, Stack, Loader, Alert, Badge, Grid, Select, ScrollArea, Checkbox } from '@mantine/core'
 import { IconSearch, IconAlertCircle, IconBook, IconX } from '@tabler/icons-react'
 import axios from 'axios'
 import type { ReactElement } from 'react'
 import { useUser } from '../contexts/UserContext'
 import { useUserCache } from '../hooks/useUserCache'
+import { useSuggestions } from '../hooks/useSuggestions'
 
 interface DictionaryEntry {
   _id?: string
@@ -43,6 +44,9 @@ function Lookup() {
   const [filterScripture, setFilterScripture] = useState<string>('')
   const [exactMatch, setExactMatch] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
+  const { suggestions, suggest, clear: clearSuggestions } = useSuggestions()
+  const picked = useRef(false)
+  const [searched, setSearched] = useState('')
 
   // Sync local state to cache when it changes
   useEffect(() => {
@@ -78,6 +82,7 @@ function Lookup() {
     if (!searchWord.trim()) return
 
     setLoading(true)
+    setSearched(searchWord)
     setError('')
     setResults([])
 
@@ -114,7 +119,21 @@ function Lookup() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    clearSuggestions()
     performSearch(word)
+  }
+
+  const handleType = (text: string) => {
+    setWord(text)
+    // Autocomplete also reports the option just picked as typed text
+    if (picked.current) picked.current = false
+    else suggest(text)
+  }
+
+  const handlePick = (text: string) => {
+    picked.current = true
+    clearSuggestions()
+    performSearch(text)
   }
 
   const insertAccent = (char: string) => {
@@ -126,7 +145,7 @@ function Lookup() {
     const text = word
     const newText = text.substring(0, start) + char + text.substring(end)
     
-    setWord(newText)
+    handleType(newText)
     
     setTimeout(() => {
       input.focus()
@@ -174,13 +193,16 @@ function Lookup() {
     return text.includes(' ') || entry.type === 'phrase' || entry.type === 'sentence'
   }
 
-  const wordResults = filteredResults.filter(e => !isPhrase(e)).sort((a, b) => 
+  // The word that was searched for comes first (accents do not matter), then the alphabet
+  const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
+  const wanted = plain(searched || word)
+  const byWord = (a: DictionaryEntry, b: DictionaryEntry) =>
+    Number(plain(b.chuukese_word || '') === wanted) - Number(plain(a.chuukese_word || '') === wanted) ||
     (a.chuukese_word || '').toLowerCase().localeCompare((b.chuukese_word || '').toLowerCase())
-  )
+
+  const wordResults = filteredResults.filter(e => !isPhrase(e)).sort(byWord)
   
-  const phraseResults = filteredResults.filter(e => isPhrase(e)).sort((a, b) => 
-    (a.chuukese_word || '').toLowerCase().localeCompare((b.chuukese_word || '').toLowerCase())
-  )
+  const phraseResults = filteredResults.filter(e => isPhrase(e)).sort(byWord)
 
   // Get unique filter options from results (normalized)
   const typeOptions = [...new Set(results.map(r => (r.type || '').trim()).filter(Boolean))].sort()
@@ -253,12 +275,28 @@ function Lookup() {
         </Text>
 
         <form onSubmit={handleSubmit}>
-          <TextInput
+          <Autocomplete
             ref={searchInputRef}
             label="Search Dictionary"
             placeholder="Enter Chuukese word or English translation..."
             value={word}
-            onChange={(e) => setWord(e.target.value)}
+            onChange={handleType}
+            onOptionSubmit={handlePick}
+            data={suggestions.map(s => s.chuukese)}
+            filter={({ options }) => options}
+            renderOption={({ option }) => {
+              const s = suggestions.find(x => x.chuukese === option.value)
+              return (
+                <Group justify="space-between" wrap="nowrap" gap="md" w="100%">
+                  <div style={{ minWidth: 0 }}>
+                    <Text size="sm" fw={600} truncate>{option.value}</Text>
+                    <Text size="xs" c="dimmed" truncate>{s?.english}</Text>
+                  </div>
+                  <Text size="xs" c="dimmed" style={{ flexShrink: 0 }}>{s?.grammar || s?.type}</Text>
+                </Group>
+              )
+            }}
+            maxDropdownHeight={360}
             description="Searches both Chuukese and English"
             mb="sm"
           />
@@ -289,6 +327,7 @@ function Lookup() {
               leftSection={<IconX size={16} />}
               onClick={() => {
                 setWord('')
+                clearSuggestions()
                 setResults([])
                 setCachedWord('')
                 setCachedResults([])

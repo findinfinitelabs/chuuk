@@ -2,6 +2,16 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version.",
   "releases": [
     {
+      "version": "1.0.0.24",
+      "date": "2026-12-16",
+      "title": "Search suggestions, and easier to read article analysis",
+      "notes": [
+        "Dictionary Lookup: words and phrases from the dictionary and database are suggested as you type, in Chuukese or English, with or without accents. Pick one to search for it.",
+        "Dictionary Lookup: searches answer faster, no longer fail with \"too many requests\", and find a word typed without its accents.",
+        "Article Analysis: the Word by word and Reads as lines are indented and have more space, and a clear gap shows where one word's meaning ends and the next begins."
+      ]
+    },
+    {
       "version": "1.0.0.23",
       "date": "2026-12-16",
       "title": "A faster, fuller Database page, how Chuukese works, and a better language generator",

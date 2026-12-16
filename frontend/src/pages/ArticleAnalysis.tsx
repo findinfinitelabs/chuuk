@@ -259,9 +259,9 @@ function questionLabel(para: StreamedParagraph, fallback: number): string {
 /** One of the lines under a sentence: a small label, then the text. */
 function ReadingLine({ label, tone, children }: { label: string; tone: 'gloss' | 'literal'; children: ReactNode }) {
   return (
-    <Box mt={6} pl="sm" style={{ borderLeft: `3px solid var(--mantine-color-${tone === 'gloss' ? 'gray-4' : 'violet-3'})` }}>
-      <Text size="10px" fw={700} c="dimmed" tt="uppercase" style={{ letterSpacing: 0.6 }}>{label}</Text>
-      <Text size="sm" fs={tone === 'gloss' ? 'italic' : undefined} c={tone === 'gloss' ? 'dimmed' : undefined}>{children}</Text>
+    <Box className={styles.reading} style={{ borderLeft: `3px solid var(--mantine-color-${tone === 'gloss' ? 'gray-4' : 'violet-3'})` }}>
+      <Text size="10px" fw={700} c="dimmed" tt="uppercase" mb={4} style={{ letterSpacing: 0.6 }}>{label}</Text>
+      <Text size="sm" className={styles.readingText} fs={tone === 'gloss' ? 'italic' : undefined} c={tone === 'gloss' ? 'dimmed' : undefined}>{children}</Text>
     </Box>
   )
 }
@@ -341,15 +341,15 @@ function SentenceRow({
       <ReadingLine label="Word by word" tone="gloss">
         {parts.map((p, i) => {
           const on = [...activeWords].some((w) => w >= p.start && w < p.end)
-          return <span key={i} className={on ? styles.englishHit : undefined}>{p.text}{' '}</span>
+          return <span key={i}><span className={`${styles.glossPart} ${on ? styles.englishHit : ''}`}>{p.text}</span>{' '}</span>
         })}
       </ReadingLine>
       <ReadingLine label="Reads as" tone="literal">
         {litTokens.length > 0 ? litTokens.map((tok, ti) => (
-          <span key={ti} className={litHit.has(ti) ? styles.englishHit : undefined}>{tok}{' '}</span>
+          <span key={ti}><span className={litHit.has(ti) ? styles.englishHit : undefined}>{tok}</span>{' '}</span>
         )) : <Text span size="xs" c="dimmed" fs="italic">written after the analysis finishes</Text>}
       </ReadingLine>
-      <Text size="10px" fw={700} c="dimmed" tt="uppercase" mt={6} style={{ letterSpacing: 0.6 }}>Watchtower Library English</Text>
+      <Text size="10px" fw={700} c="dimmed" tt="uppercase" mt="md" style={{ letterSpacing: 0.6 }}>Watchtower Library English</Text>
       <Box className={styles.english}>
         {sentence.english_tokens && sentence.english_tokens.length > 0 ? (
           <Text className={styles.englishText}>

@@ -259,3 +259,51 @@ def test_every_route_needs_a_login_unless_listed():
     signed_in(user, "user")
     for path in ("/api/ocr/process", "/ocr/reprocess", "/api/publications", "/api/publications/x/upload", "/train_helsinki", "/train_ollama"):
         assert user.post(path).status_code == 403, path
+
+
+def test_suggestions_take_chuukese_or_english_and_leave_sentences_last():
+    def offered(text, **kw):
+        return [s["chuukese"] for s in eb.suggest(ROWS, text, **kw)]
+
+    assert offered("pechek") == ["péchékkúl", "A péchékkúl."]
+    assert offered("STRONG") == ["péchékkúl", "A péchékkúl."] and offered("stren") == ["apéchékkúla"]
+    assert offered("firm") == ["péchékkúl"]
+    assert offered("trong") == [] and offered(" ") == [] and offered("(") == []
+    assert offered("strong", limit=1) == ["péchékkúl"]
+
+
+def test_suggestions_offer_each_word_once_with_its_meanings():
+    rows = [{"chuukese_word": "Wa", "english_translation": "canoe", "type": "word"}, {"chuukese_word": "wa", "english_translation": "vehicle", "type": "word"},
+            {"chuukese_word": "wa", "english_translation": "Canoe", "type": "word"}, {"chuukese_word": "wax", "english_translation": "x", "search_direction": "en_to_chk"}]
+    assert [(s["chuukese"], s["english"]) for s in eb.suggest(rows, "wa")] == [("Wa", "canoe; vehicle")]
+
+
+def test_lookup_puts_the_word_first_and_keeps_each_meaning_once():
+    assert [r["chuukese_word"] for r in eb.lookup(ROWS + [{**ROWS[0], "_id": 9}], "pechekkul", limit=2)] == ["péchékkúl", "apéchékkúla"]
+    assert [r["chuukese_word"] for r in eb.lookup(ROWS, "pechekkul", exact=True)] == ["péchékkúl"]
+    assert eb.lookup(ROWS, " ") == []
+
+
+def test_lookup_and_suggest_routes(monkeypatch):
+    from unittest.mock import MagicMock
+
+    import app as app_module
+
+    db, rows = MagicMock(), MagicMock()
+    db.search_word.return_value = []
+    rows.rows.return_value = ROWS
+    monkeypatch.setattr(app_module, "dict_db", db)
+    monkeypatch.setattr(app_module, "entry_rows", rows)
+    client = app_module.app.test_client()
+    assert client.get("/api/database/suggest?q=pe").status_code == 401
+    signed_in(client, "user")
+    assert client.get("/api/database/suggest?q=firm").get_json()["suggestions"] == [{"chuukese": "péchékkúl", "english": "strong, firm", "grammar": "adjective", "type": "word"}]
+    assert client.get("/api/lookup?word=firm").get_json()["results"][0]["_id"] == "1"
+    db.search_word.assert_not_called()
+
+    rows.ready.return_value = False  # still being read: no waiting
+    rows.rows.side_effect = AssertionError("must not wait for the read")
+    assert client.get("/api/database/suggest?q=pe").get_json() == {"suggestions": [], "ready": False}
+    assert client.get("/api/lookup?word=firm").status_code == 200
+    db.search_word.assert_called_once()
+    rows.warm.assert_called()

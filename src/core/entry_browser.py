@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from functools import lru_cache
 
 from src.core.word_links import fold
 
@@ -12,6 +13,10 @@ SORTS = {
 }
 SENTENCE_TYPES = ("sentence", "scripture", "question", "paragraph")
 PHRASE_TYPES = ("sentence", "phrase", "question")
+
+
+# A search box asks on every pause in typing, over the same rows each time.
+_folded = lru_cache(maxsize=200_000)(fold)
 
 
 def chuukese(row: dict) -> str:
@@ -98,6 +103,59 @@ def browse(rows: list[dict], *, search="", exact=False, sort_by="", descending=F
             out.sort(key=lambda r: _match_rank(r, q))
     start = max(0, page - 1) * limit
     return out[start : start + limit], len(out)
+
+
+def _suggest_rank(row: dict, q: str) -> int | None:
+    """As _match_rank, but only where a word begins with what is typed; None is no match."""
+    c = _folded(chuukese(row))
+    if c == q or q in (_folded(str(a)) for a in row.get("aliases") or []):
+        return 0
+    e = _folded(english(row))
+    if q in (p.strip() for p in re.split("[,;]", e)):
+        return 1
+    if c.startswith(q):
+        return 2
+    starts = re.compile(r"(?<!\w)" + re.escape(q))
+    return 3 if starts.search(e) else 4 if starts.search(c) else None
+
+
+def suggest(rows: list[dict], text: str, limit: int = 10) -> list[dict]:
+    """What to offer while someone types in a search box: words and phrases,
+    Chuukese or English, accents or not. Whole sentences only fill what is left."""
+    q = fold(text.strip())
+    if not q:
+        return []
+    found = []
+    for r in rows:
+        if r.get("search_direction") != "en_to_chk" and chuukese(r) and (rank := _suggest_rank(r, q)) is not None:
+            found.append((r.get("type") in SENTENCE_TYPES, rank, len(chuukese(r)), _folded(chuukese(r)), r))
+    found.sort(key=lambda f: f[:4])
+    out: dict[str, dict] = {}
+    for *_, r in found:
+        word, meaning = chuukese(r).strip(), english(r).strip()
+        have = out.get(word.lower())
+        if have is None:
+            if len(out) < limit:
+                out[word.lower()] = {"chuukese": word, "english": [meaning] if meaning else [], "grammar": r.get("grammar") or "", "type": r.get("type") or ""}
+        elif meaning and len(have["english"]) < 3 and meaning.lower() not in (m.lower() for m in have["english"]):
+            have["english"].append(meaning)
+    return [{**s, "english": "; ".join(s["english"])} for s in out.values()]
+
+
+def lookup(rows: list[dict], text: str, *, limit: int = 50, exact: bool = False) -> list[dict]:
+    """The rows the Lookup page shows for a search, best matches first, each word and meaning once."""
+    if not text.strip():
+        return []
+    found, _ = browse([r for r in rows if r.get("search_direction") != "en_to_chk"], search=text, exact=exact, limit=len(rows) or 1)
+    out: dict[tuple, dict] = {}
+    for r in found:
+        key = (chuukese(r).strip().lower(), english(r).strip())
+        if key not in out:
+            out[key] = {f: r.get(f) for f in ("type", "grammar", "grammar_modifier", "definition", "examples", "scripture", "confidence_score")}
+            out[key].update(_id=str(r.get("_id", "")), chuukese_word=chuukese(r), english_translation=english(r))
+            if len(out) == limit:
+                break
+    return list(out.values())
 
 
 def distinct(rows: list[dict], field: str) -> list[str]:

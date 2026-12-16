@@ -17,6 +17,23 @@
   line-height: 1.9;
 }
 
+/* "Word by word" and "Reads as": set in from the sentence, with room around them */
+.reading {
+  margin: 16px 0 0 24px;
+  padding: 4px 0 4px 16px;
+}
+
+.readingText {
+  line-height: 1.9;
+  word-spacing: 0.08em;
+}
+
+/* One Chuukese word's English, which can be several words: the gap shows where it ends */
+.glossPart {
+  display: inline-block;
+  margin-right: 14px;
+}
+
 /* English under the Chuukese: a left rule ties it to the line above. */
 .english {
   margin-top: 8px;
@@ -106,6 +123,11 @@
 }
 
 @media (max-width: 640px) {
+  .reading {
+    margin-left: 8px;
+    padding-left: 12px;
+  }
+
   .sentence {
     font-size: 0.98rem;
   }
