@@ -1,218 +1,181 @@
-import { useState, useEffect, useRef } from 'react'
-import { Card, Title, Text, Button, Group, Stack, Table, TextInput, Badge, Pagination, Alert, Loader, Modal, Textarea, Select, Autocomplete, Progress, Collapse, Box, SimpleGrid, Slider, Checkbox, HoverCard, Divider, FileInput, ScrollArea, ActionIcon } from '@mantine/core'
-import { IconDatabase, IconSearch, IconRefresh, IconAlertCircle, IconPlus, IconTrash, IconBook, IconSortAscending, IconSortDescending, IconArrowsSort, IconChevronDown, IconChevronRight, IconCheck, IconX, IconDownload, IconUpload, IconChevronsLeft, IconChevronsRight } from '@tabler/icons-react'
+import { Fragment, useState, useEffect, useRef } from 'react'
+import { Card, Title, Text, Button, Group, Stack, Table, TextInput, Badge, Pagination, Alert, Loader, Modal, Select, Autocomplete, Progress, Collapse, Box, SimpleGrid, Checkbox, HoverCard, FileInput, ScrollArea, ActionIcon, Anchor, UnstyledButton } from '@mantine/core'
+import { IconDatabase, IconSearch, IconRefresh, IconAlertCircle, IconPlus, IconBook, IconSortAscending, IconSortDescending, IconArrowsSort, IconChevronDown, IconChevronRight, IconCheck, IconX, IconDownload, IconUpload, IconChevronsLeft, IconChevronsRight } from '@tabler/icons-react'
 import { useDisclosure } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import axios from 'axios'
 import { useUser } from '../contexts/UserContext'
+import EntryDetail, { Senses } from '../components/EntryDetail'
+import type { Sense } from '../components/EntryDetail'
+import EditEntry from '../components/EditEntry'
+import type { EntryForm } from '../components/EditEntry'
 import './Database.css'
 
 // Grammar type descriptions with examples
-const GRAMMAR_DESCRIPTIONS: Record<string, { description: string; englishExample: string; chuukeseExample: string }> = {
+const GRAMMAR_DESCRIPTIONS: Record<string, { description: string; englishExample: string }> = {
   'noun': {
     description: 'A word that represents a person, place, thing, or idea.',
-    englishExample: 'The house is big.',
-    chuukeseExample: 'Imw mei lап.'
+    englishExample: 'The house is big.'
   },
   'verb': {
     description: 'A word that describes an action, state, or occurrence.',
-    englishExample: 'He runs fast.',
-    chuukeseExample: 'E pwéér ngonuk.'
+    englishExample: 'He runs fast.'
   },
   'transitive verb': {
     description: 'A verb that requires a direct object to complete its meaning.',
-    englishExample: 'She eats fish.',
-    chuukeseExample: 'E mongó iik.'
+    englishExample: 'She eats fish.'
   },
   'intransitive verb': {
     description: 'A verb that does not require a direct object.',
-    englishExample: 'The baby sleeps.',
-    chuukeseExample: 'Semirit e mééúr.'
+    englishExample: 'The baby sleeps.'
   },
   'adjective': {
     description: 'A word that describes or modifies a noun.',
-    englishExample: 'The beautiful flower.',
-    chuukeseExample: 'Séúséú mei chóóchó.'
+    englishExample: 'The beautiful flower.'
   },
   'adverb': {
     description: 'A word that modifies a verb, adjective, or other adverb.',
-    englishExample: 'He speaks slowly.',
-    chuukeseExample: 'E kapas féúnúfén.'
+    englishExample: 'He speaks slowly.'
   },
   'pronoun': {
     description: 'A word that takes the place of a noun.',
-    englishExample: 'He went there.',
-    chuukeseExample: 'E fééri ikéé.'
+    englishExample: 'He went there.'
   },
   'preposition': {
     description: 'A word that shows the relationship between a noun and other words.',
-    englishExample: 'The book is on the table.',
-    chuukeseExample: 'Puk mi won téépur.'
+    englishExample: 'The book is on the table.'
   },
   'conjunction': {
     description: 'A word that connects words, phrases, or clauses.',
-    englishExample: 'I eat and drink.',
-    chuukeseExample: 'Úwa mongó me ún.'
+    englishExample: 'I eat and drink.'
   },
   'particle': {
     description: 'A small word that adds grammatical meaning but has no fixed category.',
-    englishExample: 'Do you want it? (question particle)',
-    chuukeseExample: 'Kopwe mochen? (aa)'
+    englishExample: 'Do you want it? (question particle)'
   },
   'auxiliary': {
     description: 'A helping verb used with main verbs to express tense, mood, or voice.',
-    englishExample: 'I will go.',
-    chuukeseExample: 'Upwe fééri.'
+    englishExample: 'I will go.'
   },
   'classifier': {
     description: 'A word used when counting that categorizes nouns by shape or type.',
-    englishExample: 'Three long things (sticks).',
-    chuukeseExample: 'Éénú kéú (for long objects).'
+    englishExample: 'Three long things (sticks).'
   },
   'numeral': {
     description: 'A word that represents a number.',
-    englishExample: 'One, two, three.',
-    chuukeseExample: 'Éét, éruwa, éénú.'
+    englishExample: 'One, two, three.'
   },
   'ordinal': {
     description: 'A number word indicating position in a sequence.',
-    englishExample: 'The first one.',
-    chuukeseExample: 'Ekewe ewe maas.'
+    englishExample: 'The first one.'
   },
   'demonstrative': {
     description: 'A word that points to a specific noun (this, that, these, those).',
-    englishExample: 'This house is mine.',
-    chuukeseExample: 'Imwen iei mei néúi.'
+    englishExample: 'This house is mine.'
   },
   'possessive': {
     description: 'A word that shows ownership or possession.',
-    englishExample: 'My book.',
-    chuukeseExample: 'Néúi puk.'
+    englishExample: 'My book.'
   },
   'interjection': {
     description: 'A word or phrase that expresses strong emotion.',
-    englishExample: 'Wow! That is amazing!',
-    chuukeseExample: 'Ioó! E pwúng!'
+    englishExample: 'Wow! That is amazing!'
   },
   'quantifier': {
     description: 'A word that indicates amount or quantity.',
-    englishExample: 'Many people came.',
-    chuukeseExample: 'Chóón meinisin ra wá.'
+    englishExample: 'Many people came.'
   },
   'article': {
     description: 'A word that defines a noun as specific or unspecific (the, a, an).',
-    englishExample: 'The man is here.',
-    chuukeseExample: 'Mwáán e mi iéi.'
+    englishExample: 'The man is here.'
   },
   'verb + suffix': {
     description: 'A verb with an attached suffix that modifies its meaning.',
-    englishExample: 'He is eating it (with object marker).',
-    chuukeseExample: 'E mongóóni.'
+    englishExample: 'He is eating it (with object marker).'
   },
   'verb + directional': {
     description: 'A verb with a directional suffix indicating movement toward/away.',
-    englishExample: 'Come here / Go there.',
-    chuukeseExample: 'Wá me / Fééri nó.'
+    englishExample: 'Come here / Go there.'
   },
   'verb + pronoun suffix': {
     description: 'A verb with an attached pronoun indicating the object.',
-    englishExample: 'He sees me.',
-    chuukeseExample: 'E kúnééi.'
+    englishExample: 'He sees me.'
   },
   'verb (reduplicated)': {
     description: 'A verb with repeated syllables to indicate ongoing or repeated action.',
-    englishExample: 'Walking around (repeatedly).',
-    chuukeseExample: 'Féénúféén (walking about).'
+    englishExample: 'Walking around (repeatedly).'
   },
   'verb + reciprocal': {
     description: 'A verb form indicating mutual action between parties.',
-    englishExample: 'They see each other.',
-    chuukeseExample: 'Ra kúnééir.'
+    englishExample: 'They see each other.'
   },
   'transitive verb + suffix': {
     description: 'A transitive verb with an attached suffix modifying its meaning.',
-    englishExample: 'He is cooking it.',
-    chuukeseExample: 'E téwéni.'
+    englishExample: 'He is cooking it.'
   },
   'transitive verb + pronoun suffix': {
     description: 'A transitive verb with a pronoun suffix indicating the object.',
-    englishExample: 'She loves him.',
-    chuukeseExample: 'E tongeni.'
+    englishExample: 'She loves him.'
   },
   'noun + suffix': {
     description: 'A noun with an attached suffix that modifies its meaning.',
-    englishExample: 'The houses (plural).',
-    chuukeseExample: 'Ekewe imw.'
+    englishExample: 'The houses (plural).'
   },
   'noun + possessive': {
     description: 'A noun with a possessive suffix indicating ownership.',
-    englishExample: 'His hand.',
-    chuukeseExample: 'Péúéún.'
+    englishExample: 'His hand.'
   },
   'adjective + suffix': {
     description: 'An adjective with an attached suffix that modifies its meaning.',
-    englishExample: 'Very big.',
-    chuukeseExample: 'Mei lapelap.'
+    englishExample: 'Very big.'
   },
   'adjective (reduplicated)': {
     description: 'An adjective with repeated syllables for emphasis or intensity.',
-    englishExample: 'Very very small.',
-    chuukeseExample: 'Kúkúnú.'
+    englishExample: 'Very very small.'
   },
   'locational noun': {
     description: 'A noun that indicates location or position.',
-    englishExample: 'Inside the house.',
-    chuukeseExample: 'Lón imw.'
+    englishExample: 'Inside the house.'
   },
   'relational noun': {
     description: 'A noun that expresses a relationship, often with possessive suffixes.',
-    englishExample: 'Beside him.',
-    chuukeseExample: 'Rééún.'
+    englishExample: 'Beside him.'
   },
   'transitive verb + directional': {
     description: 'A transitive verb with a directional suffix indicating movement.',
-    englishExample: 'Bring it here.',
-    chuukeseExample: 'Wáténg me.'
+    englishExample: 'Bring it here.'
   },
   'interrogative classifier': {
     description: 'A question word used for counting or classifying.',
-    englishExample: 'How many (of a type)?',
-    chuukeseExample: 'Efén?'
+    englishExample: 'How many (of a type)?'
   },
   'possessed form': {
     description: 'A word in its possessed state, marked for ownership.',
-    englishExample: 'My thing (possessed).',
-    chuukeseExample: 'Néúi (possessed form).'
+    englishExample: 'My thing (possessed).'
   },
   'locational noun + possessive': {
     description: 'A locational noun with possessive marking.',
-    englishExample: 'On top of it.',
-    chuukeseExample: 'Wónúún.'
+    englishExample: 'On top of it.'
   },
   'temporal noun': {
     description: 'A noun that expresses time or temporal concepts.',
-    englishExample: 'Yesterday, today, tomorrow.',
-    chuukeseExample: 'Néésor, ráán, némén.'
+    englishExample: 'Yesterday, today, tomorrow.'
   },
   'temporal noun + possessive': {
     description: 'A temporal noun with possessive marking.',
-    englishExample: 'In his time.',
-    chuukeseExample: 'Ráánnúún.'
+    englishExample: 'In his time.'
   },
   'temporal phrase': {
     description: 'A phrase expressing time or temporal relationships.',
-    englishExample: 'A long time ago.',
-    chuukeseExample: 'Mé ewe ngonuk.'
+    englishExample: 'A long time ago.'
   },
   'verb participle': {
     description: 'A verb form used as an adjective or noun.',
-    englishExample: 'The running man.',
-    chuukeseExample: 'Mwáán e pwéér.'
+    englishExample: 'The running man.'
   },
   'noun (reduplicated)': {
     description: 'A noun with repeated syllables for emphasis or plurality.',
-    englishExample: 'Many houses.',
-    chuukeseExample: 'Imwimw.'
+    englishExample: 'Many houses.'
   }
 }
 
@@ -324,6 +287,13 @@ interface DictionaryEntry {
   chuukese_word: string // Can be a word or phrase
   english_translation: string // Can be a word or phrase
   definition?: string
+  senses?: Sense[]
+  form?: string
+  literal?: string
+  see_also?: string
+  grammar_note?: string
+  link?: string // the wol.jw.org page a sentence was taken from
+  wol?: { query: string; count?: number | null; link: string }
   examples?: string[]
   grammar?: string // noun, verb, adjective, etc.
   grammar_modifier?: string // transitive, possessive, directional, etc.
@@ -352,6 +322,22 @@ interface DatabaseStats {
   total_with_scripture: number // Entries with scripture references
   grammar_breakdown: Record<string, number> // Grammar type counts
   last_updated?: string
+}
+
+/** Two letters for the editor's circle: "CL", or the name in "accept-all (chris.lundy)". */
+function initials(by: string): string {
+  const name = /\(([^)]+)\)/.exec(by)?.[1] || by
+  return name.length <= 3 ? name : name.split(/[.\s@_-]+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase()
+}
+
+/** The wol.jw.org search for a word, or the page a sentence came from. */
+function wolLink(entry: DictionaryEntry): string | undefined {
+  return entry.wol?.link || (entry.link?.startsWith('https://wol.jw.org/') ? entry.link : undefined)
+}
+
+/** What the server said went wrong, or a plain fallback. */
+function reason(err: unknown, fallback: string): string {
+  return (axios.isAxiosError(err) && err.response?.data?.error) || fallback
 }
 
 function Database() {
@@ -410,34 +396,16 @@ function Database() {
   const searchInputRef = useRef<HTMLInputElement>(null)
 
   // Column order state
-  const defaultColumnOrder = ['chuukese', 'english', 'type', 'grammar', 'grammar_modifier', 'references', 'definition', 'examples']
+  const defaultColumnOrder = ['chuukese', 'english', 'wol', 'definition', 'grammar', 'type']
+  const [openEntry, setOpenEntry] = useState<string | null>(null)
   const [columnOrder, setColumnOrder] = useState<string[]>(() => {
-    const saved = localStorage.getItem('databaseColumnOrder')
-    if (saved) {
-      const parsed = JSON.parse(saved)
-      // Migrate old 'scripture' column to 'references'
-      return parsed.map((c: string) => c === 'scripture' ? 'references' : c)
-    }
-    return defaultColumnOrder
+    // Verses, examples and the modifier moved into the entry itself.
+    const saved: string[] = JSON.parse(localStorage.getItem('databaseColumnOrder') || '[]').filter((c: string) => defaultColumnOrder.includes(c))
+    return saved.length === defaultColumnOrder.length ? saved : defaultColumnOrder
   })
   const [draggedColumn, setDraggedColumn] = useState<string | null>(null)
 
-  // Form state for editing
-  const [formData, setFormData] = useState({
-    chuukese_word: '',
-    english_translation: '',
-    definition: '',
-    type: '',
-    grammar: '',
-    grammar_modifier: '',
-    examples: [] as string[],
-    notes: '',
-    scripture: '',
-    references: '',
-    confidence_score: undefined as number | undefined,
-    user_confirmed: false,
-    is_base_word: false
-  })
+  const [newWord, setNewWord] = useState('')
 
   // Load filter options only once on mount
   useEffect(() => {
@@ -638,12 +606,10 @@ function Database() {
     const headers: Record<string, string> = {
       'chuukese': 'Chuukese',
       'english': 'English Translation',
+      'wol': 'wol.jw.org',
       'type': 'Type',
       'grammar': 'Grammar',
-      'grammar_modifier': 'Modifier',
-      'references': 'References',
-      'definition': 'Definition',
-      'examples': 'Examples'
+      'definition': 'Definition'
     }
     return headers[column] || column
   }
@@ -653,22 +619,42 @@ function Database() {
       case 'chuukese':
         return (
           <Table.Td key={`${column}-${index}`}>
-            <Text fw={500} className="chuukese-text-style">
-              {renderChuukeseWord(entry, searchTerm)}
-            </Text>
+            <UnstyledButton
+              onClick={(e) => { e.stopPropagation(); setOpenEntry(openEntry === entry._id ? null : entry._id || null) }}
+              aria-expanded={openEntry === entry._id}
+            >
+              <Group gap={4} wrap="nowrap" align="flex-start">
+                {openEntry === entry._id ? <IconChevronDown size={16} style={{ marginTop: 4, flexShrink: 0 }} /> : <IconChevronRight size={16} style={{ marginTop: 4, flexShrink: 0 }} />}
+                <Text fw={500} className="chuukese-text-style">{renderChuukeseWord(entry, searchTerm)}</Text>
+              </Group>
+            </UnstyledButton>
           </Table.Td>
         )
       case 'english':
         return (
           <Table.Td key={`${column}-${index}`}>
-            <Text>{highlightText(entry.english_translation, searchTerm)}</Text>
+            {wolLink(entry) ? (
+              <Anchor href={wolLink(entry)} c="inherit" underline="hover" target="_blank" rel="noopener noreferrer" title="Search wol.jw.org" onClick={(e) => e.stopPropagation()}>
+                {highlightText(entry.english_translation, searchTerm)}
+              </Anchor>
+            ) : <Text>{highlightText(entry.english_translation, searchTerm)}</Text>}
+          </Table.Td>
+        )
+      case 'wol':
+        return (
+          <Table.Td key={`${column}-${index}`} ta="center">
+            {entry.wol?.count != null ? (
+              <Anchor href={entry.wol.link} size="sm" target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+                {entry.wol.count.toLocaleString()}
+              </Anchor>
+            ) : <Text size="sm" c="dimmed">—</Text>}
           </Table.Td>
         )
       case 'type':
         return (
           <Table.Td key={`${column}-${index}`}>
             {entry.type ? (
-              <Badge color="blue" variant="light" size="sm">
+              <Badge color="blue" variant="light" size="sm" style={{ flexShrink: 0, minWidth: 'max-content' }}>
                 {entry.type}
               </Badge>
             ) : (
@@ -695,10 +681,6 @@ function Database() {
                         <Text size="xs" fw={500} c="dimmed">English Example:</Text>
                         <Text size="xs" fs="italic">{GRAMMAR_DESCRIPTIONS[entry.grammar].englishExample}</Text>
                       </div>
-                      <div>
-                        <Text size="xs" fw={500} c="dimmed">Chuukese Example:</Text>
-                        <Text size="xs" fs="italic">{GRAMMAR_DESCRIPTIONS[entry.grammar].chuukeseExample}</Text>
-                      </div>
                     </Stack>
                   </HoverCard.Dropdown>
                 </HoverCard>
@@ -710,53 +692,13 @@ function Database() {
             ) : (
               <Text color="dimmed">—</Text>
             )}
-          </Table.Td>
-        )
-      case 'grammar_modifier':
-        return (
-          <Table.Td key={`${column}-${index}`}>
-            {entry.grammar_modifier ? (
-              <Badge color="grape" variant="light" size="sm">
-                {entry.grammar_modifier}
-              </Badge>
-            ) : (
-              <Text color="dimmed">—</Text>
-            )}
-          </Table.Td>
-        )
-      case 'references':
-        return (
-          <Table.Td key={`${column}-${index}`}>
-            {entry.references ? (
-              <Text size="sm" style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {entry.references}
-              </Text>
-            ) : (
-              <Text color="dimmed">—</Text>
-            )}
+            {entry.grammar_modifier && <Text size="xs" c="dimmed" mt={2}>{entry.grammar_modifier}</Text>}
           </Table.Td>
         )
       case 'definition':
         return (
-          <Table.Td key={`${column}-${index}`}>
-            <Text size="sm" color="dimmed" className="text-max-width-200">
-              {entry.definition ? 
-                highlightText(
-                  entry.definition.length > 100 ? 
-                    entry.definition.substring(0, 97) + '...' : 
-                    entry.definition,
-                  searchTerm
-                ) : '—'
-              }
-            </Text>
-          </Table.Td>
-        )
-      case 'examples':
-        return (
-          <Table.Td key={`${column}-${index}`}>
-            <Text size="sm" color="dimmed" className="text-max-width-200">
-              {formatExamples(entry.examples)}
-            </Text>
+          <Table.Td key={`${column}-${index}`} style={{ minWidth: 280, maxWidth: 460 }}>
+            <Senses senses={entry.senses} type={entry.type} />
           </Table.Td>
         )
       default:
@@ -812,7 +754,7 @@ function Database() {
       setEntries(data.entries || [])
       setTotalPages(Math.ceil((data.total || 0) / entriesPerPage))
     } catch (err) {
-      setError('Failed to load database entries')
+      setError((axios.isAxiosError(err) && err.response?.data?.error) || 'Failed to load database entries')
       console.error(err)
     } finally {
       setLoading(false)
@@ -921,57 +863,23 @@ function Database() {
   }
 
   const openEditModal = (entry?: DictionaryEntry, preFillWord?: string) => {
-    if (entry) {
-      setEditingEntry(entry)
-      setFormData({
-        chuukese_word: entry.chuukese_word,
-        english_translation: entry.english_translation,
-        definition: entry.definition || '',
-        type: entry.type || '',
-        grammar: entry.grammar || '',
-        grammar_modifier: entry.grammar_modifier || '',
-        examples: entry.examples || [],
-        notes: entry.notes || '',
-        scripture: entry.scripture || '',
-        references: entry.references || '',
-        confidence_score: entry.confidence_score,
-        user_confirmed: entry.user_confirmed || false,
-        is_base_word: entry.is_base_word || false
-      })
-      setIsNewEntry(false)
-    } else {
-      setEditingEntry(null)
-      setFormData({
-        chuukese_word: preFillWord || '',
-        english_translation: '',
-        definition: '',
-        type: '',
-        grammar: '',
-        grammar_modifier: '',
-        examples: [],
-        notes: '',
-        scripture: '',
-        references: '',
-        confidence_score: undefined,
-        user_confirmed: false,
-        is_base_word: false
-      })
-      setIsNewEntry(true)
-    }
+    setEditingEntry(entry || null)
+    setNewWord(entry ? '' : preFillWord || '')
+    setIsNewEntry(!entry)
     open()
   }
 
-  const saveEntry = async () => {
+  const saveEntry = async (form: EntryForm) => {
     try {
       if (isNewEntry) {
-        await axios.post('/api/database/entries', formData)
+        await axios.post('/api/database/entries', form)
         notifications.show({
           title: 'Success',
           message: 'New entry created successfully',
           color: 'green'
         })
       } else if (editingEntry?._id) {
-        await axios.put(`/api/database/entries/${editingEntry._id}`, formData)
+        await axios.put(`/api/database/entries/${editingEntry._id}`, form)
         notifications.show({
           title: 'Success', 
           message: 'Entry updated successfully',
@@ -983,7 +891,7 @@ function Database() {
     } catch (err) {
       notifications.show({
         title: 'Error',
-        message: 'Failed to save entry',
+        message: reason(err, 'Failed to save entry'),
         color: 'red'
       })
     }
@@ -1001,7 +909,7 @@ function Database() {
     } catch (err) {
       notifications.show({
         title: 'Error',
-        message: 'Failed to delete entry',
+        message: reason(err, 'Failed to delete entry'),
         color: 'red'
       })
     }
@@ -1138,17 +1046,12 @@ function Database() {
     }
   }
 
-  const formatExamples = (examples?: string[]) => {
-    if (!examples || examples.length === 0) return '—'
-    return examples.slice(0, 2).join('; ') + (examples.length > 2 ? '...' : '')
-  }
-
   const highlightText = (text: string, highlight: string) => {
     if (!highlight.trim()) {
       return text
     }
     
-    const parts = text.split(new RegExp(`(${highlight})`, 'gi'))
+    const parts = text.split(new RegExp(`(${highlight.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'))
     return (
       <>
         {parts.map((part, i) => 
@@ -1172,7 +1075,7 @@ function Database() {
       }
       
       // Apply both base word styling and search highlighting
-      const parts = word.split(new RegExp(`(${highlight})`, 'gi'))
+      const parts = word.split(new RegExp(`(${highlight.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'))
       return (
         <>
           {parts.map((part, i) => 
@@ -1300,10 +1203,6 @@ function Database() {
                               <div>
                                 <Text size="xs" fw={500} c="dimmed">English Example:</Text>
                                 <Text size="xs" fs="italic">{grammarInfo.englishExample}</Text>
-                              </div>
-                              <div>
-                                <Text size="xs" fw={500} c="dimmed">Chuukese Example:</Text>
-                                <Text size="xs" fs="italic">{grammarInfo.chuukeseExample}</Text>
                               </div>
                             </Stack>
                           </HoverCard.Dropdown>
@@ -1556,7 +1455,7 @@ function Database() {
                           opacity: draggedColumn === column ? 0.5 : 1
                         }}
                       >
-                        <Group gap={4} wrap="nowrap">{getColumnHeader(column)} {getSortIcon(column)}</Group>
+                        <Group gap={4} wrap="nowrap" justify={column === 'wol' ? 'center' : undefined}>{getColumnHeader(column)} {getSortIcon(column)}</Group>
                       </Table.Th>
                     ))}
                     <Table.Th onClick={() => handleSort('confidence_score')} style={{ cursor: 'pointer' }}>
@@ -1591,7 +1490,8 @@ function Database() {
                     </Table.Tr>
                   ) : (
                     entries.map((entry, index) => (
-                      <Table.Tr key={entry._id || index} onClick={() => openEditModal(entry)} style={{ cursor: 'pointer' }}>
+                      <Fragment key={entry._id || index}>
+                      <Table.Tr onClick={() => openEditModal(entry)} style={{ cursor: 'pointer', verticalAlign: 'top' }}>
                         {columnOrder.map((column) => renderTableCell(entry, column, index))}
                         <Table.Td>
                           <Group gap="xs">
@@ -1627,12 +1527,18 @@ function Database() {
                                   flexShrink: 0,
                                 }}
                               >
-                                {entry.edited_by}
+                                {initials(entry.edited_by)}
                               </div>
                             )}
                           </Group>
                         </Table.Td>
                       </Table.Tr>
+                      {openEntry && openEntry === entry._id && (
+                        <Table.Tr>
+                          <Table.Td colSpan={columnOrder.length + 1}><EntryDetail entry={entry} /></Table.Td>
+                        </Table.Tr>
+                      )}
+                      </Fragment>
                     ))
                   )}
                 </Table.Tbody>
@@ -1687,212 +1593,21 @@ function Database() {
         )}
       </Card>
       
-      {/* Edit Modal */}
-      <Modal 
-        opened={opened} 
-        onClose={close} 
-        title={
-          <Text size="xl" fw={700}>
-            {isNewEntry ? 'Add New Dictionary Entry' : 'Edit Dictionary Entry'}
-          </Text>
-        }
-        size="lg"
-      >
-        <Stack gap="md">
-          <Checkbox
-            label="User Confirmed Match"
-            description="Check if this translation has been manually verified by a user"
-            checked={formData.user_confirmed}
-            onChange={(e) => setFormData({...formData, user_confirmed: e.currentTarget.checked})}
-            color="teal"
-          />
-          
-          <Checkbox
-            label="Base Word (Root Form)"
-            description="Check if this is a base/root word (not inflected). Base words will be shown in dark purple and bold."
-            checked={formData.is_base_word}
-            onChange={(e) => setFormData({...formData, is_base_word: e.currentTarget.checked})}
-            color="violet"
-          />
-          
-          <Divider />
-          
-          <div>
-            <Text size="sm" fw={500} mb="xs">
-              Confidence Level: {formData.confidence_score !== undefined ? `${formData.confidence_score}%` : 'Not set'}
-            </Text>
-            <Slider
-              value={formData.confidence_score || 0}
-              onChange={(value) => setFormData({...formData, confidence_score: value})}
-              min={0}
-              max={100}
-              step={1}
-              marks={[
-                { value: 0, label: '0%' },
-                { value: 40, label: '40%' },
-                { value: 70, label: '70%' },
-                { value: 90, label: '90%' },
-                { value: 100, label: '100%' }
-              ]}
-              color={
-                !formData.confidence_score ? 'gray' :
-                formData.confidence_score >= 90 ? 'blue' :
-                formData.confidence_score >= 70 ? 'green' :
-                formData.confidence_score >= 40 ? 'yellow' : 'red'
-              }
-              mb="md"
-              mt="md"
-            />
-            {formData.confidence_score !== undefined && formData.confidence_score > 0 && (
-              <Text size="xs" c="dimmed">
-                {formData.confidence_score >= 90 ? '🔥 Verified - Professionally confirmed' :
-                 formData.confidence_score >= 70 ? '✅ High - Very confident' :
-                 formData.confidence_score >= 40 ? '👍 Medium - Reasonably confident' :
-                 '⚠️ Low - Needs verification'}
-              </Text>
-            )}
-          </div>
-          
-          <Divider />
-          
-          <TextInput
-            label="Chuukese Word or Phrase"
-            placeholder="Enter Chuukese word or phrase..."
-            value={formData.chuukese_word}
-            onChange={(e) => setFormData({...formData, chuukese_word: e.target.value})}
-            required
-            description="Can be a single word or a multi-word phrase"
-          />
-          
-          <TextInput
-            label="English Translation"
-            placeholder="Enter English translation..."
-            value={formData.english_translation}
-            onChange={(e) => setFormData({...formData, english_translation: e.target.value})}
-            required
-            description="Translation can also be a phrase"
-          />
-          
-          <Textarea
-            label="Definition"
-            placeholder="Enter detailed definition..."
-            value={formData.definition}
-            onChange={(e) => setFormData({...formData, definition: e.target.value})}
-            rows={3}
-          />
-          
-          <Select
-            label="Type"
-            placeholder="Select type..."
-            value={formData.type}
-            onChange={(value) => setFormData({...formData, type: value || ''})}
-            data={[
-              'word',
-              'phrase',
-              'sentence',
-              'paragraph',
-              'question',
-              'scripture'
-            ]}
-            searchable
-            clearable
-            description="Entry type: word, phrase, sentence, paragraph, question, or scripture"
-            comboboxProps={{ withinPortal: true, zIndex: 1000 }}
-          />
-          
-          <Select
-            label="Grammar"
-            placeholder="Select grammar type..."
-            value={formData.grammar}
-            onChange={(value) => setFormData({...formData, grammar: value || ''})}
-            data={[
-              'noun',
-              'verb',
-              'transitive verb',
-              'intransitive verb',
-              'adjective',
-              'adverb',
-              'pronoun',
-              'preposition',
-              'conjunction',
-              'interjection',
-              'auxiliary',
-              'determiner',
-              'particle',
-              'article'
-            ]}
-            searchable
-            clearable
-            description="Part of speech (noun, verb, adjective, etc.)"
-            comboboxProps={{ withinPortal: true, zIndex: 1000 }}
-          />
-          
-          <TextInput
-            label="Grammar Modifier"
-            placeholder="e.g., transitive, possessive, directional"
-            value={formData.grammar_modifier}
-            onChange={(e) => setFormData({...formData, grammar_modifier: e.target.value})}
-            description="Optional modifier (transitive, possessive, directional, etc.)"
-          />
-          
-          <Textarea
-            label="Examples (one per line)"
-            placeholder="Enter usage examples..."
-            value={formData.examples.join('\n')}
-            onChange={(e) => setFormData({
-              ...formData, 
-              examples: e.target.value.split('\n').filter(ex => ex.trim())
-            })}
-            rows={3}
-            description="Enter examples, one per line"
-          />
-          
-          <TextInput
-            label="Scripture Reference"
-            placeholder="e.g., Matthew 24:14, Genesis 1:1"
-            value={formData.scripture}
-            onChange={(e) => setFormData({...formData, scripture: e.target.value})}
-            description="Enter scripture reference to auto-fill Chuukese and English fields"
-          />
-          
-          <Textarea
-            label="References"
-            placeholder="e.g., Genesis 1:1, John 3:16, Romans 8:28"
-            value={formData.references}
-            onChange={(e) => setFormData({...formData, references: e.target.value})}
-            description="Additional scripture references related to this entry"
-            rows={2}
-          />
-          
-          <Group justify="space-between" mt="md">
-            {!isNewEntry && editingEntry?._id ? (
-              <Button
-                variant="subtle"
-                color="red"
-                leftSection={<IconTrash size={16} />}
-                onClick={() => {
-                  if (window.confirm('Are you sure you want to delete this entry?')) {
-                    deleteEntry(editingEntry._id!)
-                    close()
-                  }
-                }}
-              >
-                Delete
-              </Button>
-            ) : (
-              <div />
-            )}
-            <Group gap="sm">
-              <Button variant="outline" onClick={close}>
-                Cancel
-              </Button>
-              <Button onClick={saveEntry}>
-                {isNewEntry ? 'Create Entry' : 'Save Changes'}
-              </Button>
-            </Group>
-          </Group>
-        </Stack>
-      </Modal>
+      {opened && (
+        <EditEntry
+          key={editingEntry?._id || 'new'}
+          entry={editingEntry || (newWord ? { chuukese_word: newWord, type: 'word' } : null)}
+          isNew={isNewEntry}
+          onClose={close}
+          onSave={saveEntry}
+          onDelete={editingEntry?._id ? () => {
+            if (window.confirm('Are you sure you want to delete this entry?')) {
+              deleteEntry(editingEntry._id!)
+              close()
+            }
+          } : undefined}
+        />
+      )}
 
       {/* Scripture Display Modal */}
       <Modal

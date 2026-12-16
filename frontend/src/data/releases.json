@@ -2,6 +2,32 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version.",
   "releases": [
     {
+      "version": "1.0.0.23",
+      "date": "2026-12-16",
+      "title": "A faster, fuller Database page, how Chuukese works, and a better language generator",
+      "notes": [
+        "Database: the page no longer overloads the database. The rows are read once in the background and kept up to date, so pages and searches answer at once instead of failing with \"too many requests\".",
+        "Database: every entry shows its definition in the same numbered format as the article analysis page. Open a word to see its Old and New Testament verses from the stored Bibles, a sentence from wol.jw.org with its reference, and its spellings with accents, without accents and with umlauts, where the texts have them.",
+        "Database: a new wol.jw.org column shows how often a word is used there, once that has been counted. Click the number or the English translation to open that search. It uses the spelling wol.jw.org uses, and the column can be sorted.",
+        "Database: the edit form is laid out like the entry itself, with numbered definitions, each with its own examples, and how the word is built.",
+        "Security: every part of the site's API now needs a login unless it is needed to sign in. Uploading and reading publications needs an admin; changing, importing, exporting or deleting dictionary entries and starting a training run need a translator or admin.",
+        "Database: a word whose spelling today doubles a letter is now found in the New Testament and on wol.jw.org, such as usun, written ussun.",
+        "Database: search ignores accents and puts the word itself first.",
+        "Dictionary: 357 numbers have a clear definition, and the grammar type of 61 entries was corrected or filled in. Phrases now have definitions in the same format.",
+        "Dictionary: 373 forms named the wrong person and are corrected. -kem and -kich mean us, -kemi means you (plural) and -r means them: saanikem is like us, and saaniir is like them. 1,088 number entries built from words found in no Chuukese text were removed.",
+        "Home: the grammar guide is rewritten from Chuukese text on wol.jw.org (17,401 sentences). It covers word order, subject markers, possession, directions, how words are built, where words come from, counting and spelling. Examples show the Chuukese, what each piece says, and the English.",
+        "Home: every example in the guide names its reference and links to it on wol.jw.org, in Chuukese and in English. Each Chuukese word in the tables opens a page where it is used.",
+        "Home: wrong statements in the old guide are gone. Chuukese puts who before the action, not the verb first; \"a\" means he, she or it, not the past; and the counting words are the ones really used, such as fémén and wonomén.",
+        "Language Generator: words are paired only when they fit. You can want a book but not a post office, carry a phone but not a truck, and only a group meets together.",
+        "Language Generator: the patterns now follow real Chuukese sentences, counted in 21,556 of them. Wanting to do something is \"Ua mochen feilo\", wanting someone else to do it is \"Ua mochen om kopwe feilo\", and each verb has its own link, such as \"sani le\" and \"lúkú pwe\". They take \"ar repwe\", people are \"ekkewe aramas\", kukkun comes before its noun, and \"together with\" is \"fitifengen me\".",
+        "Language Generator: every word was checked against the dictionary. The word list shows the entry found, and a filter lists the words the dictionary does not have, such as posto. Four sheet words became the dictionary's word because the sheet's spelling is a different word there or has no entry: silei (know), mééni (buy), foon (phone) and anchangei (imagine).",
+        "Language Generator: tomorrow and other future times now appear only with the future markers.",
+        "Language Generator: ten sheet words that were unclear are now explained with a real sentence from wol.jw.org, its word-by-word reading and its English. They are kukkuto chek, sop, kan, lefilen, epwele, nessesor ewe, kuna, asan, posto and nesor.",
+        "Language Generator: two new tenses, \"usually\" (Ua kan) and \"about to\" (Upwele). Between (lefilen) takes two places, see (kuna) always has the thing that is seen, and feitá asan is go upstairs.",
+        "Language Generator: tomorrow is now leesor, the spelling in the dictionary and on wol.jw.org."
+      ]
+    },
+    {
       "version": "1.0.0.22",
       "date": "2026-12-15",
       "title": "Language generator",

@@ -276,15 +276,21 @@ class MadladChuukeseTranslator:
         """Load Chuukese dictionary pairs from the DB into ``self.training_data``."""
         try:
             from src.database.dictionary_db import DictionaryDB
+            from src.utils.cosmos_retry import retry_throttled
 
             self.db = DictionaryDB()
             if not self.db.client:
                 logger.warning("⚠️ Database not available, skipping dictionary data loading")
                 return 0
 
-            rows = self.db.dictionary_collection.find(
-                {"search_direction": {"$ne": "en_to_chk"}},
-                {"chuukese_word": 1, "english_translation": 1, "source": 1},
+            # Other start-up reads run at the same time; wait out throttling.
+            rows = retry_throttled(
+                lambda: list(
+                    self.db.dictionary_collection.find(
+                        {"search_direction": {"$ne": "en_to_chk"}},
+                        {"chuukese_word": 1, "english_translation": 1, "source": 1},
+                    )
+                )
             )
             self.training_data = []
             for entry in rows:
