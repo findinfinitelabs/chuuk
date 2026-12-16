@@ -24,6 +24,7 @@ import AdminUsers from './pages/AdminUsers'
 import Usage from './pages/Usage'
 import ReviewQueue from './pages/ReviewQueue'
 import DefinitionReview from './pages/DefinitionReview'
+import LanguageGenerator from './pages/LanguageGenerator'
 import AITraining from './pages/AITraining'
 import Login from './pages/Login'
 import Footer from './components/Footer'
@@ -383,6 +384,17 @@ function App() {
                 onClick={toggleNav}
               />
             )}
+            {hasPermission('generator') && (
+              <NavLink 
+                label="Language Generator" 
+                leftSection={<IconPuzzle size="1.2rem" />} 
+                component={Link}
+                to="/generator"
+                active={location.pathname === '/generator'}
+                className="nav-link"
+                onClick={toggleNav}
+              />
+            )}
             {hasPermission('definitions') && (
               <NavLink 
                 label="Definition Review" 
@@ -489,6 +501,7 @@ function App() {
               <Route path="/admin/users" element={hasPermission('admin_users') ? <AdminUsers /> : <AccessDenied />} />
               <Route path="/admin/usage" element={hasPermission('usage') ? <Usage /> : <AccessDenied />} />
               <Route path="/admin/reviews" element={hasPermission('reviews') ? <ReviewQueue /> : <AccessDenied />} />
+              <Route path="/generator" element={hasPermission('generator') ? <LanguageGenerator /> : <AccessDenied />} />
               <Route path="/definitions" element={hasPermission('definitions') ? <DefinitionReview /> : <AccessDenied />} />
               <Route path="/ai-training" element={hasPermission('ai_training') ? <AITraining /> : <AccessDenied />} />
               <Route path="/conversation" element={hasPermission('sentences') ? <Conversation /> : <AccessDenied />} />

@@ -1,0 +1,65 @@
+{
+  "_about": "Vocabulary and sentence parts for the language generator, taken from Chris's sheet 'Universal Language Generators'. Edit this file to add words. Entries marked inferred are not on the sheet and need a native speaker's check.",
+  "persons": [
+    {"id": "1sg",     "en": "I",          "en_third": false, "present": "Ua",   "future": "Upwe",   "perfect": "Ua fen",   "negative": "Use",   "poss": "ai",  "inf_future": "upwe",   "inf_negative": "usapw"},
+    {"id": "2sg",     "en": "you",        "en_third": false, "present": "Ka",   "future": "Kopwe",  "perfect": "Ka fen",   "negative": "Kese",  "poss": "om",  "inf_future": "kopwe",  "inf_negative": "kosapw", "inferred": ["poss", "inf_future", "inf_negative"]},
+    {"id": "3sg",     "en": "he/she/it",  "en_third": true,  "present": "A",    "future": "Epwe",   "perfect": "A fen",    "negative": "Ese",   "poss": "an",  "inf_future": "epwe",   "inf_negative": "esapw", "needs_a": true},
+    {"id": "1pl_inc", "en": "we (you and I)", "en_third": false, "present": "Sia", "future": "Sipwe", "perfect": "Sia fen", "negative": "Sise",  "poss": "ach", "inf_future": "sipwe",  "inf_negative": "sisapw"},
+    {"id": "1pl_exc", "en": "we (not you)",   "en_third": false, "present": "Aua", "future": "Aupwe", "perfect": "Aua fen", "negative": "Ause",  "poss": "am",  "inf_future": "aupwe",  "inf_negative": "ausapw"},
+    {"id": "2pl",     "en": "you all",    "en_third": false, "present": "Oua",  "future": "Oupwe",  "perfect": "Oua fen",  "negative": "Ouse",  "poss": "ami", "inf_future": "oupwe",  "inf_negative": "ousapw"},
+    {"id": "3pl",     "en": "they",       "en_third": false, "present": "Ra",   "future": "Repwe",  "perfect": "Ra fen",   "negative": "Rese",  "poss": "iir", "inf_future": "repwe",  "inf_negative": "resapw"}
+  ],
+  "verbs": [
+    {"chk": "mochen", "en": "want",  "past_participle": "wanted"},
+    {"chk": "uwei",   "en": "carry", "past_participle": "carried"},
+    {"chk": "sani",   "en": "like",  "past_participle": "liked"},
+    {"chk": "oput",   "en": "hate",  "past_participle": "hated"},
+    {"chk": "sile",   "en": "know",  "past_participle": "known"},
+    {"chk": "pwositi","en": "miss",  "past_participle": "missed"},
+    {"chk": "tongei", "en": "love",  "past_participle": "loved"}
+  ],
+  "nouns": [
+    {"chk": "taraku", "en": "truck"},
+    {"chk": "puk",    "en": "book"},
+    {"chk": "imw",    "en": "house"},
+    {"chk": "aramas", "en": "people"},
+    {"chk": "chiechi","en": "friend"},
+    {"chk": "mwich",  "en": "meeting"},
+    {"chk": "posto",  "en": "post office"}
+  ],
+  "descriptions": [
+    {"kind": "adjective", "chk": "mi par",   "en": "red"},
+    {"kind": "adjective", "chk": "mi watte", "en": "big"},
+    {"kind": "adjective", "chk": "mi pwech", "en": "white"},
+    {"kind": "adjective", "chk": "mi ngaw",  "en": "bad"},
+    {"kind": "adjective", "chk": "mi ta",    "en": "ruined"},
+    {"kind": "origin",    "chk": "seni Merika", "en": "from America"},
+    {"kind": "origin",    "chk": "lon Iurop",   "en": "in Europe"}
+  ],
+  "places": [
+    {"chk": "lon imw",    "en": "in the house"},
+    {"chk": "lon hotel",  "en": "at the hotel"},
+    {"chk": "lon Betel",  "en": "at Bethel"}
+  ],
+  "times": [
+    {"chk": "ikenai",           "en": "now"},
+    {"chk": "fansoun meinisin", "en": "all the time"},
+    {"chk": "mwirin",           "en": "afterwards"}
+  ],
+  "companions": [
+    {"chk": "chienei", "en": "my friend"},
+    {"chk": "chienem", "en": "your friend"},
+    {"chk": "chiener", "en": "their friend"}
+  ],
+  "wanted_actions": [
+    {"chk": "feilo ngeni", "en": "go to",       "object": true},
+    {"chk": "feito ngeni", "en": "come to",     "object": true},
+    {"chk": "kutta",       "en": "look for",    "object": true},
+    {"chk": "kuna",        "en": "see",         "object": true}
+  ],
+  "want_verbs": [
+    {"chk": "mochen",  "en": "want"},
+    {"chk": "achocho", "en": "try"}
+  ],
+  "to_do": "Verbs on the sheet that still need an English gloss: pworuk, kae, alleani, feilo ngeni, limeti, suuki, towu seni, meni, unteng ngeni, kel lon, fos lon, mesepat lon, apilúkúlúk, anchang, tumunu, ekiek, efich, lúkú, akkota, tingor, sotun. Places and times still to confirm: sitowa, casoro, leeni, kukkun, nessor, naneu, lepwin, lesosorewe, kulok fisu."
+}

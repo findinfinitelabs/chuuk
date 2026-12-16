@@ -564,8 +564,8 @@ def role_required(*allowed_roles):
 
 # Role permissions mapping
 ROLE_PERMISSIONS = {
-    "user": ["home", "lookup", "sentences", "translate", "grammar", "game"],
-    "translator": ["home", "lookup", "sentences", "translate", "database", "game", "grammar", "ai_training", "definitions"],
+    "user": ["home", "lookup", "sentences", "translate", "grammar", "game", "generator"],
+    "translator": ["home", "lookup", "sentences", "translate", "database", "game", "grammar", "ai_training", "definitions", "generator"],
     "admin": [
         "home",
         "lookup",
@@ -581,6 +581,7 @@ ROLE_PERMISSIONS = {
         "ai_training",
         "reviews",
         "definitions",
+        "generator",
     ],
 }
 
@@ -7095,6 +7096,10 @@ _install_usage(app, lambda: dict_db, role_required)
 from src.api.definition_reviews import install as _install_definition_reviews  # noqa: E402
 
 _install_definition_reviews(app, lambda: dict_db, get_user_db, role_required)
+
+from src.api.language_generator import install as _install_language_generator  # noqa: E402
+
+_install_language_generator(app, role_required)
 
 
 # Catch-all route for React (must be last)

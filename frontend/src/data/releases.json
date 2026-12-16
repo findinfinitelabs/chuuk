@@ -2,6 +2,16 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version.",
   "releases": [
     {
+      "version": "1.0.0.22",
+      "date": "2026-12-15",
+      "title": "Language generator",
+      "notes": [
+        "New Language Generator page that builds Chuukese sentences from slot patterns, following the Universal Language Generators sheet: subject, verb, ewe, noun, then a description, tense, where and when, with (ren) and want-to sentences, one level at a time.",
+        "Each sentence is shown with its English meaning and laid out in the sheet's columns. You can fix the person or the tense, and repeat a set of sentences with a seed.",
+        "The words come from the sheet (7 verbs, 7 nouns, descriptions, places, times and companions), kept in one editable file. Words not on the sheet are marked for a speaker's check, and the verbs and places that still need an English gloss are listed on the page. The sentences are grammatical in shape but may be silly in meaning."
+      ]
+    },
+    {
       "version": "1.0.0.21",
       "date": "2026-12-15",
       "title": "Definition review: better definitions for every entry",
