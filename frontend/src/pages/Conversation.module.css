@@ -41,6 +41,6 @@
 :global([data-mantine-color-scheme='dark']) .legend { background: rgba(30, 30, 30, 0.92); }
 
 @media print {
-  .work, :global(.mantine-AppShell-navbar), :global(.mantine-AppShell-header), :global(button), :global(.mantine-Switch-root) { display: none !important; }
+  .work, .modes, :global(.mantine-AppShell-navbar), :global(.mantine-AppShell-header), :global(button), :global(.mantine-Switch-root) { display: none !important; }
   .transcript { font-size: 1.1rem; }
 }

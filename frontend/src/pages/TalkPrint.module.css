@@ -25,8 +25,8 @@
 
 @page { size: letter; margin: 0; }
 @media print {
-  /* The page shows only the printed talk. */
-  :global(body) > *:not(.root) { display: none !important; }
+  /* Only the printed talk shows, and only while there is one: this file is loaded on every page. */
+  :global(body):has(> .root) > *:not(.root) { display: none !important; }
   .root { position: static; left: auto; width: auto; }
   .measureWrap { display: none !important; }
   .page { page-break-after: always; break-after: page; }

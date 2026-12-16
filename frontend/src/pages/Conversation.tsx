@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ActionIcon, Alert, Badge, Box, Button, Card, Collapse, Divider, Group, Loader, Menu, Paper, ScrollArea,
+  ActionIcon, Alert, Badge, Box, Button, Card, Collapse, Divider, Group, Loader, Menu, Paper, ScrollArea, SegmentedControl,
   Select, Stack, Switch, Text, TextInput, Textarea, Title, Tooltip,
 } from '@mantine/core'
 import {
@@ -28,8 +28,11 @@ import {
 import '@xyflow/react/dist/style.css'
 import dagre from '@dagrejs/dagre'
 import axios from 'axios'
+import { useSearchParams } from 'react-router-dom'
 import styles from './Conversation.module.css'
 import AddToTalk from '../components/AddToTalk'
+import { machineTranslate } from '../components/machineTranslate'
+import OwnConversation from '../components/conversation/OwnConversation'
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -50,23 +53,13 @@ interface LessonPoint { n: number | null; pid: string; chk: string; en: string; 
 interface Lesson { number: number; stage: Bi; title: Bi; principle: Bi; sections: { heading: Bi; points: LessonPoint[] }[]; see_also: Bi }
 interface Flow { start: string; nodes: Record<string, FlowNode>; subject: { id: string; title: Bi } | null; statement: Statement | null; next_statement: Statement | null; lesson: Lesson | null }
 interface Step { node: string; line?: Phrase; custom?: Bi; response?: string }
-interface SavedMeta { id: string; title: string; subject?: string; statement?: number; lesson?: number; step_count: number; updated_at?: string }
+interface SavedMeta { id: string; kind?: string; title: string; subject?: string; statement?: number; lesson?: number; step_count: number; updated_at?: string }
 
 const errorMessage = (e: unknown, fallback: string) =>
   (axios.isAxiosError(e) && (e.response?.data?.error as string)) || (e instanceof Error ? e.message : fallback)
 
 const KIND_COLOR: Record<string, string> = { yes: '#2f9e44', no: '#e03131', busy: '#f08c00', question: '#1971c2', unsure: '#868e96', later: '#0c8599', angry: '#c2255c' }
 const STAGE_COLOR: Record<string, string> = { start: '#1971c2', teach: '#7048e8', close: '#0c8599' }
-
-/** Translate one way with the site's models; returns '' when nothing usable came back. */
-async function machineTranslate(text: string, direction: 'en_to_chk' | 'chk_to_en'): Promise<string> {
-  const res = await axios.post('/api/translate', { text, direction })
-  const t = res.data?.translations || {}
-  // The server says which engine to show first (Google on the hosted site, the neural model locally).
-  const order = [res.data?.preferred === 'google' ? 'google' : 'helsinki', 'helsinki', 'madlad', 'model', 'google']
-  const pick = order.map((k) => (typeof t[k] === 'string' ? t[k] : t[k]?.text)).find((v) => typeof v === 'string' && v.trim() && !/error|not available|not configured/i.test(v))
-  return pick ? String(pick).trim() : ''
-}
 
 const looksEnglish = (s: string) => [...s].every((c) => c.charCodeAt(0) < 128 || !/\p{L}/u.test(c))
 
@@ -349,7 +342,7 @@ function StepPanel({ node, step, stepIndex, isCurrent, showEnglish, onChoose, on
 
 // ── Page ────────────────────────────────────────────────────────────────────
 
-export default function Conversation() {
+function GuidedConversation() {
   const [sources, setSources] = useState<Sources | null>(null)
   const [subjectId, setSubjectId] = useState<string | null>(null)
   const [statementN, setStatementN] = useState<number | null>(null)
@@ -370,7 +363,7 @@ export default function Conversation() {
   const subject = useMemo(() => sources?.subjects.find((s) => s.id === subjectId) || null, [sources, subjectId])
 
   const loadSaved = useCallback(async () => {
-    try { setSaved((await axios.get('/api/conversations')).data) } catch { /* list only */ }
+    try { setSaved(((await axios.get('/api/conversations')).data as SavedMeta[]).filter((c) => c.kind !== 'script')) } catch { /* list only */ }
   }, [])
 
   useEffect(() => {
@@ -565,5 +558,18 @@ export default function Conversation() {
         </Card>
       )}
     </div>
+  )
+}
+
+/** Two ways to build a conversation: follow the guided steps, or bring your own. */
+export default function Conversation() {
+  const [params, setParams] = useSearchParams()
+  const own = params.get('mode') === 'own'
+  return (
+    <>
+      <SegmentedControl mb="md" className={styles.modes} value={own ? 'own' : 'guided'} onChange={(v) => setParams(v === 'own' ? { mode: 'own' } : {}, { replace: true })}
+        data={[{ value: 'guided', label: 'Guided steps' }, { value: 'own', label: 'My own conversation' }]} />
+      {own ? <OwnConversation /> : <GuidedConversation />}
+    </>
   )
 }

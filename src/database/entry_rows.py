@@ -35,6 +35,7 @@ FIELDS = (
     "grammar_modifier", "scripture", "search_direction", "definition", "source_type", "confidence", "confidence_score",
     "date_added", "created_date", "examples", "notes", "references", "user_confirmed", "is_base_word", "edited_by",
     "definition_senses", "form", "literal", "see_also", "grammar_note", "aliases", "citation", "link",
+    "source",
 )
 PROJECTION = {f: 1 for f in FIELDS}
 
@@ -194,6 +195,10 @@ class EntryRows:
             except Exception as e:  # an edit may show late; the page still works
                 log.warning("changed dictionary rows not read: %s", e)
             return list(self._rows.values())
+
+    def stamp(self) -> tuple:
+        """Changes whenever the rows do, so work built from them can be reused."""
+        return self._at, self._offset
 
     def ready(self) -> bool:
         return bool(self._at)

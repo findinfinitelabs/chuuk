@@ -38,7 +38,7 @@ interface Match {
 
 interface WordSuggestion {
   chuukese: string
-  helsinki_translation: string
+  suggested_translation: string
   matched_english_words: string[]
   grammar_suggestion: string
   in_dictionary: boolean
@@ -1551,7 +1551,7 @@ function TranslationGame() {
                     onMouseEnter={hoverable ? (e) => setGloss({
                       word: stripToken(token), entry, similar: near,
                       phrase: span ? phraseGloss(span.entry, dictionary) : undefined,
-                      suggestion: sugg?.helsinki_translation, x: e.clientX, y: e.clientY,
+                      suggestion: sugg?.suggested_translation, x: e.clientX, y: e.clientY,
                     }) : undefined}
                     onMouseLeave={hoverable ? () => setGloss(null) : undefined}
                   >

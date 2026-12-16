@@ -31,6 +31,7 @@ import { GlossCard, GlossLegend, GlossedWords } from '../components/GlossedText'
 import TalkPrint from './TalkPrint'
 import type { Dictionary, Gloss, SimilarMap } from '../components/GlossedText'
 import type { PhraseMap } from '../components/glossUtils'
+import { machineTranslate } from '../components/machineTranslate'
 import styles from './Talk.module.css'
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -90,15 +91,6 @@ const SourceTag = ({ verse, size = 'xs' }: { verse: Verse; size?: string }) =>
 
 const errorMessage = (e: unknown, fallback: string) =>
   (axios.isAxiosError(e) && (e.response?.data?.error as string)) || (e instanceof Error ? e.message : fallback)
-
-async function machineTranslate(text: string, direction: 'en_to_chk' | 'chk_to_en'): Promise<string> {
-  const res = await axios.post('/api/translate', { text, direction })
-  const t = res.data?.translations || {}
-  // The server says which engine to show first (Google on the hosted site, the neural model locally).
-  const order = [res.data?.preferred === 'google' ? 'google' : 'helsinki', 'helsinki', 'madlad', 'model', 'google']
-  const pick = order.map((k) => (typeof t[k] === 'string' ? t[k] : t[k]?.text)).find((v) => typeof v === 'string' && v.trim() && !/error|not available|not configured/i.test(v))
-  return pick ? String(pick).trim() : ''
-}
 
 /** A line the person checked is stored as a verified word, phrase or sentence. */
 /** "James 2:17, 26", "Isa 55:8, 9", "1 Cor. 13:4-7": a scripture citation. */
