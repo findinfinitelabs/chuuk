@@ -8,6 +8,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 from urllib.parse import urlparse
 
+import src.database.entry_rows  # noqa: F401  (its listener must be registered before a client is made)
+
 # Load environment variables from .env file if it exists (local development)
 # In production (Azure), environment variables are set directly
 project_root = Path(__file__).parent.parent.parent

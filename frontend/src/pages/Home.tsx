@@ -69,13 +69,13 @@ function Home() {
                 <ThemeIcon color="#4A6DA7" size={40} radius="md">
                   <IconWorld size={20} />
                 </ThemeIcon>
-                <Title order={3}>JW.org Integration</Title>
+                <Title order={3}>Watchtower Online Library</Title>
               </Group>
               <Text c="gray.7" mb="md">
-                Cross-reference with JW.org Chuukese publications for 
-                cultural context and usage examples.
+                Word meanings and example sentences are checked against Chuukese
+                publications on wol.jw.org, beside their English.
               </Text>
-              <Badge color="#4A6DA7" variant="light">Cultural Context</Badge>
+              <Badge color="#4A6DA7" variant="light">Source of examples</Badge>
             </Card>
           </Grid.Col>
         </Grid>

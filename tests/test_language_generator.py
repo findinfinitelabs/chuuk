@@ -20,7 +20,7 @@ def test_level_one_is_subject_verb_ewe_noun():
 def test_each_level_adds_slots():
     roles = {n: [x["role"] for x in sentence(n, tense="present")["slots"]] for n in range(1, 6)}
     assert "Description" in roles[2] and "Description" not in roles[1]
-    assert roles[4][-3:] == ["Where", "Description", "When"]
+    assert sorted(roles[4][-3:-1]) == ["Description", "Where"] and roles[4][-1] == "When"
     assert roles[5][-1] == "With"
 
 
@@ -63,13 +63,70 @@ def test_description_wording_in_english():
             assert s["english"].rstrip(".").endswith("from America")
 
 
-def test_want_to_uses_possessive_infinitive_marker():
-    s = sentence(6, "1sg", "future")
-    assert "ai upwe" in s["chuukese"]
-    n = sentence(6, "1sg", "negative")
-    assert "ai usapw" in n["chuukese"] and " not" in n["english"]
-    t = sentence(6, "3sg", "future")
-    assert "an epwe" in t["chuukese"]
+def want_sentences(**kw):
+    return [lg.build_sentence(6, random.Random(i), **kw) for i in range(1500)]
+
+
+def test_wanting_to_do_it_yourself_takes_the_bare_verb():
+    """Real text has 'ua mochen feilo'; 'ai upwe' after mochen means someone else acts."""
+    direct = [s for s in want_sentences(person_id="1sg", tense="future") if s["chuukese"].startswith("Ua mochen")]
+    assert any(s["slots"][2]["chuukese"] == "" and s["english"].startswith("I want to ") for s in direct)
+    assert not any("mochen ai upwe" in s["chuukese"] for s in direct)
+    assert any("mochen om kopwe" in s["chuukese"] and "want you to" in s["english"] for s in direct)
+
+
+def test_each_wanting_verb_has_its_own_link():
+    text = " ".join(s["chuukese"] for s in want_sentences(person_id="1sg", tense="future"))
+    for words in ("sani le ", "achocho le ", "lúkú pwe upwe ", "ekieki pwe upwe ", "oput ai ", "efich ai upwe "):
+        assert words in text
+
+
+def test_negative_wanting():
+    text = " ".join(s["chuukese"] for s in want_sentences(person_id="1sg", tense="negative"))
+    assert "Use mochen " in text and "lúkú pwe usapw " in text
+
+
+def test_they_take_ar_repwe():
+    text = " ".join(s["chuukese"] for s in want_sentences())
+    assert "ar repwe" in text and "iir" not in text
+
+
+def test_meeting_together_needs_more_than_one_person():
+    for s in want_sentences(person_id="1sg"):
+        if s["slots"][3]["chuukese"] == "chenfengen":
+            assert s["slots"][2]["chuukese"] and "I will" not in s["english"] and s["slots"][1]["chuukese"] in ("mochen", "tingor")
+
+
+def test_wanting_takes_a_thing_not_a_place():
+    """No one says 'Ua mochen ewe posto'."""
+    for level in (1, 2, 3, 5):
+        for i in range(2500):
+            slots = {x["role"]: x["chuukese"] for x in lg.build_sentence(level, random.Random(i))["slots"]}
+            if slots["Verb"] == "mochen":
+                assert slots["Noun"] in ("taraku", "puk", "foon")
+            if slots["Noun"] == "posto":
+                assert slots["Verb"] not in ("mochen", "mééni", "uwei", "sani", "tongei")
+
+
+def test_people_take_ekkewe_and_small_comes_first():
+    found = [lg.build_sentence(2, random.Random(i))["chuukese"] for i in range(2500)]
+    assert not any("ewe aramas" in x.replace("ekkewe", "") for x in found)
+    assert any("ekkewe aramas" in x for x in found)
+    assert any(" ewe kukkun " in x for x in found) and not any("mi kukkun" in x for x in found)
+
+
+def test_future_times_only_with_the_future():
+    future = {t["chk"] for t in lg.data()["times"] if t.get("future")}
+    for i in range(1500):
+        s = lg.build_sentence(4, random.Random(i))
+        if s["slots"][-1]["chuukese"] in future:
+            assert s["tense"] == "future"
+
+
+def test_words_the_dictionary_lacks_are_listed():
+    words = {w["chuukese"]: w for w in lg.words()}
+    assert words["posto"]["missing"] == ["posto"]
+    assert words["silei"]["dictionary"].startswith("silei (verb)") and words["silei"]["sheet"] == "sile"
 
 
 def test_seed_repeats_and_sentences_are_distinct():
@@ -112,7 +169,7 @@ def test_every_word_can_be_generated():
     rng = random.Random(0)
     for level in range(1, 7):
         for _ in range(6000):
-            used.update(x["chuukese"].replace("ren ", "", 1) if x["role"] == "With" else x["chuukese"]
+            used.update(x["chuukese"].replace("fitifengen me ", "", 1) if x["role"] == "With" else x["chuukese"]
                         for x in lg.build_sentence(level, rng)["slots"])
     text = " | ".join(used)
     assert [w["chuukese"] for w in lg.words() if w["chuukese"] not in text] == []
@@ -123,6 +180,54 @@ def test_people_are_not_given_colours():
         s = lg.build_sentence(2, random.Random(seed))
         if s["slots"][3]["chuukese"] in ("aramas", "chiechi"):
             assert s["slots"][4]["chuukese"] not in ("mi par", "mi pwech")
+
+
+def sentences_with(level, role_text, tense=None, n=3000):
+    out = []
+    for seed in range(n):
+        s = lg.build_sentence(level, random.Random(seed), None, tense)
+        if any(role_text in x["chuukese"].split() for x in s["slots"]):
+            out.append(s)
+    assert out, role_text
+    return out
+
+
+def test_kan_and_epwele_are_tenses():
+    assert sentence(3, tense="habit")["chuukese"].startswith("Ua kan ")
+    assert sentence(3, tense="habit")["english"].startswith("I usually ")
+    assert sentence(3, "3sg", "soon")["chuukese"].startswith("Epwele ")
+    assert "is about to" in sentence(3, "3sg", "soon")["english"]
+
+
+def test_no_one_hates_bethel_or_the_meetings():
+    for level in (1, 6):
+        for s in sentences_with(level, "oput"):
+            assert not {"Betel", "mwich", "mwiich", "mwiichelap"} & set(s["chuukese"].strip(".").split())
+
+
+def test_lefilen_takes_two_places():
+    for s in sentences_with(6, "lefilen"):
+        assert " me " in s["chuukese"].split("lefilen", 1)[1]
+        assert " and " in s["english"].split("between", 1)[1]
+
+
+def test_kuna_has_the_thing_seen():
+    for s in sentences_with(6, "kuna"):
+        assert s["chuukese"].split("kuna ", 1)[1].startswith("ewe ")
+
+
+def test_asan_only_follows_going_up():
+    for s in sentences_with(6, "asan"):
+        assert "feitá asan" in s["chuukese"] and "go upstairs" in s["english"]
+
+
+def test_every_sheet_word_looked_up_has_its_sentence():
+    from src.core.word_links import fold
+
+    for f in lg.data()["findings"]:
+        assert fold(f["chk"]) in fold(f["chuukese"])
+        assert f["literal"] and f["english"] and f["citation"] and f["use"]
+        assert f["link"].startswith("https://wol.jw.org/")
 
 
 def test_every_word_names_its_source():
@@ -141,3 +246,4 @@ def test_api_generates_and_rejects(monkeypatch):
     assert c.post("/api/language-generator/generate", json={"level": 99}).status_code == 400
     o = c.get("/api/language-generator/options").get_json()
     assert len(o["levels"]) == 6 and len(o["persons"]) == 7
+    assert len(o["findings"]) == 10

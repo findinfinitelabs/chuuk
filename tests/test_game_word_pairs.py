@@ -11,6 +11,14 @@ import re
 import pytest
 
 
+@pytest.fixture()
+def client(client):
+    """These routes need a login."""
+    with client.session_transaction() as session:
+        session.update(logged_in=True, user_role="user", user_email="t@example.com")
+    return client
+
+
 class FakeCollection:
     def __init__(self, field, rows=None):
         self.field = field

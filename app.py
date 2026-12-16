@@ -68,6 +68,9 @@ from src.core.jworg_lookup import JWOrgLookup
 from src.api import user_library as _lib
 from src.core import sentence_analysis as _sa
 from src.core import sentence_align as _align
+from src.core import definition_style, entry_browser, word_evidence
+from src.database.entry_rows import EntryRows
+from src.utils.cosmos_retry import retry_throttled
 from src.database.publication_manager import PublicationManager
 from src.database.dictionary_db import DictionaryDB
 from scripts.processing_logger import processing_logger
@@ -229,6 +232,9 @@ If you didn't request this link, you can safely ignore this email.
 
 # Initialize database first
 dict_db = DictionaryDB()
+entry_rows = EntryRows(lambda: dict_db.db)
+if os.getenv("FLASK_ENV") != "testing":
+    entry_rows.warm()
 
 # Initialize services with db reference
 pub_manager = PublicationManager(app.config["UPLOAD_FOLDER"], db=dict_db)
@@ -253,28 +259,6 @@ training_status = {
 }
 # Lock to guard training_status across threads
 training_status_lock = threading.Lock()
-
-# Cache for expensive Cosmos DB queries to avoid rate limiting
-# Cache expires after 5 minutes
-distinct_values_cache = {}
-CACHE_EXPIRY_SECONDS = 300  # 5 minutes
-
-
-def get_cached_distinct_values(field: str, db_field: str) -> list | None:
-    """Get cached distinct values or return None if expired/missing"""
-    cache_key = f"distinct_{field}"
-    if cache_key in distinct_values_cache:
-        cached_data = distinct_values_cache[cache_key]
-        # Check if cache is still valid
-        if (datetime.now(timezone.utc) - cached_data["timestamp"]).total_seconds() < CACHE_EXPIRY_SECONDS:
-            return cached_data["values"]
-    return None
-
-
-def set_cached_distinct_values(field: str, values: list):
-    """Cache distinct values with timestamp"""
-    cache_key = f"distinct_{field}"
-    distinct_values_cache[cache_key] = {"values": values, "timestamp": datetime.now(timezone.utc)}
 
 
 if HELSINKI_AVAILABLE:
@@ -584,6 +568,22 @@ ROLE_PERMISSIONS = {
         "generator",
     ],
 }
+
+
+# What works without a login: signing in, and the version the page checks.
+PUBLIC_API = {
+    "/api/auth/login", "/api/auth/check-terms", "/api/auth/request-magic-link", "/api/auth/logout", "/api/auth/status", "/api/version",
+}
+
+
+@app.before_request
+def _login_by_default():
+    """Every API route, and anything that changes data, needs a login unless it
+    is listed above, so a new route is closed until someone opens it."""
+    closed = request.path.startswith("/api/") or request.method not in ("GET", "HEAD", "OPTIONS")
+    if closed and request.method != "OPTIONS" and request.path.rstrip("/") not in PUBLIC_API and not session.get("logged_in"):
+        return jsonify({"error": "Authentication required", "redirect": "/login"}), 401
+    return None
 
 
 @app.route("/api/auth/login", methods=["POST"])
@@ -998,6 +998,7 @@ def allowed_file(filename):
 
 @app.route("/publication/<pub_id>/upload", methods=["POST"])
 @app.route("/api/publications/<pub_id>/upload", methods=["POST"])
+@role_required("admin")
 def upload_page(pub_id):
     """Upload a page to a publication"""
     # Validate publication ID format (timestamp + UUID)
@@ -1288,6 +1289,7 @@ def stream_processing_status(session_id):
 
 @app.route("/publication/<pub_id>/upload_csv", methods=["POST"])
 @app.route("/api/publications/<pub_id>/upload_csv", methods=["POST"])
+@role_required("admin")
 def upload_csv(pub_id):
     """Upload and process a CSV file into the dictionary database"""
     # Validate publication ID format (timestamp + UUID)
@@ -1378,6 +1380,7 @@ def upload_csv(pub_id):
 
 @app.route("/ocr/process", methods=["POST"])
 @app.route("/api/ocr/process", methods=["POST"])
+@role_required("admin")
 def process_ocr():
     """Process OCR on a specific page and optionally index dictionary entries"""
     pub_id = request.form.get("pub_id")
@@ -1425,6 +1428,7 @@ def process_ocr():
 
 @app.route("/ocr/reprocess", methods=["POST"])
 @app.route("/api/ocr/reprocess", methods=["POST"])
+@role_required("admin")
 def reprocess_page():
     """Reprocess an already-indexed page, updating entries with better field values"""
     pub_id = request.form.get("pub_id")
@@ -1463,6 +1467,7 @@ def reprocess_page():
 
 
 @app.route("/api/publications/<pub_id>/update-confidence", methods=["POST"])
+@role_required("admin")
 def update_publication_confidence(pub_id):
     """Bulk update confidence scores for all entries from a specific publication"""
 
@@ -2115,6 +2120,7 @@ def translate_helsinki():
 
 
 @app.route("/train_helsinki", methods=["POST"])
+@role_required("admin", "translator")
 def train_helsinki():
     """Fine-tune Helsinki-NLP models with dictionary data"""
     try:
@@ -2154,6 +2160,7 @@ def train_helsinki():
 
 
 @app.route("/evaluate_helsinki", methods=["POST"])
+@role_required("admin", "translator")
 def evaluate_helsinki():
     """Evaluate Helsinki-NLP translation quality"""
     try:
@@ -2174,6 +2181,7 @@ def evaluate_helsinki():
 
 
 @app.route("/train_ollama", methods=["POST"])
+@role_required("admin", "translator")
 def train_ollama():
     """Train the Ollama model with current dictionary data"""
     try:
@@ -2337,6 +2345,7 @@ def api_get_publications():
 
 
 @app.route("/api/publications", methods=["POST"])
+@role_required("admin")
 def api_create_publication():
     """API: Create new publication"""
     try:
@@ -2474,7 +2483,7 @@ def api_database_stats():
         cached_at = cache.get("at", 0)
         if cached and (datetime.now(timezone.utc).timestamp() - cached_at) < 60:
             return jsonify(cached)
-        stats = dict_db.get_stats()
+        stats = {**entry_browser.stats(entry_rows.rows()), "fetched_at": datetime.now(timezone.utc).isoformat()}
         # Only cache if the result is valid (not an empty fallback)
         if stats.get("total_entries", 0) > 0 or stats.get("grammar_breakdown"):
             cache["data"] = stats
@@ -2884,230 +2893,84 @@ def fetch_scripture_from_jworg(scripture_ref):
 
 @app.route("/api/database/entries", methods=["GET"])
 def api_database_entries():
-    """API: Get paginated database entries (with rate limit handling)"""
+    """API: one page of dictionary rows, searched and sorted in memory.
+
+    The rows are held by src/database/entry_rows.py, so turning a page, sorting
+    or searching costs the database nothing."""
+    page = max(1, request.args.get("page", 1, type=int))
+    limit = max(1, min(request.args.get("limit", 20, type=int), 500))
     try:
-        page = int(request.args.get("page", 1))
-        limit = int(request.args.get("limit", 20))
-        search = request.args.get("search", "")
-        sort_by = request.args.get("sort_by", "")
-        sort_order = request.args.get("sort_order", "asc")
-        filter_type = request.args.get("filter_type", "")
-        filter_type = request.args.get("type", filter_type)  # Support both parameter names
-        filter_grammar = request.args.get("filter_grammar", "")
-        filter_grammar_modifier = request.args.get("filter_grammar_modifier", "")
-        filter_scripture = request.args.get("filter_scripture", "")
-        source_type = request.args.get("source_type", "")  # Add source_type filter
-        exact_match = request.args.get("exact", "false").lower() == "true"  # Exact match toggle
-
-        try:
-            # Build query with search and filters
-            conditions = []
-
-            if search:
-                if exact_match:
-                    # Exact match - use case-insensitive equality
-                    conditions.append(
-                        {
-                            "$or": [
-                                {"chuukese_word": {"$regex": f"^{search}$", "$options": "i"}},
-                                {"english_translation": {"$regex": f"^{search}$", "$options": "i"}},
-                            ]
-                        }
-                    )
-                else:
-                    # Partial match - use contains regex
-                    conditions.append(
-                        {
-                            "$or": [
-                                {"chuukese_word": {"$regex": search, "$options": "i"}},
-                                {"english_translation": {"$regex": search, "$options": "i"}},
-                                {"definition": {"$regex": search, "$options": "i"}},
-                                {"examples": {"$regex": search, "$options": "i"}},
-                            ]
-                        }
-                    )
-
-            # Add filter conditions
-            if filter_type:
-                conditions.append({"type": filter_type})
-            if filter_grammar:
-                conditions.append({"grammar": filter_grammar})
-            if filter_grammar_modifier:
-                conditions.append({"grammar_modifier": filter_grammar_modifier})
-            if filter_scripture:
-                # For scripture, use regex to allow partial match
-                conditions.append({"scripture": {"$regex": filter_scripture, "$options": "i"}})
-            if source_type:
-                conditions.append({"source_type": source_type})
-
-            query = {"$and": conditions} if conditions else {}
-
-            # Map frontend column names to database field names
-            field_map = {
-                "chuukese": "chuukese_word",
-                "english": "english_translation",
-                "type": "type",
-                "grammar": "grammar",
-                "scripture": "scripture",
-                "search_direction": "search_direction",
-                "definition": "definition",
-            }
-
-            # Determine which collection(s) to query based on type filter
-            # Sentences and phrases are in phrases_collection, words in dictionary_collection
-            all_entries = []
-
-            if filter_type in ["sentence", "phrase", "question"]:
-                # Query phrases_collection for sentences/phrases
-                # Adjust search fields for phrases_collection
-                phrase_query = query.copy()
-                if search and "$and" in phrase_query:
-                    # Update search fields for phrases_collection
-                    phrase_query["$and"] = [
-                        (
-                            cond
-                            if "$or" not in cond
-                            else {
-                                "$or": [
-                                    {"chuukese_sentence": {"$regex": search, "$options": "i"}},
-                                    {"chuukese_phrase": {"$regex": search, "$options": "i"}},
-                                    {"english_translation": {"$regex": search, "$options": "i"}},
-                                    {"definition": {"$regex": search, "$options": "i"}},
-                                ]
-                            }
-                        )
-                        for cond in phrase_query["$and"]
-                    ]
-                all_entries = list(dict_db.phrases_collection.find(phrase_query))
-            elif filter_type == "word":
-                # Query dictionary_collection for words
-                all_entries = list(dict_db.dictionary_collection.find(query))
-            else:
-                # No filter - query both collections
-                # First get from phrases_collection
-                phrase_query = query.copy()
-                if search and ("$and" in phrase_query or len(phrase_query) == 0):
-                    conditions_copy = conditions.copy() if conditions else []
-                    # Add phrase-specific search if there's a search term
-                    if search:
-                        phrase_search = {
-                            "$or": [
-                                {"chuukese_sentence": {"$regex": search, "$options": "i"}},
-                                {"chuukese_phrase": {"$regex": search, "$options": "i"}},
-                                {"english_translation": {"$regex": search, "$options": "i"}},
-                                {"definition": {"$regex": search, "$options": "i"}},
-                            ]
-                        }
-                        phrase_conditions = [c for c in conditions_copy if "$or" not in c]
-                        phrase_conditions.append(phrase_search)
-                        phrase_query = {"$and": phrase_conditions} if phrase_conditions else {}
-
-                phrases = list(dict_db.phrases_collection.find(phrase_query))
-                words = list(dict_db.dictionary_collection.find(query))
-                all_entries = phrases + words
-
-        except Exception as db_error:
-            print(f"Database query error (likely rate limit): {db_error}")
-            # Return empty results with error message instead of crashing
-            return (
-                jsonify(
-                    {
-                        "entries": [],
-                        "total": 0,
-                        "page": page,
-                        "limit": limit,
-                        "error": "Rate limit exceeded - please try again in a moment",
-                    }
-                ),
-                200,
-            )  # Return 200 to avoid UI errors
-
-        total = len(all_entries)
-
-        # Sort in Python to handle null/missing values properly
-        def _type_rank(entry):
-            """Words=0, Phrases=1, Sentences/Questions=2 for grouped default sort"""
-            t = (entry.get("type") or "").lower()
-            if t == "word":
-                return 0
-            if t in ("phrase",):
-                return 1
-            if t in ("sentence", "question"):
-                return 2
-            return 3
-
-        def _chuukese_alpha(entry):
-            v = (
-                entry.get("chuukese_word")
-                or entry.get("chuukese_sentence")
-                or entry.get("chuukese_phrase")
-                or entry.get("chuukese")
-                or ""
-            )
-            return str(v).lower()
-
-        if sort_by and sort_by in field_map:
-            sort_field = field_map[sort_by]
-            reverse = sort_order == "desc"
-
-            if sort_by == "chuukese":
-                # Default: group by type (word → phrase → sentence) then alpha within group
-                all_entries.sort(key=lambda e: (_type_rank(e), _chuukese_alpha(e)), reverse=reverse)
-            else:
-                # Sort with nulls/empty at the end, case-insensitive for strings
-                def sort_key(entry):
-                    value = entry.get(sort_field)
-                    if sort_field == "chuukese_word" and not value:
-                        value = entry.get("chuukese_sentence") or entry.get("chuukese_phrase") or entry.get("chuukese")
-                    if value is None or value == "":
-                        return (1, "")
-                    return (0, str(value).lower())
-
-                all_entries.sort(key=sort_key, reverse=reverse)
-        else:
-            # No sort_by specified — apply default grouped sort
-            all_entries.sort(key=lambda e: (_type_rank(e), _chuukese_alpha(e)))
-
-        # Apply pagination after sorting
-        skip = (page - 1) * limit
-        entries = all_entries[skip : skip + limit]
-
-        # Normalize field names for frontend display
-        normalized_entries = []
-        for entry in entries:
-            normalized = {
-                "_id": str(entry["_id"]) if "_id" in entry else "",
-                "chuukese_word": entry.get("chuukese_word")
-                or entry.get("chuukese_sentence")
-                or entry.get("chuukese_phrase")
-                or entry.get("chuukese")
-                or "",
-                "english_translation": entry.get("english_translation") or entry.get("english") or "",
-                "type": entry.get("type", ""),
-                "grammar": entry.get("grammar", ""),
-                "grammar_modifier": entry.get("grammar_modifier", ""),
-                "scripture": entry.get("scripture", ""),
-                "search_direction": entry.get("search_direction", ""),
-                "definition": entry.get("definition", ""),
-                "source_type": entry.get("source_type", ""),
-                "confidence": entry.get("confidence", ""),
-                "confidence_score": entry.get("confidence_score", ""),
-                "date_added": entry.get("date_added") or entry.get("created_date"),
-                "examples": entry.get("examples", []),
-                "notes": entry.get("notes", ""),
-                "references": entry.get("references", ""),
-                "user_confirmed": entry.get("user_confirmed", False),
-                "is_base_word": entry.get("is_base_word", False),
-                "edited_by": entry.get("edited_by", ""),
-            }
-            normalized_entries.append(normalized)
-
-        return jsonify({"entries": normalized_entries, "total": total, "page": page, "limit": limit})
+        rows = entry_rows.rows()
     except Exception as e:
-        import traceback
+        app.logger.warning("dictionary rows could not be read: %s", e)
+        return jsonify({"entries": [], "total": 0, "page": page, "limit": limit, "error": "The dictionary is busy. Please try again in a moment."}), 503
+    counts = _wol_counts()
+    entries, total = entry_browser.browse(
+        rows,
+        search=request.args.get("search", ""),
+        exact=request.args.get("exact", "false").lower() == "true",
+        sort_by=request.args.get("sort_by", ""),
+        descending=request.args.get("sort_order", "asc") == "desc",
+        type_=request.args.get("type", request.args.get("filter_type", "")),
+        grammar=request.args.get("filter_grammar", ""),
+        modifier=request.args.get("filter_grammar_modifier", ""),
+        scripture=request.args.get("filter_scripture", ""),
+        source_type=request.args.get("source_type", ""),
+        page=page,
+        limit=limit,
+        uses=lambda row: counts.get(word_evidence.wol_query(word_evidence.wol_spelling(entry_browser.chuukese(row))).lower()),
+    )
+    out = []
+    for entry in entries:
+        word = entry_browser.chuukese(entry)
+        row = {
+            f: entry.get(f, "")
+            for f in (
+                "type", "grammar", "grammar_modifier", "scripture", "search_direction", "definition", "source_type", "confidence",
+                "confidence_score", "notes", "references", "edited_by", "form", "literal", "see_also", "grammar_note", "citation", "link",
+            )
+        }
+        row.update(
+            _id=str(entry.get("_id", "")),
+            chuukese_word=word,
+            english_translation=entry_browser.english(entry),
+            senses=entry_browser.senses(entry),
+            styled=bool(entry.get("definition_senses")),
+            examples=entry.get("examples", []),
+            user_confirmed=entry.get("user_confirmed", False),
+            is_base_word=entry.get("is_base_word", False),
+            date_added=entry.get("date_added") or entry.get("created_date"),
+        )
+        if entry.get("type") in ("word", "phrase", None, "", "verb", "noun"):
+            query = word_evidence.wol_query(word_evidence.wol_spelling(word))
+            row["wol"] = {"query": query, "count": counts.get(query.lower()), "link": word_evidence.wol_search_url(query.strip('"'))}
+        out.append(row)
+    return jsonify({"entries": out, "total": total, "page": page, "limit": limit})
 
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+
+_wol_counts_cache = {"at": 0.0, "data": {}}
+
+
+def _wol_counts() -> dict:
+    """Counts already fetched from wol.jw.org ({query: total}), read at most every ten minutes."""
+    now = time.time()
+    if now - _wol_counts_cache["at"] > 600:
+        _wol_counts_cache["at"] = now
+        try:
+            rows = retry_throttled(lambda: list(dict_db.db["wol_counts"].find({"lang": "chk"}, {"query": 1, "total": 1})))
+            _wol_counts_cache["data"] = {r["query"]: r["total"] for r in rows if isinstance(r.get("total"), int)}
+        except Exception as e:
+            app.logger.warning("wol.jw.org counts not read: %s", e)
+    return _wol_counts_cache["data"]
+
+
+@app.route("/api/database/evidence", methods=["GET"])
+def api_database_evidence():
+    """API: verses, a wol.jw.org sentence and the spellings of one word. Reads a file, not the database."""
+    word = request.args.get("word", "").strip()
+    if not word or len(word) > 200:
+        return jsonify({"error": "word is required"}), 400
+    return jsonify(word_evidence.for_word(word))
 
 
 @app.route("/api/database/distinct", methods=["GET"])
@@ -3129,28 +2992,7 @@ def api_database_distinct():
 
         db_field = field_map[field]
 
-        # Try to get from cache first to avoid expensive Cosmos DB queries
-        cached_values = get_cached_distinct_values(field, db_field)
-        if cached_values is not None:
-            return jsonify({"field": field, "values": cached_values, "cached": True})
-
-        # Cache miss - query database
-        try:
-            # Get distinct non-null, non-empty values
-            distinct_values = dict_db.dictionary_collection.distinct(db_field)
-
-            # Filter out None and empty strings, sort alphabetically
-            values = sorted([v for v in distinct_values if v and str(v).strip()])
-
-            # Cache the results
-            set_cached_distinct_values(field, values)
-
-            return jsonify({"field": field, "values": values, "cached": False})
-        except Exception as db_error:
-            # If database query fails (e.g., rate limit), return empty list
-            # This prevents the UI from breaking
-            print(f"Database query failed for distinct {field}: {db_error}")
-            return jsonify({"field": field, "values": [], "error": "Rate limit - using cached data"})
+        return jsonify({"field": field, "values": entry_browser.distinct(entry_rows.rows(), db_field)})
     except Exception as e:
         import traceback
 
@@ -3305,7 +3147,32 @@ def api_bible_coverage():
         return jsonify({"error": str(e)}), 500
 
 
+def _entry_parts(data: dict) -> dict:
+    """The parts of an entry the edit form sends beside its text: numbered senses
+    with their examples, how the word is built, and so on, in the house style.
+    Only what was sent is returned, so older callers change nothing else."""
+    parts = {}
+    if isinstance(data.get("senses"), list):
+        senses = [
+            {
+                "definition": str(s.get("definition") or ""),
+                "examples": [
+                    {"chuukese": str(x["chuukese"]).strip(), "english": str(x.get("english") or "")}
+                    for x in s.get("examples") or [] if isinstance(x, dict) and str(x.get("chuukese") or "").strip()
+                ],
+            }
+            for s in data["senses"] if isinstance(s, dict) and str(s.get("definition") or "").strip()
+        ]
+        parts["definition_senses"] = definition_style.clean_result({"senses": senses})["senses"]
+        parts["definition"] = definition_style.render_definition(parts["definition_senses"])
+    for field in ("form", "literal", "see_also", "grammar_note", "grammar_modifier"):
+        if field in data:
+            parts[field] = str(data[field] or "").strip()
+    return parts
+
+
 @app.route("/api/database/entries", methods=["POST"])
+@login_required
 def api_create_database_entry():
     """API: Create a new dictionary entry (upserts based on chuukese_word)"""
     try:
@@ -3368,6 +3235,12 @@ def api_create_database_entry():
             else:
                 update_data["confidence_level"] = "low"
 
+        update_data.update(_entry_parts(data))
+
+        # Saving a word that exists replaces it, which is editing.
+        if session.get("user_role", "user") not in ("admin", "translator") and dict_db.dictionary_collection.find_one({"chuukese_word": chuukese_word}, {"_id": 1}):
+            return jsonify({"error": "This word is already in the dictionary. Only a translator can change it."}), 403
+
         # Use upsert: update if exists, insert if not
         result = dict_db.dictionary_collection.update_one(
             {"chuukese_word": chuukese_word},
@@ -3389,6 +3262,7 @@ def api_create_database_entry():
 
 
 @app.route("/api/database/entries/<entry_id>", methods=["PUT"])
+@role_required("admin", "translator")
 def api_update_database_entry(entry_id):
     """API: Update a dictionary entry"""
     try:
@@ -3453,6 +3327,12 @@ def api_update_database_entry(entry_id):
             else:
                 update_data["confidence_level"] = "low"
 
+        # The page shows numbered senses, so they follow an edited definition.
+        stored = next((r for r in entry_rows.rows() if str(r["_id"]) == entry_id), {})
+        update_data.update(_entry_parts(data))
+        if "definition_senses" not in update_data and update_data["definition"] != (stored.get("definition") or ""):
+            update_data["definition_senses"] = entry_browser.senses_from_text(update_data["definition"], stored.get("definition_senses"))
+
         # Try to find the entry in different collections with flexible ID handling
         result = None
         collections_to_try = [dict_db.dictionary_collection, dict_db.phrases_collection]
@@ -3481,6 +3361,7 @@ def api_update_database_entry(entry_id):
 
 
 @app.route("/api/database/entries/<entry_id>", methods=["DELETE"])
+@role_required("admin", "translator")
 def api_delete_database_entry(entry_id):
     """API: Delete a dictionary entry"""
     try:
@@ -3515,6 +3396,7 @@ def api_delete_database_entry(entry_id):
 
 
 @app.route("/api/database/export", methods=["GET"])
+@role_required("admin", "translator")
 def api_database_export():
     """API: Export database entries to JSON format"""
     try:
@@ -3598,6 +3480,7 @@ def api_database_export():
 
 
 @app.route("/api/database/import", methods=["POST"])
+@role_required("admin", "translator")
 def api_database_import():
     """API: Import/upsert database entries from JSON"""
     try:

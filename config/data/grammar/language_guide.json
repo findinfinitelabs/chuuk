@@ -1,181 +1,3040 @@
 {
-  "chuukeseSentenceGuide": {
-    "overview": "A comprehensive instructional guide explaining how Chuukese grammar, sentence structure, pronouns, possession, directionals, reduplication, and morphology work, based fully on dictionary imports and traditional linguistic rules.",
-    "sections": {
-      "vowelSystem": {
-        "description": "The Chuukese vowel system uses modern diacritics. Older spellings may differ, especially with ö → é transformations.",
-        "vowels": {
-          "a": "ha",
-          "e": "egg",
-          "i": "feet",
-          "o": "over",
-          "u": "Luke",
-          "á": "hat",
-          "é": "uh, but",
-          "ó": "on",
-          "ú": "moon",
-          "ä": "legacy vowel",
-          "ö": "legacy vowel (now 'é')",
-          "ü": "legacy vowel"
-        },
-        "lookupNotes": [
-          "Words formerly spelled with 'ö' must now be looked up under 'é'.",
-          "Some Chuuk Lagoon dialects pronounce 'l' like 'n', so words may appear under either letter.",
-          "Some words begin with double-consonants or double-vowels."
-        ]
+ "title": "How Chuukese works",
+ "overview": "Chuukese is a literal language. Short pieces join to make a word, and the pieces tell you the meaning.",
+ "source": "Every word and example here is found in Chuukese text on wol.jw.org. Select a linked word or a reference to read it there. \"Seen\" counts how often a word comes up in 17,401 collected sentences (December 2026).",
+ "sections": [
+  {
+   "id": "literal",
+   "title": "Reading Chuukese literally",
+   "category": "Start here",
+   "summary": "Chuukese says things piece by piece. Read the pieces first, then the modern English.",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Read each sentence three ways: the Chuukese, what each piece says, and the English that wol.jw.org uses. The middle line shows how Chuukese thinks."
+    },
+    {
+     "type": "examples",
+     "title": "Examples",
+     "items": [
+      {
+       "chuukese": "Semei we a kan eáni eú angangen elimelim.",
+       "literal": "father-my that he usually have one work-of cleaning",
+       "english": "My father worked as a janitor.",
+       "citation": "w25 June p. 26-31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025446#p7",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025446#p7"
       },
-
-      "sentenceStructure": {
-        "defaultOrder": "Verb–Object–Subject (VOS)",
-        "alternates": ["Verb–Subject–Object (VSO)", "Subject–Verb–Object (SVO)"],
-        "notes": "Chuukese strongly prefers verb-first order, affecting emphasis and flow."
+      {
+       "chuukese": "Iwe, ekkewe chón káé ra liwiniti imwer.",
+       "literal": "so the-ones person-of study they return-to house-their",
+       "english": "So the disciples went back to their homes.",
+       "citation": "John 20:10, NWT",
+       "link": "https://wol.jw.org/chk/wol/b/r303/lp-te/nwt/43/20#study=discover&v=43:20:10",
+       "link_en": "https://wol.jw.org/en/wol/b/r1/lp-e/nwtsty/43/20#study=discover&v=43:20:10"
       },
-
-      "verbConstruction": {
-        "formula": "[Tense Marker] + [Verb Root] + [Pronoun Suffix] + [Directional]",
-        "tenseMarkers": {
-          "a": "past",
-          "ka / ke": "present or habitual",
-          "epwe": "future",
-          "sé / ese": "negative",
-          "me / mi": "completed action"
-        },
-        "pronounSuffixes": {
-          "-ei": "me",
-          "-uk / -ók": "you (singular)",
-          "-an / -in": "him/her/it",
-          "-kem": "us (exclusive)",
-          "-kemi": "you (plural)",
-          "-ir": "them",
-          "-kich": "us (inclusive)"
-        },
-        "notes": [
-          "Some verbs drop the final vowel when adding a suffix. (Marked as *)",
-          "Many dictionary entries list suffix patterns unique to each verb."
-        ],
-        "directionals": {
-          "-to": "toward the speaker (come)",
-          "-ló": "away from the speaker (go)",
-          "-tá": "movement upward",
-          "-tiw": "movement downward",
-          "-long": "movement inward",
-          "-wu": "movement outward",
-          "notes": "Directionals modify meaning significantly and are attached after pronoun suffixes."
-        }
+      {
+       "chuukese": "A wor ruu angang mi suuk.",
+       "literal": "it exist two work that open",
+       "english": "Two jobs are available.",
+       "citation": "w25 January p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025242#p21",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025242#p21"
       },
-
-      "pronouns": {
-        "standAlone": {
-          "list": {
-            "I_me": "ngang",
-            "you_singular": "en",
-            "he_she_it": "i",
-            "we_us_exclusive": "ám",
-            "you_plural": "ámi",
-            "they_them": "iir",
-            "we_us_inclusive": "kich"
-          },
-          "notes": [
-            "Stand-alone pronouns also carry tense when used with auxiliaries.",
-            "Dictionary shows past/present/future forms for each pronoun."
-          ]
-        },
-
-        "standAlonePossessives": {
-          "inanimate": {
-            "my": "ái",
-            "your": "óm",
-            "his_hers_its": "an",
-            "our_excl": "ám",
-            "your_pl": "ámi",
-            "their": "ar",
-            "our_incl": "ach"
-          },
-          "animate": {
-            "my": "nei",
-            "your": "noum",
-            "his_hers_its": "néún",
-            "our_excl": "néúm",
-            "your_pl": "néúmi",
-            "their": "néúr",
-            "our_incl": "néúch"
-          },
-          "examples": [
-            { "chuukese": "ái Kot", "english": "my God (inanimate ending used as exception)" },
-            { "chuukese": "nei Paipel", "english": "my Bible (books are animate)" }
-          ],
-          "rule": "A stand-alone possessive is used when no suffix possession is present."
-        }
+      {
+       "chuukese": "Ese wor rech ena tufich.",
+       "literal": "it-not exist with-us that ability",
+       "english": "We do not have this ability.",
+       "citation": "mwb25 November p. 14-15",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025408#p30",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025408#p30"
       },
-
-      "possession": {
-        "suffixPossession": "Nouns that end in possessive forms (-i, -um, -an, etc.) require suffixes rather than stand-alone possessives.",
-        "example": {
-          "imw": "house",
-          "imwei": "my house"
-        }
-      },
-
-      "reduplication": {
-        "function": [
-          "repetition or continuous action",
-          "intensity or emphasis",
-          "plurality",
-          "progressive or ongoing action"
-        ],
-        "examples": ["cháchcháári", "ekkesiwil", "wakkattetá", "ukkuwei"]
-      },
-
-      "nominalizers": {
-        "suffixes": ["-n", "-en", "-áán", "-in"],
-        "description": "Convert verbs into nouns describing actions, states, or results.",
-        "example": {
-          "root": "weweiti",
-          "nominalized": "weweitián",
-          "meaning": "the understanding (of)"
-        }
-      },
-
-      "locationals": {
-        "singular": ["ikeei", "ika", "ikena", "ikenan", "ikewe"],
-        "plural": ["ikkeei", "ikka", "ikkena", "ikkenan", "ikkewe"]
-      },
-
-      "countingClassifiers": {
-        "persons_animals": "-mén",
-        "longObjects": "-foch",
-        "flatObjects": "-ché",
-        "roundObjects": "-féú",
-        "notes": "Used with numbers to classify counted items appropriately."
-      },
-
-      "sentenceTemplates": {
-        "simpleStatement": "[Tense] + [Verb] + [Object] + [Subject]",
-        "pronounSuffixPattern": "[Tense] + [Verb + Pronoun Suffix]",
-        "directional": "[Verb + Pronoun Suffix + Directional] + [Subject]",
-        "possessiveNoun": "[Noun + Possessive Suffix]",
-        "examples": [
-          {
-            "chuukese": "uweikichelong",
-            "english": "bring/take us in",
-            "structure": "uwei + kich + long"
-          }
-        ]
-      },
-
-      "keyRules": [
-        "Chuukese is strongly verb-initial.",
-        "Pronoun suffixes attach directly to verbs.",
-        "Directional suffixes modify the verb’s movement and direction.",
-        "A noun uses either a stand-alone possessive OR a suffix, not both.",
-        "Many verbs drop the final vowel before adding suffixes.",
-        "Reduplication changes the meaning (intensity, repetition, plural action).",
-        "Inclusive (kich) and exclusive (kem) distinctions are essential.",
-        "Some words begin with double consonants, which affects dictionary order.",
-        "Legacy vowel 'ö' is now written as 'é'.",
-        "L is pronounced like N in some dialects, affecting word location."
-      ]
+      {
+       "chuukese": "Pwata a mosonottam?",
+       "literal": "why he patient",
+       "english": "Why is he patient?",
+       "citation": "w25 December p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025684#p20",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025684#p20"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "There is no word for \"is\" in the last one. A describing word follows the marker just as a verb does. To say that something exists, or that someone has it, Chuukese uses wor."
     }
+   ]
+  },
+  {
+   "id": "order",
+   "title": "Sentence structure",
+   "category": "Syntax",
+   "summary": "Who, then the marker, then the action, then what or where.",
+   "blocks": [
+    {
+     "type": "table",
+     "columns": [
+      "Place",
+      "What goes there",
+      "Chuukese"
+     ],
+     "rows": [
+      [
+       "1",
+       "Who or what (may be left out)",
+       "ekkewe chón káé"
+      ],
+      [
+       "2",
+       "Subject marker (always there)",
+       "ra"
+      ],
+      [
+       "3",
+       "Small words, such as fen, kan, pwal, fókkun",
+       "fókkun"
+      ],
+      [
+       "4",
+       "Verb, or describing word",
+       "pwapwa"
+      ],
+      [
+       "5",
+       "What, to whom, where, when",
+       "ikenái"
+      ]
+     ],
+     "chuukese": [
+      2
+     ],
+     "title": "The order",
+     "sources": {
+      "ekkewe chón káé": {
+       "chuukese": "I emén me lein ekkewe chón káé Jises a akkomw fós ngeniir lón ena rán.",
+       "english": "She was one of the first disciples he spoke to on that day.",
+       "citation": "w25 November p. 22-27",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025644#p18",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025644#p18"
+      },
+      "ra": {
+       "chuukese": "Ifa ussun ekkewe mwán mi ásimaw ra álisikich?",
+       "english": "How do the elders help us?",
+       "citation": "w25 September p. 2-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025560#p33",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025560#p33"
+      },
+      "fókkun": {
+       "chuukese": "Ifa Ussun Iká Emén A Fókkun Áweiresikich?",
+       "english": "What if We Have Been Traumatized by Someone?",
+       "citation": "w25 February p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025292#p81",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025292#p81"
+      },
+      "pwapwa": {
+       "chuukese": "Jiowa I Popun Ach “Pwapwa mi Fokun Lapalap”",
+       "english": "Jehovah Is Our “Exceeding Joy”",
+       "citation": "w25 October p. 6-11",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025601#p3",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025601#p3"
+      },
+      "ikenái": {
+       "chuukese": "A pwal tongeni text ngeni me ereni, “Úa pwosiituk” are “Ifa ussum ikenái?”",
+       "english": "He may send her a text message and tell her “I miss you” or ask “How is your day going?”",
+       "citation": "w25 January p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025241#p24",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025241#p24"
+      }
+     }
+    },
+    {
+     "type": "text",
+     "text": "In the wol.jw.org sentences collected here, a well-known name comes straight before its marker 2,421 times, as in Jiowa a or Jises a. The marker cannot be left out even when the name is there: Chuukese says \"Jehovah he sees\"."
+    },
+    {
+     "type": "examples",
+     "title": "Examples",
+     "items": [
+      {
+       "chuukese": "Jiowa a kúna atun ka nóm lón weires.",
+       "literal": "Jehovah he see when you be in hardship",
+       "english": "Jehovah sees when you struggle.",
+       "citation": "w25 August p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025521#p15",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025521#p15"
+      },
+      {
+       "chuukese": "Jises a kechiw.",
+       "literal": "Jesus he cry",
+       "english": "Jesus gave way to tears.",
+       "citation": "John 11:35, NWT",
+       "link": "https://wol.jw.org/chk/wol/b/r303/lp-te/nwt/43/11#study=discover&v=43:11:35",
+       "link_en": "https://wol.jw.org/en/wol/b/r1/lp-e/nwtsty/43/11#study=discover&v=43:11:35"
+      },
+      {
+       "chuukese": "Lupwen ra kúna ewe fúú, ra fókkun pwapwa.",
+       "literal": "when they see the star, they very glad",
+       "english": "On seeing the star, they rejoiced with great joy.",
+       "citation": "Matt. 2:10, NWT",
+       "link": "https://wol.jw.org/chk/wol/b/r303/lp-te/nwt/40/2#study=discover&v=40:2:10",
+       "link_en": "https://wol.jw.org/en/wol/b/r1/lp-e/nwtsty/40/2#study=discover&v=40:2:10"
+      },
+      {
+       "chuukese": "Met a álisiei?",
+       "literal": "what it help-me",
+       "english": "What helped me?",
+       "citation": "w25 August p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025526#p8",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025526#p8"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "markers",
+   "title": "Subject markers",
+   "category": "Verbs",
+   "summary": "The little word before the verb says who, and whether it is so, will be, or is not.",
+   "blocks": [
+    {
+     "type": "table",
+     "columns": [
+      "Who",
+      "Standing alone",
+      "Is or was",
+      "Will",
+      "Is about to",
+      "Is not, was not",
+      "Must not, will not"
+     ],
+     "rows": [
+      [
+       "I",
+       "ngang",
+       "úa",
+       "úpwe",
+       "úpwele",
+       "úse",
+       "úsapw"
+      ],
+      [
+       "you (one)",
+       "en",
+       "ka",
+       "kopwe",
+       "kopwele",
+       "kese",
+       "kosap"
+      ],
+      [
+       "he, she, it",
+       "i",
+       "a",
+       "epwe",
+       "epwele",
+       "ese",
+       "esap"
+      ],
+      [
+       "we (you and I)",
+       "kich",
+       "sia",
+       "sipwe",
+       "sipwele",
+       "sise",
+       "sisap"
+      ],
+      [
+       "we (not you)",
+       "ám",
+       "áúa",
+       "áúpwe",
+       "áúpwele",
+       "áúse",
+       "áúsapw"
+      ],
+      [
+       "you (many)",
+       "ámi",
+       "oua",
+       "oupwe",
+       "oupwele",
+       "ouse",
+       "ousap"
+      ],
+      [
+       "they",
+       "iir",
+       "ra",
+       "repwe",
+       "repwele",
+       "rese",
+       "resap"
+      ]
+     ],
+     "chuukese": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "sources": {
+      "ngang": {
+       "chuukese": "Iei alon King Tafit: “Seni me lom, lupwen ngang üa eman alüal, tori iei üa chinlap, üsap küna mwo eman chon pwüng epwe sachawun, ika nöün kana repwe tütüngorfetal ener mongö.”—Kölf. 37:25.",
+       "english": "King David: “I was once young and now I am old, but I have not seen anyone righteous abandoned, nor his children looking for bread.”— Ps. 37:25.",
+       "citation": "w25 December p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025686#p11",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025686#p11"
+      },
+      "úa": {
+       "chuukese": "Ekkewe sáfei úa úkkún a tongeni áweiresi ái únteng?",
+       "english": "Do I take any medications that could affect my driving?",
+       "citation": "w25 November p. 8-9",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025641#p14",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025641#p14"
+      },
+      "úpwe": {
+       "chuukese": "A weires ngeniei ái úpwe kúnaei lepwin are kúna ekkewe road sign?",
+       "english": "Do I have difficulty reading road signs or seeing at night?",
+       "citation": "w25 November p. 8-9",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025641#p7",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025641#p7"
+      },
+      "úpwele": {
+       "chuukese": "Met a tongeni álisi ekkewe chinnap le silei iká repwele úkútiw le únteng? (Ppii ei pwóróus lón ei lesen itelapan “Úpwele Úkútiw le Únteng?”)",
+       "english": "What can help older ones determine whether to stop driving a vehicle or not? (See in this issue the article entitled “Should I Stop Driving?”)",
+       "citation": "w25 November p. 2-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025640#p48",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025640#p48"
+      },
+      "úse": {
+       "chuukese": "Iwe nge, úse tongeni úkútiw le chiechi ngeniir.",
+       "english": "But I did not have the strength to change.",
+       "citation": "w25 August p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025526#p8",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025526#p8"
+      },
+      "úsapw": {
+       "chuukese": "Fán chómmóng, úa fókkun mélúlú me lólilen iká úsapw chúen tongeni túmúnú.",
+       "english": "I felt overwhelmed at times and worried about how things would turn out.",
+       "citation": "w25 August p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025526#p32",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025526#p32"
+      },
+      "en": {
+       "chuukese": "Met Kopwe Féri Iká En Are Ekkewe Ekkóch Oua Kúna Pwúngúngaw?",
+       "english": "The Best Way to Respond to Injustice",
+       "citation": "w25 September p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025561#p3",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025561#p3"
+      },
+      "ka": {
+       "chuukese": "Ikkefa ekkewe feiéch ka kúna seni JW Library?",
+       "english": "How have you benefited from JW Library?",
+       "citation": "mwb25 July p. 11-16",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025246#p39",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025246#p39"
+      },
+      "kopwe": {
+       "chuukese": "Pwata ka filaatá óm kopwe angang ngeni Jiowa?",
+       "english": "Why do you choose to serve Jehovah?",
+       "citation": "w25 April p. 2-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025360#p36",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025360#p36"
+      },
+      "kopwele": {
+       "chuukese": "Me eli kosap sani ewe ekiek óm kopwele úkútiw le únteng.",
+       "english": "And the subject of whether we should stop driving can be a sensitive matter.",
+       "citation": "w25 November p. 8-9",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025641#p18",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025641#p18"
+      },
+      "kese": {
+       "chuukese": "Mats, kese mochen akkomw erenikich ifa ussun ka kúna ewe enlet.",
+       "english": "Mats, please tell us first how you found the truth.",
+       "citation": "w25 September p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025562#p6",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025562#p6"
+      },
+      "kosap": {
+       "chuukese": "KÉL 122 Kopwe Úppós, Kosap Mwékútúkút!",
+       "english": "SONG 122 Be Steadfast, Immovable!",
+       "citation": "w25 August p. 20-25",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025525#p38",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025525#p38"
+      },
+      "i": {
+       "chuukese": "Ifa ussun Epel a pwáári pwe i chiechien Jiowa?",
+       "english": "How did Abel show that he was Jehovah’s friend?",
+       "citation": "mwb25 January p. 14-15",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025008#p38",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025008#p38"
+      },
+      "a": {
+       "chuukese": "Pwata Jiowa a mochen omusaaló ach kewe tipis?",
+       "english": "What is the goal of Jehovah’s forgiveness of our sins?",
+       "citation": "w25 February p. 2-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025290#p32",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025290#p32"
+      },
+      "epwe": {
+       "chuukese": "Epwe wor eú atun sisap chúen kúna fisin maun?",
+       "english": "Will we ever see a time when there is no more war?",
+       "citation": "wp25 Na. 1 p. 16",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025009#p4",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025009#p4"
+      },
+      "epwele": {
+       "chuukese": "Ekkewe lesen sia tongeni káé seni met Jekop a ereni néún kewe wanimén mwán me mwen an we epwele máló.",
+       "english": "Practical lessons from Jacob’s deathbed prophecy regarding eight of his sons.",
+       "citation": "w25 June p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025441#p6",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025441#p6"
+      },
+      "ese": {
+       "chuukese": "Pwata ese éch án ekkewe sam me in emiriti néúr kewe fán song?",
+       "english": "Why should parents not discipline their children in anger?",
+       "citation": "mwb25 July p. 4-5",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025242#p32",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025242#p32"
+      },
+      "esap": {
+       "chuukese": "KÉL 158 Esap Mmang!",
+       "english": "SONG 158 “It Will Not Be Late!”",
+       "citation": "w25 September p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025561#p35",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025561#p35"
+      },
+      "kich": {
+       "chuukese": "Pwata sisap úkútiw le asor inaamwo iká kich mi osupwang me a chék kúkkún ach asor fán iten ewe angang wóón unusen fénúfan le álisi pwiich kewe mi nóm lón fansoun weires?",
+       "english": "Even if we are of little means and don’t have much to donate to the worldwide work to help needy brothers, why should we not hold back?",
+       "citation": "mwb25 July p. 8-9",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025244#p36",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025244#p36"
+      },
+      "sia": {
+       "chuukese": "Ifa Ussun Sia Kúna Feiéch Seni án Jiowa Tong?",
+       "english": "How We Benefit From Jehovah’s Love",
+       "citation": "w25 January p. 26-31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025244#p3",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025244#p3"
+      },
+      "sipwe": {
+       "chuukese": "Pwata a fich ngeni Jiowa ach sipwe fel ngeni?",
+       "english": "Why does Jehovah deserve our worship?",
+       "citation": "w25 April p. 2-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025360#p34",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025360#p34"
+      },
+      "sipwele": {
+       "chuukese": "Ifa ewe kapas eis sipwele pwóróusfengen wóón?",
+       "english": "What question arises because of that commission?",
+       "citation": "w25 May p. 26-31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025405#p44",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025405#p44"
+      },
+      "sise": {
+       "chuukese": "Pwata a múrinné ach sise silei ineet epwe war ewe sópwólóón?",
+       "english": "when the end will come?",
+       "citation": "w25 June p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025444#p32",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025444#p32"
+      },
+      "sisap": {
+       "chuukese": "Sisap ekieki pwe epwe chikar metekin letipach iká sia chék tunaaló.",
+       "english": "We cannot expect our hurt feelings to get better if we ignore them.",
+       "citation": "w25 February p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025292#p86",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025292#p86"
+      },
+      "ám": {
+       "chuukese": "Ám me John me Marie Goode áúa kewis ngeni Haiti.",
+       "english": "We were assigned to Haiti, along with John and Marie Goode.",
+       "citation": "w25 June p. 26-31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025446#p17",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025446#p17"
+      },
+      "áúa": {
+       "chuukese": "Áúa poputá káé ngeni chómmóng chómmóng aramas.",
+       "english": "We started more Bible studies than ever before.",
+       "citation": "w25 September p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025562#p24",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025562#p24"
+      },
+      "áúpwe": {
+       "chuukese": "Iwe a lamot áúpwe káé pwal eú fós me ééreni.",
+       "english": "That meant adapting to yet another language and culture.",
+       "citation": "w25 June p. 26-31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025446#p23",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025446#p23"
+      },
+      "áúpwele": {
+       "chuukese": "Emén chienach fefin itan Heather, a apasa: “Fán chómmóng, úa kan ereni chókkewe úa túttúmúnúúr pwe ekiseló chék áúpwele kan tete, ssá, me wawa pasiken.",
+       "english": "A sister named Heather says: “I often tell the ones I assist that soon we will sew together, run together, and ride bikes together.",
+       "citation": "w25 November p. 10-15",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025642#p23",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025642#p23"
+      },
+      "áúse": {
+       "chuukese": "Áeúin, áúse sile fósun ena fénú.",
+       "english": "First, we did not know the language.",
+       "citation": "w25 August p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025526#p26",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025526#p26"
+      },
+      "áúsapw": {
+       "chuukese": "Iká ekkóch alúwél Chón Kraist ra fangetá lón ar túppwél, iwe eli áúsapw win lón ekkena ruu case.",
+       "english": "Neither victory would have been obtained if even a small percentage of our young brothers had compromised.",
+       "citation": "w25 July p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025482#p28",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025482#p28"
+      },
+      "ámi": {
+       "chuukese": "Ikkefa ekkewe feiéch oua kúna lón ámi angang ngeni Jiowa?",
+       "english": "What joys have you experienced over the years?",
+       "citation": "w25 September p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025562#p16",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025562#p16"
+      },
+      "oua": {
+       "chuukese": "Met oua káé seni pwóróusen pwiich keei?",
+       "english": "What did you learn from these experiences?",
+       "citation": "mwb25 May p. 8",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025164#p31",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025164#p31"
+      },
+      "oupwe": {
+       "chuukese": "Oupwe mwareiti Jiowa ren ewe ling mi fich ngeni itan we.—KÖLF. 96:8.",
+       "english": "“Give Jehovah the glory due his name.”— PS. 96:8.",
+       "citation": "w25 January p. 1-32",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025246#p6",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025246#p6"
+      },
+      "oupwele": {
+       "chuukese": "Ewe chón mmas a esile ngeni Paul alor keei: “Ekkewe sounemenemen ewe telinimw ra tiinaato ekkewe mwán pwe ámi me rúúemén oupwele musowu. Iwe iei oupwele towu me feiló fán kinamwe.”",
+       "english": "The jailer reported their words to Paul: “The civil magistrates have sent men to have you two released. So come out now and go in peace.”",
+       "citation": "Acts 16:36, NWT",
+       "link": "https://wol.jw.org/chk/wol/b/r303/lp-te/nwt/44/16#study=discover&v=44:16:36",
+       "link_en": "https://wol.jw.org/en/wol/b/r1/lp-e/nwtsty/44/16#study=discover&v=44:16:36"
+      },
+      "ouse": {
+       "chuukese": "Eáni kapas mi pwetete inaamwo iká oua fós ussun eú mettóch ouse tipeeúfengen wóón.— Kol. 3:8, 12.",
+       "english": "Speak in a mild manner even when discussing emotionally charged topics.— Col. 3:8, 12.",
+       "citation": "w25 January p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025241#p86",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025241#p86"
+      },
+      "ousap": {
+       "chuukese": "Efisus 4:26 a apasa: “Ousap amwéchú ámi song tori tuputiwen ewe akkar.”",
+       "english": "Ephesians 4:26 says: “Do not let the sun set while you are still angry.”",
+       "citation": "w25 April p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025362#p19",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025362#p19"
+      },
+      "iir": {
+       "chuukese": "Jiowa a aúcheani atun chókkewe mi angang ngeni ra akkomwa ar repwe ellingaaló i lap seni ar repwe ellingaaló pwisin iir.",
+       "english": "Jehovah appreciates it when his worshippers seek to honor him rather than to bring improper attention to themselves.",
+       "citation": "w25 December p. 20-25",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025685#p18",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025685#p18"
+      },
+      "ra": {
+       "chuukese": "Met ekkewe man ra áiti ngenikich ussun Jiowa?",
+       "english": "What does the animal creation teach us about Jehovah?",
+       "citation": "mwb25 March p. 6-16",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025084#p30",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025084#p30"
+      },
+      "repwe": {
+       "chuukese": "Etiwa aramas ar repwe fiti ewe Áchechchem.",
+       "english": "Invite others to attend the Memorial.",
+       "citation": "w25 January p. 26-31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025244#p78",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025244#p78"
+      },
+      "repwele": {
+       "chuukese": "Iwe, repwele poputááni nónnómun manawer lón eú mineféén leeni.",
+       "english": "Then they would have to face what lay ahead of them.",
+       "citation": "w25 May p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025403#p13",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025403#p13"
+      },
+      "rese": {
+       "chuukese": "Ifa ussun sipwe pwáári súfél ngeni chókkewe rese fiti ach lúkú?",
+       "english": "How can we show respect for those outside the congregation?",
+       "citation": "w25 September p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025565#p34",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025565#p34"
+      },
+      "resap": {
+       "chuukese": "Met a tongeni efisi án ekkewe chón túmún resap chúen meefi pwapwa?",
+       "english": "What could cause caregivers to lose their joy?",
+       "citation": "w25 November p. 10-15",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025642#p30",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025642#p30"
+      }
+     }
+    },
+    {
+     "type": "text",
+     "text": "The same marker covers past and present: a kechiw is \"he cries\" or \"he cried\". The time comes from the sentence, or from a word such as fen (already)."
+    },
+    {
+     "type": "table",
+     "columns": [
+      "Word",
+      "Meaning",
+      "Times seen"
+     ],
+     "rows": [
+      [
+       "fen",
+       "already, have",
+       "893"
+      ],
+      [
+       "chúen",
+       "still, yet",
+       "439"
+      ],
+      [
+       "kan",
+       "usually, often, used to",
+       "398"
+      ],
+      [
+       "pwal",
+       "also, again",
+       "2,806"
+      ],
+      [
+       "fókkun",
+       "very, really",
+       "1,102"
+      ],
+      [
+       "chék",
+       "only, just",
+       "1,786"
+      ],
+      [
+       "tongeni",
+       "can",
+       "2,036"
+      ]
+     ],
+     "chuukese": [
+      0
+     ],
+     "title": "Small words",
+     "sources": {
+      "fen": {
+       "chuukese": "Ka Fen Káé Óm Kopwe Menemenéch?",
+       "english": "Have You “Learned the Secret” of Contentment?",
+       "citation": "w25 July p. 20-25",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025487#p3",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025487#p3"
+      },
+      "chúen": {
+       "chuukese": "Inaamwo iká chómmóng ra achocho le awora kinamwe, nge a chúen fis maun.",
+       "english": "Despite the concerted efforts of many to achieve lasting peace, we are still plagued by war.",
+       "citation": "wp25 Na. 1 p. 6-8",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025005#p23",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025005#p23"
+      },
+      "kan": {
+       "chuukese": "Lape ngeni, úa kan ekieki masouen Kölfel 19:14.",
+       "english": "Psalm 19:14 often came to mind.",
+       "citation": "w25 February p. 20-24",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025286#p11",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025286#p11"
+      },
+      "pwal": {
+       "chuukese": "Ifa ussun ra pwal meefi pwapwa seni ar fangafangéch ngeni ekkewe ekkóch?",
+       "english": "How have they also experienced the joy that comes from giving generously to others?",
+       "citation": "mwb25 November p. 2-3",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025401#p34",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025401#p34"
+      },
+      "fókkun": {
+       "chuukese": "An kapasen pesepes a fókkun álilliséch ngeniei.",
+       "english": "His advice really helped.",
+       "citation": "w25 August p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025526#p12",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025526#p12"
+      },
+      "chék": {
+       "chuukese": "Kölfel 140-143 ese chék fósun án Tafit kewe iótekin tingor nge a pwal fósun an achocho le anganga met ekkewe a tingorei Jiowa.",
+       "english": "Psalms 140-143 contain not only David’s pleas for help but also expressions that show that he acted in harmony with his pleas.",
+       "citation": "mwb25 January p. 6-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025004#p10",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025004#p10"
+      },
+      "tongeni": {
+       "chuukese": "Met sia tongeni féri iei pwe sipwe mmólnetá?",
+       "english": "What practical steps can we take to prepare?",
+       "citation": "mwb25 May p. 6-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025163#p37",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025163#p37"
+      }
+     }
+    },
+    {
+     "type": "examples",
+     "title": "Examples",
+     "items": [
+      {
+       "chuukese": "Met sia fen káé?",
+       "literal": "what we already study",
+       "english": "What have we learned so far?",
+       "citation": "w25 February p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025291#p55",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025291#p55"
+      },
+      {
+       "chuukese": "Ka kan nisássáw?",
+       "literal": "you usually shy",
+       "english": "Would you describe yourself as someone who is shy?",
+       "citation": "mwb25 January p. 5-16",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025003#p30",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025003#p30"
+      },
+      {
+       "chuukese": "Met Jises me Jiowa ra mochen ach sipwe féri?",
+       "literal": "what Jesus and Jehovah they want our we-will do",
+       "english": "What do Jesus and Jehovah want us to do?",
+       "citation": "w25 April p. 2-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025360#p70",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025360#p70"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "possession",
+   "title": "Whose it is",
+   "category": "Morphology",
+   "summary": "An ending on the noun, or a separate word, says who it belongs to.",
+   "blocks": [
+    {
+     "type": "table",
+     "columns": [
+      "Whose",
+      "heart",
+      "house",
+      "father"
+     ],
+     "rows": [
+      [
+       "my",
+       "letipei",
+       "imwei",
+       "semei"
+      ],
+      [
+       "your (one)",
+       "letipom",
+       "imwom",
+       "semom"
+      ],
+      [
+       "his, her, its",
+       "letipan",
+       "imwan",
+       "seman"
+      ],
+      [
+       "our (yours and mine)",
+       "letipach",
+       "imwach",
+       "semach"
+      ],
+      [
+       "our (not yours)",
+       "letipem",
+       "imwem",
+       "semem"
+      ],
+      [
+       "your (many)",
+       "letipemi",
+       "imwemi",
+       "sememi"
+      ],
+      [
+       "their",
+       "letiper",
+       "imwer",
+       "semer"
+      ],
+      [
+       "of (someone named)",
+       "letipen",
+       "imwen",
+       "semen"
+      ]
+     ],
+     "chuukese": [
+      1,
+      2,
+      3
+     ],
+     "title": "Endings: for body, mind, home and family",
+     "sources": {
+      "letipei": {
+       "chuukese": "Epwele unusen móróló me lón ekieki me letipei tori feilfeiló.",
+       "english": "They will no longer reside in my mind or heart.",
+       "citation": "wp25 Na. 1 p. 14-15",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025008#p7",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025008#p7"
+      },
+      "imwei": {
+       "chuukese": "A pwal erá: “Me lón imwei we, úa kan eáni fós ese éch fán itan.",
+       "english": "“At home, I spoke negatively about him.",
+       "citation": "w25 September p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025565#p23",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025565#p23"
+      },
+      "semei": {
+       "chuukese": "Semei we a kan eáni eú angangen elimelim.",
+       "english": "My father worked as a janitor.",
+       "citation": "w25 June p. 26-31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025446#p7",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025446#p7"
+      },
+      "letipom": {
+       "chuukese": "Met ka tongeni féri pwe kopwe alúkúlúkú ngeni letipom ussun án Jiowa tong me omusaaló tipis?",
+       "english": "What can you do to convince your heart of Jehovah’s love and forgiveness?",
+       "citation": "w25 August p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025522#p64",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025522#p64"
+      },
+      "imwom": {
+       "chuukese": "“Úa erenuk, Pwáátá, angei óm leenien keki me feiló ngeni imwom.”",
+       "english": "to you, Get up, pick up your stretcher, and go to your home.”",
+       "citation": "Mark 2:11, NWT",
+       "link": "https://wol.jw.org/chk/wol/b/r303/lp-te/nwt/41/2#study=discover&v=41:2:11",
+       "link_en": "https://wol.jw.org/en/wol/b/r1/lp-e/nwtsty/41/2#study=discover&v=41:2:11"
+      },
+      "semom": {
+       "chuukese": "Ren óm kopwe apéchékkúlaló óm lúkú pwe Jiowa i Semom we mi múrinné seni meinisin, pwata kese akkóta le állea are álleasefáli ena puk?",
+       "english": "To strengthen your conviction that Jehovah is the Father you need, why not make it a study project to read—or reread—this publication?",
+       "citation": "w25 August p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025521#p74",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025521#p74"
+      },
+      "letipan": {
+       "chuukese": "Ewe re Lifai mi makkeei Kölfel 42, a iinaawu masouen letipan ngeni Kot.",
+       "english": "The Levite who wrote Psalm 42 poured out his heart to God.",
+       "citation": "w25 October p. 18-23",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025603#p93",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025603#p93"
+      },
+      "imwan": {
+       "chuukese": "A afalafal ngeni Kornelius me chón lón imwan we, iwe ra papatais.— Féf. 10:21-23, 34, 35, 44-48.",
+       "english": "He preached to Cornelius and his household, and they got baptized.— Acts 10:21-23, 34, 35, 44-48.",
+       "citation": "w25 March p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025321#p14",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025321#p14"
+      },
+      "seman": {
+       "chuukese": "Jises epwe eliwini ewe Mwú ngeni Seman we.",
+       "english": "Jesus will hand the Kingdom back to his Father.",
+       "citation": "w25 May p. 20-25",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025404#p29",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025404#p29"
+      },
+      "letipach": {
+       "chuukese": "Pwata a lamot ach sipwe sópweeló le alúkúlúkú ngeni letipach ussun án Jiowa omusaaló tipis?",
+       "english": "Why do we need to keep convincing our heart of Jehovah’s forgiveness?",
+       "citation": "w25 August p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025522#p34",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025522#p34"
+      },
+      "imwach": {
+       "chuukese": "Eli ikkena ‘imwach’ kewe Paipel a fós ussun, ikewe sipwe kúna túmún me ie.",
+       "english": "In a sense, these may be our “inner rooms,” where we will find safety.",
+       "citation": "w25 May p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025401#p25",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025401#p25"
+      },
+      "semach": {
+       "chuukese": "Ikkena ekkóch alen ach sipwe ellingaaló Semach we lón láng.",
+       "english": "All these are ways in which we can glorify our heavenly Father.",
+       "citation": "w25 January p. 2-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025240#p17",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025240#p17"
+      },
+      "letipem": {
+       "chuukese": "Áúa fókkun mwétéresiiti atun Jiowa epwe unusen echikara metekin letipem.",
+       "english": "We can’t wait to see just how Jehovah will provide complete healing for our hearts.",
+       "citation": "w25 September p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025562#p24",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025562#p24"
+      },
+      "imwem": {
+       "chuukese": "Fán chómmóng, úa kan ekieki ussun ewe manawsefál. Úa anchangei án semei kewe me inei úkkúútá lúkún imwem we, me ar sáráfé ussun chék sáráféér ewe atun ra apwúpwúlú. Úa anchangei án pwii we kuku och mwéngé me án Heinz úkkúútá únúkkún néún we oris. Atun úa anchangei ekkena mettóch, a atoto ái pwapwa, álisiei le likiitú, me meefi ái kilisou ngeni Jiowa.",
+       "english": "I often meditate on the resurrection. I imagine seeing my parents in front of our house, looking as beautiful as they did when they got married. I see my sister preparing a meal. I picture Heinz standing next to his horse. Such images take my mind off negative feelings and fill my heart with gratitude to Jehovah.",
+       "citation": "w25 August p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025526#p37",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025526#p37"
+      },
+      "semem": {
+       "chuukese": "A erá: “Semem mi nónnóm láng, itom epwe pin.”— Mat. 6:9.",
+       "english": "He said: “Our Father in the heavens, let your name be sanctified.”— Matt. 6:9.",
+       "citation": "w25 May p. 20-25",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025404#p19",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025404#p19"
+      },
+      "letipemi": {
+       "chuukese": "Iei alon Josua: “Iei a tori fansoun ai üpwe le mäla. Ämi meinisin oua silei seni lelukemi me letipemi, pwe ewe Samol mi Lapalap a ngenikemi ekewe mettoch mi mürina meinisin a pwon ngenikemi. Iteiten ekewe pwon a eäni ngenikemi ra pwönüetä, nge esap wor eu me leir esap pwönüetä.”—Jos. 23:14.",
+       "english": "Joshua: “Now look! I am about to die, and you well know with all your heart and with all your soul that not one word out of all the good promises that Jehovah your God has spoken to you has failed. They have all come true for you. Not one word of them has failed.”— Josh. 23:14.",
+       "citation": "w25 December p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025686#p12",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025686#p12"
+      },
+      "imwemi": {
+       "chuukese": "Lón ewe puken Aisea, Jiowa a ereni néún kewe aramas: “Oupwe tolong lon imwemi,... o apüngala asamemi.",
+       "english": "In an earlier part of the book of Isaiah, God told the nation: “Enter your inner rooms, and shut your doors behind you.",
+       "citation": "w25 May p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025401#p24",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025401#p24"
+      },
+      "sememi": {
+       "chuukese": "Nengeni met Jises a erá: “Iká ouse omusaaló án aramas tipis, Sememi we esap pwal omusaaló tipisimi.” (Mat. 6:14, 15)",
+       "english": "Jesus explained: “If you do not forgive men their trespasses, neither will your Father forgive your trespasses.” (Matt. 6:14, 15)",
+       "citation": "w25 February p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025291#p29",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025291#p29"
+      },
+      "letiper": {
+       "chuukese": "A “fókkun letipeta ren an ese wor memmeefin letiper.”— Mark 3:1-6.",
+       "english": "He was “thoroughly grieved at the insensibility of their hearts.”— Mark 3:1-6.",
+       "citation": "w25 September p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025561#p11",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025561#p11"
+      },
+      "imwer": {
+       "chuukese": "Apachaalong lón óm kókkótun afalafal chókkewe mi mwenilóng lón imwer",
+       "english": "Involve those who are housebound in your ministry",
+       "citation": "w25 February p. 28-29",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025295#p22",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025295#p22"
+      },
+      "semer": {
+       "chuukese": "NÉÚN Jekop kewe mwán ra mwicheto únúkkún me aúselingéch ngeni met semer na epwele ereni emén me emén iir.",
+       "english": "JACOB’S sons are gathered around him, listening carefully as their elderly father blesses each of them.",
+       "citation": "w25 June p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025441#p7",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025441#p7"
+      },
+      "letipen": {
+       "chuukese": "Ifa ewe “ekiek” Jiowa epwe atolonga lón letipen ekkewe néúwisin mwú ekiseló chék?",
+       "english": "What “thought” will Jehovah put into the hearts of the nations in the near future?",
+       "citation": "w25 November p. 31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025646#p2",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025646#p2"
+      },
+      "imwen": {
+       "chuukese": "Ekkóch me lein ekkena aramas ra kan fiffiti mwiich lón imwen emén chienach fefin.",
+       "english": "Some of these patients attended meetings in a sister’s home.",
+       "citation": "w25 February p. 20-24",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025286#p23",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025286#p23"
+      },
+      "semen": {
+       "chuukese": "Ina pwata iká fán ekkóch ka tipemwárámwáreiti án Jiowa tongeek, kopwe pwisin eisinuk: ‘Úpwe lúkú ié, ewe “semen chofona” are ewe “Kot mi allükülük”?’— Jon 8:44; Kölf. 31:5.",
+       "english": "So if at times you have doubts about Jehovah’s love for you, pause and ask yourself, ‘Whom will I believe—“the father of the lie” or “the God of truth”?’— John 8:44; Ps. 31:5.",
+       "citation": "w25 August p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025521#p16",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025521#p16"
+      }
+     }
+    },
+    {
+     "type": "table",
+     "columns": [
+      "Whose",
+      "Most things",
+      "Children, and things held dear"
+     ],
+     "rows": [
+      [
+       "my",
+       "ái",
+       "nei"
+      ],
+      [
+       "your (one)",
+       "óm",
+       "noum"
+      ],
+      [
+       "his, her, its",
+       "án",
+       "néún"
+      ],
+      [
+       "our (yours and mine)",
+       "ach",
+       "néúch"
+      ],
+      [
+       "our (not yours)",
+       "ám",
+       "néúm"
+      ],
+      [
+       "your (many)",
+       "ámi",
+       "néúmi"
+      ],
+      [
+       "their",
+       "ar",
+       "néúr"
+      ]
+     ],
+     "chuukese": [
+      1,
+      2
+     ],
+     "title": "Separate words: for everything else",
+     "sources": {
+      "ái": {
+       "chuukese": "Ekkewe sáfei úa úkkún a tongeni áweiresi ái únteng?",
+       "english": "Do I take any medications that could affect my driving?",
+       "citation": "w25 November p. 8-9",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025641#p14",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025641#p14"
+      },
+      "nei": {
+       "chuukese": "Kukkuto chék, nei we tokter a ereniei pwe úse chúen tongeni chikar.",
+       "english": "My doctor recently told me that my prospects do not look good.",
+       "citation": "w25 July p. 20-25",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025487#p24",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025487#p24"
+      },
+      "óm": {
+       "chuukese": "Pwata a lamot óm kopwe súféliti pwúlúwom we?",
+       "english": "Why is it important to show respect to your mate?",
+       "citation": "mwb25 July p. 2-3",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025241#p31",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025241#p31"
+      },
+      "noum": {
+       "chuukese": "Ren óm leenien áppirú, ka tongeni áiti ngeni noum kewe ar repwe...",
+       "english": "By your example, you can teach your children to...",
+       "citation": "mwb25 January p. 2-3",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025001#p40",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025001#p40"
+      },
+      "án": {
+       "chuukese": "A lap án Jises nóm me afalafal lón kiánin chón Naftali.— Mat. 4:13; 9:1.",
+       "english": "Jesus based his ministry in the territory of Naphtali.— Matt. 4:13; 9:1.",
+       "citation": "w25 June p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025441#p130",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025441#p130"
+      },
+      "néún": {
+       "chuukese": "Pwata Jiowa A Aúcheani Néún Kewe Aramas?",
+       "english": "Why Does Jehovah Value His People?",
+       "citation": "w25 November p. 22-27",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025644#p78",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025644#p78"
+      },
+      "ach": {
+       "chuukese": "Met weween an wor manamanen ach kewe iótek?",
+       "english": "In what sense can our prayers have “a powerful effect”?",
+       "citation": "w25 October p. 24-29",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025604#p30",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025604#p30"
+      },
+      "néúch": {
+       "chuukese": "Ifa ussun néúch we Souasor mi Lapalap a álisikich lón ei fansoun?",
+       "english": "How does our High Priest help us today?",
+       "citation": "w25 November p. 16-21",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025643#p32",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025643#p32"
+      },
+      "ám": {
+       "chuukese": "Áúa achocho ám áúpwe áppirúúr.",
+       "english": "We made it our goal to imitate their example.",
+       "citation": "w25 June p. 26-31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025446#p25",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025446#p25"
+      },
+      "néúm": {
+       "chuukese": "Me áúa káé chómmóng mettóch seni néúm kana chón káé.",
+       "english": "And we learned a lot from our students.",
+       "citation": "w25 August p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025526#p20",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025526#p20"
+      },
+      "ámi": {
+       "chuukese": "Met a álisikemi me rúúemén le fitaaló ekkewe siwil mi fis lón manawemi me meefi pwapwa lón ámi angang?",
+       "english": "In your many missionary assignments, how did you follow the advice to “bloom where you are planted”?",
+       "citation": "w25 September p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025562#p12",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025562#p12"
+      },
+      "néúmi": {
+       "chuukese": "Sam me In Sópweeló le Túmúnú Néúmi Kewe mi Aúchea",
+       "english": "Parents—Continue to Care for Your Precious Inheritance",
+       "citation": "mwb25 January p. 2-3",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025001#p5",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025001#p5"
+      },
+      "ar": {
+       "chuukese": "Met ka pwal káé seni ar leenien áppirú?",
+       "english": "What else do you learn from their example?",
+       "citation": "mwb25 September p. 14-15",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025328#p40",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025328#p40"
+      },
+      "néúr": {
+       "chuukese": "Met ka sani seni napanapen án ekkewe sam me in álisi néúr we nengngin?",
+       "english": "What did you appreciate about the way the parents helped their daughter?",
+       "citation": "mwb25 March p. 4-5",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025083#p33",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025083#p33"
+      }
+     }
+    },
+    {
+     "type": "text",
+     "text": "We (one) and kewe (many) often follow a possessed noun and point to the one both people know: semei we, \"my father\". The ending ‑n or ‑en means \"of\": imwen kalapus is \"house of jail\"."
+    }
+   ]
+  },
+  {
+   "id": "objects",
+   "title": "Who it is done to",
+   "category": "Morphology",
+   "summary": "The person acted on is joined to the end of the verb.",
+   "blocks": [
+    {
+     "type": "table",
+     "columns": [
+      "To whom",
+      "help",
+      "love"
+     ],
+     "rows": [
+      [
+       "me",
+       "álisiei",
+       "tongeei"
+      ],
+      [
+       "you (one)",
+       "álisuk",
+       "tongeek"
+      ],
+      [
+       "him, her, it",
+       "álisi",
+       "tongei"
+      ],
+      [
+       "us (you and me)",
+       "álisikich",
+       "tongekich"
+      ],
+      [
+       "us (not you)",
+       "álisikem",
+       "tongekem"
+      ],
+      [
+       "you (many)",
+       "álisikemi",
+       "tongekemi"
+      ],
+      [
+       "them",
+       "álisiir",
+       "tongeer"
+      ]
+     ],
+     "chuukese": [
+      1,
+      2
+     ],
+     "sources": {
+      "álisiei": {
+       "chuukese": "Ina met a álisiei ái úpwe mwittir sile ena fós.",
+       "english": "This helped me to learn the language more quickly.",
+       "citation": "w25 February p. 20-24",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025286#p16",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025286#p16"
+      },
+      "tongeei": {
+       "chuukese": "A apasa: “Ái ekkekieki ussun án Jiowa tong enlet, ina met a alúkúlúkú ngeniei pwe a tongeei.",
+       "english": "She says: “Jehovah’s loyal love makes me feel safe.",
+       "citation": "w25 October p. 18-23",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025603#p15",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025603#p15"
+      },
+      "álisuk": {
+       "chuukese": "Tingorei Jiowa an epwe álisuk le ttiisonuk chou.",
+       "english": "Ask Jehovah to help you combat resentment.",
+       "citation": "w25 February p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025292#p89",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025292#p89"
+      },
+      "tongeek": {
+       "chuukese": "Kosap oput án chókkewe mi sissileek me tongeek kapasen apúng.",
+       "english": "Do not reject sincere words of commendation from those who know you and love you.",
+       "citation": "w25 November p. 22-27",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025644#p26",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025644#p26"
+      },
+      "álisi": {
+       "chuukese": "Atun ewe alúwél King Salomon a meefi pwe ese kii ngeni ewe wis Jiowa a ewisa ngeni, iwe a tingormaw ngeni i an epwe álisi.—1 King 3:7-9.",
+       "english": "When young King Solomon felt overwhelmed by the responsibility God gave him, he petitioned Jehovah for help.— 1 Ki. 3:7-9.",
+       "citation": "w25 October p. 18-23",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025603#p84",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025603#p84"
+      },
+      "tongei": {
+       "chuukese": "Ka eáni ena kefil pokiten ka silei i me tongei i.",
+       "english": "You made that decision because you came to know and love him.",
+       "citation": "w25 August p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025521#p7",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025521#p7"
+      },
+      "álisikich": {
+       "chuukese": "Ifa Ussun Jiowa A Álisikich le Likiitú?",
+       "english": "How Jehovah Helps Us to Endure",
+       "citation": "w25 August p. 2-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025520#p3",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025520#p3"
+      },
+      "tongekich": {
+       "chuukese": "Met a tongeni álisikich le lúkú pwe Jiowa a tongekich?",
+       "english": "What can help us to accept Jehovah’s love?",
+       "citation": "w25 August p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025521#p32",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025521#p32"
+      },
+      "álisikem": {
+       "chuukese": "Iwe nge, ekkewe lesen áúa káé a álisikem le akkamwéchú ám pwapwa.",
+       "english": "However, the lessons we had learned helped us to keep our joy.",
+       "citation": "w25 June p. 26-31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025446#p24",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025446#p24"
+      },
+      "tongekem": {
+       "chuukese": "Pwiich kewe lón ám we áeúin mwichefel lón Brooklyn Spanish, ra fókkun tongekem.",
+       "english": "The brothers and sisters in our first congregation, Brooklyn Spanish, opened their hearts to us.",
+       "citation": "w25 July p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025482#p19",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025482#p19"
+      },
+      "álisikemi": {
+       "chuukese": "Met a tongeni álisikemi pwe masouen ámi we rán epwe ésúúfél?",
+       "english": "What can help you to stay in control of what takes place at your wedding reception?",
+       "citation": "w25 December p. 20-25",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025685#p75",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025685#p75"
+      },
+      "tongekemi": {
+       "chuukese": "Ahmadu, a apasa: “Inaamwo iká néúm na ese unusen weweiti úkúúkún met áúa pennúkúóló pwe áúpwe túmúnú, nge áúa fókkun pwapwa atun a erenikem an kilisou are atun a achocho le makkeetiw ei kapas ‘Úa tongekemi.’”",
+       "english": "He says: “Even though she may not fully understand the magnitude of the sacrifices we make to care for her, joy wells up in my heart when she expresses appreciation for us or when she scribbles down the words ‘I love you.’”",
+       "citation": "w25 November p. 10-15",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025642#p15",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025642#p15"
+      },
+      "álisiir": {
+       "chuukese": "Ifa ussun chiener kewe Chón Kraist ra álisiir?",
+       "english": "How did fellow worshippers help them?",
+       "citation": "mwb25 September p. 14-15",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025328#p38",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025328#p38"
+      },
+      "tongeer": {
+       "chuukese": "Iei met emén mwán mi ásimaw itan Michael a apasa: “Atun úa iótek fán iten met mi lamot ngeni ekkewe ekkóch, a lapóló ái weweiti met ra likiitú fan, me ina met a alapaaló ái tongeer.",
+       "english": "An elder named Michael says: “When I pray for others about their needs, I become more aware of the struggles that they face and this deepens my love for them.",
+       "citation": "w25 October p. 24-29",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025604#p13",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025604#p13"
+      }
+     }
+    },
+    {
+     "type": "text",
+     "text": "For him, her or it nothing is added. The same endings join ngeni (to) and seni (from): ngeniei \"to me\", ngenikich \"to us\"."
+    },
+    {
+     "type": "examples",
+     "title": "Examples",
+     "items": [
+      {
+       "chuukese": "Met a álisiei?",
+       "literal": "what it help-me",
+       "english": "What helped me?",
+       "citation": "w25 August p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025526#p8",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025526#p8"
+      },
+      {
+       "chuukese": "Ifa ussun chiener kewe Chón Kraist ra álisiir?",
+       "literal": "how friends-their the-many person-of Christ they help-them",
+       "english": "How did fellow worshippers help them?",
+       "citation": "mwb25 September p. 14-15",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025328#p38",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025328#p38"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "directions",
+   "title": "Which way it goes",
+   "category": "Morphology",
+   "summary": "Short endings show the direction of an action.",
+   "blocks": [
+    {
+     "type": "table",
+     "columns": [
+      "Ending",
+      "Direction",
+      "With fei- (go)",
+      "With uwe- (carry)"
+     ],
+     "rows": [
+      [
+       "-to",
+       "toward here",
+       "feito",
+       "uweato"
+      ],
+      [
+       "-ló",
+       "away, or completely",
+       "feiló",
+       "uwealó"
+      ],
+      [
+       "-tá",
+       "up",
+       "feitá",
+       ""
+      ],
+      [
+       "-tiw",
+       "down",
+       "feitiw",
+       "uweatiw"
+      ],
+      [
+       "-long",
+       "in",
+       "feilong",
+       "uwealong"
+      ],
+      [
+       "-wu",
+       "out",
+       "feiliwu",
+       "uwawu"
+      ]
+     ],
+     "chuukese": [
+      2,
+      3
+     ],
+     "sources": {
+      "feito": {
+       "chuukese": "Pwata sia tongeni lúkúlúk wóón ekkewe kapasen emmwen mi feito seni án Jiowa we mwicheich?",
+       "english": "Why can we trust direction from Jehovah’s organization?",
+       "citation": "mwb25 March p. 2-16",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025081#p35",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025081#p35"
+      },
+      "uweato": {
+       "chuukese": "Are, ka tongeni etiwa emén mwán chinnap an epwe fituk le káé ngeni noum chón káé, are pwal mwo nge uweato lón imwan we pwe oupwe káé ren?",
+       "english": "Or could you offer to take an older brother on a Bible study, perhaps even conducting the study at his home?",
+       "citation": "w25 November p. 2-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025640#p26",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025640#p26"
+      },
+      "feiló": {
+       "chuukese": "Iwe nge, ese feiló ren me tingorei.",
+       "english": "But she did not approach him directly.",
+       "citation": "w25 November p. 22-27",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025644#p13",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025644#p13"
+      },
+      "uwealó": {
+       "chuukese": "Ewe tokter a ereni Mats, “Kopwe uwealó seni lón ei fénú lón ei rán ikenái!”",
+       "english": "The doctor told Mats, “Take her out of this country today!”",
+       "citation": "w25 September p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025562#p22",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025562#p22"
+      },
+      "feitá": {
+       "chuukese": "Iir rese weweiti pwe Jises a fósun ar repwe feitá láng.",
+       "english": "They did not grasp that Jesus was speaking about their going to heaven.",
+       "citation": "w25 June p. 20-25",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025445#p30",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025445#p30"
+      },
+      "feitiw": {
+       "chuukese": "Ifa ewe popun mi kon aúchea án Jises feitiw fénúfan?",
+       "english": "What other more important reason was involved?",
+       "citation": "w25 May p. 26-31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025405#p48",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025405#p48"
+      },
+      "uweatiw": {
+       "chuukese": "Lupwen chienan kewe chón lúkú ra silei ussun ei, ra uweatiw ngeni Seseria me ra tiinaaló ngeni Tarsus.",
+       "english": "When the brothers found out about this, they brought him down to Caes·a·rea and sent him off to Tarsus.",
+       "citation": "Acts 9:30, NWT",
+       "link": "https://wol.jw.org/chk/wol/b/r303/lp-te/nwt/44/9#study=discover&v=44:9:30",
+       "link_en": "https://wol.jw.org/en/wol/b/r1/lp-e/nwtsty/44/9#study=discover&v=44:9:30"
+      },
+      "feilong": {
+       "chuukese": "Ewe soumakken Än Salomon Köl a pwal makkeei ei: “Eman aramas mi mirit a küna ewe feiengau mi feito o opola, nge ekewe chon wewemang ra chök feilong lon o feiengau.”—SF 22:3.",
+       "english": "The inspired writer of Song of Solomon also wrote: “The shrewd one sees the danger and conceals himself, but the inexperienced keep right on going and suffer the consequences.”— Pr 22:3.",
+       "citation": "mwb25 November p. 6-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025403#p33",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025403#p33"
+      },
+      "uwealong": {
+       "chuukese": "Pún ese wor och mettóch sia uwealong lón fénúfan, me ese wor och mettóch sipwe pwal uwawu seni.",
+       "english": "For we have brought nothing into the world, and neither can we carry anything out.",
+       "citation": "1 Tim. 6:7, NWT",
+       "link": "https://wol.jw.org/chk/wol/b/r303/lp-te/nwt/54/6#study=discover&v=54:6:7",
+       "link_en": "https://wol.jw.org/en/wol/b/r1/lp-e/nwtsty/54/6#study=discover&v=54:6:7"
+      },
+      "feiliwu": {
+       "chuukese": "Lupwen a fichifich wóón ewe asam, emén chón angang fépwúl itan Rota a feiliwu pwe epwe ppii ié na.",
+       "english": "When he knocked at the door of the gateway, a servant girl named Rhoda came to answer the call.",
+       "citation": "Acts 12:13, NWT",
+       "link": "https://wol.jw.org/chk/wol/b/r303/lp-te/nwt/44/12#study=discover&v=44:12:13",
+       "link_en": "https://wol.jw.org/en/wol/b/r1/lp-e/nwtsty/44/12#study=discover&v=44:12:13"
+      },
+      "uwawu": {
+       "chuukese": "Met a lamot oupwe chemeni atun ekkewe ekkóch repwe uwawu meefier are féri minen apwapwa?",
+       "english": "What should a couple keep in mind about speeches or other entertainment during their reception?",
+       "citation": "w25 December p. 20-25",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025685#p57",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025685#p57"
+      }
+     }
+    },
+    {
+     "type": "text",
+     "text": "Go in is usually tolong, and go out is usually towu. The ending ‑ló often means that the action is finished or complete, as in omusaaló, \"forgive\"."
+    },
+    {
+     "type": "examples",
+     "title": "Examples",
+     "items": [
+      {
+       "chuukese": "Iir rese weweiti pwe Jises a fósun ar repwe feitá láng.",
+       "literal": "they they-not understand that Jesus he speak-of their they-will go-up heaven",
+       "english": "They did not grasp that Jesus was speaking about their going to heaven.",
+       "citation": "w25 June p. 20-25",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025445#p30",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025445#p30"
+      },
+      {
+       "chuukese": "Iwe, ra lu seni Misia me feitiw ngeni Troas.",
+       "literal": "so they pass from Mysia and go-down to Troas",
+       "english": "So they passed by Mysi·a and came down to Troas.",
+       "citation": "Acts 16:8, NWT",
+       "link": "https://wol.jw.org/chk/wol/b/r303/lp-te/nwt/44/16#study=discover&v=44:16:8",
+       "link_en": "https://wol.jw.org/en/wol/b/r1/lp-e/nwtsty/44/16#study=discover&v=44:16:8"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "building",
+   "title": "Building new words",
+   "category": "Morphology",
+   "summary": "Pieces added to the front or the end of a word change its meaning in regular ways.",
+   "blocks": [
+    {
+     "type": "table",
+     "columns": [
+      "Ending",
+      "Adds",
+      "Example",
+      "Meaning"
+     ],
+     "rows": [
+      [
+       "-fengen",
+       "together, each other",
+       "tongfengen",
+       "love one another"
+      ],
+      [
+       "-fesen",
+       "apart",
+       "kinikinfesen",
+       "divided"
+      ],
+      [
+       "-sefál",
+       "again",
+       "liwinsefál",
+       "come back again"
+      ],
+      [
+       "-éch",
+       "well, good",
+       "etiwaéchúúr",
+       "welcome them warmly"
+      ],
+      [
+       "-ngaw",
+       "bad, not",
+       "pwúngúngaw",
+       "not right, injustice"
+      ],
+      [
+       "-fichi",
+       "properly",
+       "silefichi",
+       "know well"
+      ],
+      [
+       "-lap",
+       "great, main",
+       "mwichelap",
+       "convention"
+      ],
+      [
+       "-mmang",
+       "slow",
+       "wewemmang",
+       "slow to understand"
+      ],
+      [
+       "-n, -en",
+       "of",
+       "kapasen",
+       "words of"
+      ]
+     ],
+     "chuukese": [
+      2
+     ],
+     "title": "At the end",
+     "sources": {
+      "tongfengen": {
+       "chuukese": "Pwata a lamot ach sipwe pwáári ach tongfengen lefilach me awasélaéch iei?",
+       "english": "Why is it vital to cultivate brotherly love and hospitality now?",
+       "citation": "w25 May p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025403#p70",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025403#p70"
+      },
+      "kinikinfesen": {
+       "chuukese": "Met a tongeni efisi kinikinfesen lefilach?",
+       "english": "What could create divisions among us?",
+       "citation": "w25 April p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025362#p59",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025362#p59"
+      },
+      "liwinsefál": {
+       "chuukese": "Iwe, atun úa liwinsefál, unusen chón ewe mwichefel ra etiwaéchúkem me pwúlúwei we.",
+       "english": "When I was reinstated, the entire congregation warmly received me and my family.",
+       "citation": "w25 November p. 16-21",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025643#p25",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025643#p25"
+      },
+      "etiwaéchúúr": {
+       "chuukese": "Kapwong ngeni ekkewe mineféto mi fiti ewe Áchechchem me etiwaéchúúr.",
+       "english": "Greet new ones at the Memorial and make them feel welcome.",
+       "citation": "w25 January p. 26-31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025244#p79",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025244#p79"
+      },
+      "pwúngúngaw": {
+       "chuukese": "Pwata sia letipengaw ren féfférún pwúngúngaw?",
+       "english": "Why does injustice disturb us so much?",
+       "citation": "w25 September p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025561#p29",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025561#p29"
+      },
+      "silefichi": {
+       "chuukese": "Met sia silefichi ussun Jiowa?",
+       "english": "What do we know with certainty about Jehovah?",
+       "citation": "w25 June p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025444#p78",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025444#p78"
+      },
+      "mwichelap": {
+       "chuukese": "Fichi ei VIDEO Epwe Wor Kinamwe! (Kél fán Iten 2022 Mwichelap).",
+       "english": "Play the VIDEO Peace at Last! (2022 Convention Song).",
+       "citation": "mwb25 July p. 14-15",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025248#p45",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025248#p45"
+      },
+      "wewemmang": {
+       "chuukese": "pún rese weweiti weween ekkewe pilawa, nge letiper a chúen wewemmang.",
+       "english": "for they had not grasped the meaning of the loaves, but their hearts continued dull in understanding.",
+       "citation": "Mark 6:52, NWT",
+       "link": "https://wol.jw.org/chk/wol/b/r303/lp-te/nwt/41/6#study=discover&v=41:6:52",
+       "link_en": "https://wol.jw.org/en/wol/b/r1/lp-e/nwtsty/41/6#study=discover&v=41:6:52"
+      },
+      "kapasen": {
+       "chuukese": "Pwata a lamot óm kopwe etiwa kapasen apúng?",
+       "english": "Why should you accept words of commendation?",
+       "citation": "w25 November p. 22-27",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025644#p73",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025644#p73"
+      }
+     }
+    },
+    {
+     "type": "table",
+     "columns": [
+      "Plain word",
+      "Meaning",
+      "With a- or e-",
+      "Meaning"
+     ],
+     "rows": [
+      [
+       "manaw",
+       "life, live",
+       "amanaw",
+       "save, rescue"
+      ],
+      [
+       "péchékkúl",
+       "strong",
+       "apéchékkúla",
+       "strengthen"
+      ],
+      [
+       "sukul",
+       "school",
+       "asukula",
+       "train, teach"
+      ],
+      [
+       "feiéch",
+       "blessing",
+       "efeiéchú",
+       "bless"
+      ],
+      [
+       "silei",
+       "know",
+       "esilei",
+       "make known"
+      ],
+      [
+       "tipeeú",
+       "unity",
+       "etipeeú",
+       "agreement"
+      ],
+      [
+       "ffat",
+       "clear",
+       "affata",
+       "make clear"
+      ]
+     ],
+     "chuukese": [
+      0,
+      2
+     ],
+     "title": "At the front: to make it so",
+     "sources": {
+      "manaw": {
+       "chuukese": "Áeúin, sia tongeni eáni eú manaw mi múrinné.",
+       "english": "First, it gives us a fulfilling purpose in life.",
+       "citation": "w25 April p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025361#p16",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025361#p16"
+      },
+      "amanaw": {
+       "chuukese": "Oruuan, ewe it Jises a wewe ngeni “Jiowa ewe Chón Amanaw.”",
+       "english": "Additionally, the name Jesus means “Jehovah Is Salvation.”",
+       "citation": "w25 May p. 20-25",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025404#p14",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025404#p14"
+      },
+      "péchékkúl": {
+       "chuukese": "Ifa ussun Marta a pwáári pwe a péchékkúl an lúkú lón ewe manawsefál?",
+       "english": "How did Martha display strong faith in the resurrection?",
+       "citation": "mwb25 September p. 12-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025327#p35",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025327#p35"
+      },
+      "apéchékkúla": {
+       "chuukese": "Ifa ussun ena wokisin a apéchékkúla óm lúkú pwe Jiowa epwe ataweei osupwangen chókkewe mi fel ngeni i fansoun meinisin?",
+       "english": "How does this verse strengthen your faith that Jehovah will always care for the needs of his family of worshippers?",
+       "citation": "mwb25 May p. 2-3",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025161#p37",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025161#p37"
+      },
+      "sukul": {
+       "chuukese": "Wisom a tongeni léllé ngeni wisen emén sense lón sukul.",
+       "english": "Your role can be compared to that of a school teacher.",
+       "citation": "w25 June p. 20-25",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025445#p13",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025445#p13"
+      },
+      "asukula": {
+       "chuukese": "Jises a asukula néún kewe chón káé ren pwisin an leenien áppirú.",
+       "english": "Jesus used this powerful tool to teach his disciples.",
+       "citation": "mwb25 January p. 2-3",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025001#p30",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025001#p30"
+      },
+      "feiéch": {
+       "chuukese": "Makkeetiw eú pwóróus seni Paipel a ffatoló weween me ifa ussun sa feiéch seni.—SF 4:18.",
+       "english": "Write down an example of progressive spiritual enlightenment and the blessings that have resulted.— Pr 4:18",
+       "citation": "mwb25 November p. 12-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025407#p30",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025407#p30"
+      },
+      "efeiéchú": {
+       "chuukese": "Iwe, ka tongeni eáni eú kefil Jiowa epwe efeiéchú.",
+       "english": "Then you can reach a decision that Jehovah will bless.",
+       "citation": "w25 January p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025242#p22",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025242#p22"
+      },
+      "silei": {
+       "chuukese": "Ifa ussun sia silei pwe Jiowa a limetaló ach kewe tipis?",
+       "english": "How do we know that Jehovah wipes out our sins?",
+       "citation": "w25 February p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025291#p33",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025291#p33"
+      },
+      "esilei": {
+       "chuukese": "Ifa ussun Jises a esilei iten Jiowa we ngeni néún kewe chón káé?",
+       "english": "How did Jesus make Jehovah’s name known to his disciples?",
+       "citation": "w25 May p. 20-25",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025404#p32",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025404#p32"
+      },
+      "tipeeú": {
+       "chuukese": "Ifa ussun sia tongeni álisaatá ach tipeeú lefilach?",
+       "english": "How can we promote unity?",
+       "citation": "w25 April p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025362#p33",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025362#p33"
+      },
+      "etipeeú": {
+       "chuukese": "Me a tongeni mecheres an epwe ta ewe etipeeú le awora kinamwe.",
+       "english": "And peace agreements are easily broken.",
+       "citation": "wp25 Na. 1 p. 6-8",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025005#p10",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025005#p10"
+      },
+      "ffat": {
+       "chuukese": "A ffat pwe Jiowa a silei pwe sia tongeni ú ngeni mochenich mi ngaw.",
+       "english": "Clearly, Jehovah does not view us as powerless in our fight against wrong desires.",
+       "citation": "w25 August p. 20-25",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025525#p12",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025525#p12"
+      },
+      "affata": {
+       "chuukese": "Pwata a eú alen tipáchem án rúúemén mi kammwetfengen repwe affata me mwan met repwe féri me met resap féri atun ra pwáári tong lefiler, áwewe chék ren ar kamwéchúpéú me kiis?",
+       "english": "Why is it wise for a couple to discuss in advance clear limits on expressions of affection, such as holding hands and kissing?",
+       "citation": "mwb25 March p. 4-5",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025083#p38",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025083#p38"
+      }
+     }
+    },
+    {
+     "type": "table",
+     "columns": [
+      "Plain word",
+      "Meaning",
+      "Doubled",
+      "Meaning"
+     ],
+     "rows": [
+      [
+       "féri",
+       "do",
+       "féfféri",
+       "doing, do regularly"
+      ],
+      [
+       "káé",
+       "study",
+       "kákkáé",
+       "keep studying"
+      ],
+      [
+       "nóm",
+       "be at, stay",
+       "nónnóm",
+       "be staying, living"
+      ],
+      [
+       "kútta",
+       "search",
+       "kúkkútta",
+       "keep searching"
+      ],
+      [
+       "angang",
+       "work",
+       "akkangang",
+       "keep working"
+      ]
+     ],
+     "chuukese": [
+      0,
+      2
+     ],
+     "title": "Doubling: to keep on doing it",
+     "sources": {
+      "féri": {
+       "chuukese": "Met sia tongeni féri pwe sipwe pwapwasefál?",
+       "english": "How can we recover our joy when we lose it?",
+       "citation": "w25 October p. 6-11",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025601#p31",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025601#p31"
+      },
+      "féfféri": {
+       "chuukese": "Áwewe chék ren met a féfféri iei.",
+       "english": "Consider what he is busy doing.",
+       "citation": "w25 January p. 20-25",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025243#p20",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025243#p20"
+      },
+      "káé": {
+       "chuukese": "Mi tufich ach sipwe pwapwaiti le káé Paipel?",
+       "english": "Is it possible for us to learn to enjoy Bible study?",
+       "citation": "mwb25 July p. 11-16",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025246#p32",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025246#p32"
+      },
+      "kákkáé": {
+       "chuukese": "Ifa ussun ach kákkáé Paipel epwe álisikich le likiitú?",
+       "english": "How can studying the Bible help us endure?",
+       "citation": "w25 August p. 2-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025520#p53",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025520#p53"
+      },
+      "nóm": {
+       "chuukese": "Sepulon a nóm lefilen ewe Setin Kalili me ewe Setin Mediterranean.—Jos. 19:10-16.",
+       "english": "Zebulun resided in the north between the Sea of Galilee and the Mediterranean.— Josh. 19:10-16.",
+       "citation": "w25 June p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025441#p90",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025441#p90"
+      },
+      "nónnóm": {
+       "chuukese": "Pwal ina ussun ren Timoty, ussun i a nónnóm ren seman kewe me inan atun Paul a etiwa an epwe fiti lón ewe angangen afalafal.",
+       "english": "Similarly, Timothy was likely living with his parents when he was invited by Paul to join him in the preaching work.",
+       "citation": "w25 April p. 26-31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025366#p8",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025366#p8"
+      },
+      "kútta": {
+       "chuukese": "c Ren óm kopwe silei iten chienach kewe mi kalapus, kopwe kútta wóón jw.org ei itelap “Jehovah’s Witnesses Imprisoned for Their Faith—By Location.”",
+       "english": "c To find the names of our imprisoned fellow believers, search on jw.org “Jehovah’s Witnesses Imprisoned for Their Faith—By Location.”",
+       "citation": "w25 October p. 24-29",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025604#p40",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025604#p40"
+      },
+      "kúkkútta": {
+       "chuukese": "Ámi kana kúkkún me sáráfé, oua sani le kúkkútta faw aúchea mi ireeló fán pwúl?",
+       "english": "Young ones, do you like the idea of searching for a hidden treasure?",
+       "citation": "mwb25 January p. 14-15",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025008#p30",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025008#p30"
+      },
+      "angang": {
+       "chuukese": "Isakar a angang weires fán iten feiéchún ewe mwú.—Souk. 5:15; 1 King 4:1, 7, 17.",
+       "english": "Issachar worked hard for the benefit of the nation.— Judg. 5:15; 1 Ki. 4:1, 7, 17.",
+       "citation": "w25 June p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025441#p98",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025441#p98"
+      },
+      "akkangang": {
+       "chuukese": "Iká ka fen akkangang ngeni Jiowa ren langattam fansoun, iwe ka tongeni apwóróusa met Jiowa a féri fán itom are fán iten ekkewe ekkóch.",
+       "english": "If you have been serving Jehovah for a long time, you too can speak from experience about the rewards of doing so.",
+       "citation": "w25 December p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025686#p14",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025686#p14"
+      }
+     }
+    },
+    {
+     "type": "table",
+     "columns": [
+      "First word",
+      "Makes",
+      "Example",
+      "Meaning"
+     ],
+     "rows": [
+      [
+       "chón",
+       "a person who",
+       "chón angang",
+       "worker, servant"
+      ],
+      [
+       "sou-",
+       "one whose role it is",
+       "soukapwúng",
+       "judge"
+      ],
+      [
+       "leenien",
+       "a place for",
+       "leenien angang",
+       "workplace"
+      ],
+      [
+       "minen",
+       "a thing for",
+       "minen álillis",
+       "helpful thing, aid"
+      ],
+      [
+       "mi",
+       "that is, who is",
+       "mi enlet",
+       "true"
+      ]
+     ],
+     "chuukese": [
+      0,
+      2
+     ],
+     "title": "Before another word",
+     "sources": {
+      "chón": {
+       "chuukese": "Kopwe ekieki pwe en ka ussun emén chón kút kolt.",
+       "english": "In a sense, you are like a person who pans for gold.",
+       "citation": "w25 January p. 20-25",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025243#p24",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025243#p24"
+      },
+      "chón angang": {
+       "chuukese": "Ikkefa Ekkewe Feiéch A Apwapwaai Néún Kot Kewe Chón Angang?",
+       "english": "What Blessings Make God’s Servants Rich?",
+       "citation": "mwb25 March p. 12-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025089#p27",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025089#p27"
+      },
+      "soukapwúng": {
+       "chuukese": "Atun Denise a wes le fós, ena soukapwúng a poputá le kechiw.",
+       "english": "When she finished speaking, the judge broke down in tears.",
+       "citation": "w25 February p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025292#p8",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025292#p8"
+      },
+      "leenien": {
+       "chuukese": "Án Jiowa we mwicheich a pwal awora ekkewe leenien mwiich pwe aramas repwe tongeni mwichfengen ie me alapaaló ar káé ussun án Kot tong.",
+       "english": "The organization also helps provide modest places of worship where people can gather together to learn more about God’s love for them.",
+       "citation": "w25 November p. 16-21",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025643#p21",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025643#p21"
+      },
+      "leenien angang": {
+       "chuukese": "Ifa ussun kopwe pwáári súfél ngeni chókkewe lón óm leenien angang?",
+       "english": "How can you show respect for those at work?",
+       "citation": "w25 September p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025565#p27",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025565#p27"
+      },
+      "minen": {
+       "chuukese": "En eú minen chepetek ngeniei, pún óm ekiek, esap án Kot ekiek nge án aramas.” (Mat. 16:23)",
+       "english": "You are a stumbling block to me, because you think, not God’s thoughts, but those of men.” (Matt. 16:23)",
+       "citation": "w25 March p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025321#p13",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025321#p13"
+      },
+      "minen álillis": {
+       "chuukese": "Ikkefa ekkewe minen álillis mi kawor a tongeni álisuk le kúna pélúwen óm kewe kapas eis?",
+       "english": "What tools can you use to find the answers?",
+       "citation": "mwb25 January p. 14-15",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025008#p33",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025008#p33"
+      },
+      "mi": {
+       "chuukese": "Met Jiowa a pwonei ngeni chókkewe mi fel ngeni?",
+       "english": "What promise does Jehovah make to his worshippers?",
+       "citation": "mwb25 January p. 5-16",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025003#p36",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025003#p36"
+      },
+      "mi enlet": {
+       "chuukese": "Ifa Ussun Kopwe Emén Chiechi mi Enlet?",
+       "english": "How to Be a True Friend",
+       "citation": "w25 February p. 28-29",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025295#p1",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025295#p1"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "etymology",
+   "title": "Where words come from",
+   "category": "Etymology",
+   "summary": "Many Chuukese words are small pictures. Take them apart and the meaning shows.",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "A piece with a hyphen is found only inside other words; the rest also stand alone on wol.jw.org. Tip‑ is the mind or feelings, as in letip, heart. \"Likely\" marks a reading that a speaker should confirm."
+    },
+    {
+     "type": "table",
+     "columns": [
+      "Word",
+      "Pieces",
+      "Literally",
+      "On wol.jw.org",
+      "Seen",
+      "How sure"
+     ],
+     "rows": [
+      [
+       "tipeeú",
+       "tip‑ + eú",
+       "one mind",
+       "unity",
+       "155",
+       "Clear"
+      ],
+      [
+       "tipetekison",
+       "tip‑ + tekison",
+       "lowly mind",
+       "humility, modesty",
+       "110",
+       "Clear"
+      ],
+      [
+       "tipemecheres",
+       "tip‑ + mecheres",
+       "easy mind",
+       "reasonable",
+       "67",
+       "Clear"
+      ],
+      [
+       "tipepwora",
+       "tip‑ + pwora",
+       "brave mind",
+       "courage",
+       "13",
+       "Clear"
+      ],
+      [
+       "tipefesen",
+       "tip‑ + ‑fesen",
+       "minds apart",
+       "division",
+       "29",
+       "Clear"
+      ],
+      [
+       "letipengaw",
+       "letip + ngaw",
+       "bad heart",
+       "grief, misery",
+       "18",
+       "Clear"
+      ],
+      [
+       "letipechou",
+       "letip + chou",
+       "heavy heart",
+       "deep sadness",
+       "62",
+       "Clear"
+      ]
+     ],
+     "chuukese": [
+      0
+     ],
+     "title": "Mind and heart",
+     "sources": {
+      "tipeeú": {
+       "chuukese": "Ifa ussun sia tongeni álisaatá ach tipeeú lefilach?",
+       "english": "How can we promote unity?",
+       "citation": "w25 April p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025362#p33",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025362#p33"
+      },
+      "tipetekison": {
+       "chuukese": "Iká sia tipetekison, met sipwe mirititi?",
+       "english": "If we are modest, what do we recognize?",
+       "citation": "w25 December p. 31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025687#p11",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025687#p11"
+      },
+      "tipemecheres": {
+       "chuukese": "A pwal lamot ngeni ekkewe mwán mi ásimaw ar repwe tipemecheres.",
+       "english": "Christian elders too must be reasonable.",
+       "citation": "w25 December p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025684#p17",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025684#p17"
+      },
+      "tipepwora": {
+       "chuukese": "Kopwe apilükülükü ewe Samol mi Lapalap, kopwe pöchökül o tipepwora.",
+       "english": "Hope in Jehovah; be courageous and strong of heart.",
+       "citation": "w25 August p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025526#p38",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025526#p38"
+      },
+      "tipefesen": {
+       "chuukese": "A tongeni emmwen ngeni ánini me tipefesen.",
+       "english": "It can lead to quarreling and divisions",
+       "citation": "mwb25 March p. 14-15",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025090#p33",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025090#p33"
+      },
+      "letipengaw": {
+       "chuukese": "Pwata sia letipengaw ren féfférún pwúngúngaw?",
+       "english": "Why does injustice disturb us so much?",
+       "citation": "w25 September p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025561#p29",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025561#p29"
+      },
+      "letipechou": {
+       "chuukese": "Ewer, a fókkun letipechou.",
+       "english": "Understandably, she was deeply depressed.",
+       "citation": "w25 May p. 2-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025400#p18",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025400#p18"
+      }
+     }
+    },
+    {
+     "type": "table",
+     "columns": [
+      "Word",
+      "Pieces",
+      "Literally",
+      "On wol.jw.org",
+      "Seen",
+      "How sure"
+     ],
+     "rows": [
+      [
+       "soufós",
+       "sou‑ + fós",
+       "one who speaks",
+       "prophet",
+       "186",
+       "Clear"
+      ],
+      [
+       "soumak",
+       "sou‑ + mak",
+       "one who writes",
+       "writer",
+       "62",
+       "Clear"
+      ],
+      [
+       "souasor",
+       "sou‑ + asor",
+       "one who offers",
+       "priest",
+       "209",
+       "Clear"
+      ],
+      [
+       "soukapwúng",
+       "sou‑ + kapwúng",
+       "one who judges",
+       "judge",
+       "57",
+       "Clear"
+      ],
+      [
+       "soufiu",
+       "sou‑ + fiu",
+       "one who fights",
+       "soldier",
+       "121",
+       "Clear"
+      ],
+      [
+       "chón káé",
+       "chón + káé",
+       "person who studies",
+       "student, disciple",
+       "483",
+       "Clear"
+      ]
+     ],
+     "chuukese": [
+      0
+     ],
+     "title": "People",
+     "sources": {
+      "soufós": {
+       "chuukese": "Álleani Jeremaia 38:1-13 pwe kopwe silei met ka tongeni káé seni ewe soufós Jeremaia me ewe iunók Epet-melek ussun ewe mettóch pwora.",
+       "english": "Read Jeremiah 38:1-13 to learn about the courage shown by the prophet Jeremiah and the eunuch Ebed-melech.",
+       "citation": "w25 February p. 32",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025289#p3",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025289#p3"
+      },
+      "soumak": {
+       "chuukese": "Emén chón Rom soumak lón ena atun, a eita ngeni Jerusalem “eú telinimw mi fókkun iteféúló lón Éétiw.”",
+       "english": "A Roman author of that era called Jerusalem “by far the most famous city of the East.”",
+       "citation": "w25 May p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025403#p13",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025403#p13"
+      },
+      "souasor": {
+       "chuukese": "Met ekkewe souasor lón ewe imwenfel Jerusalem ra fér ngeni chchaan ekkewe ménún asor?",
+       "english": "In the first century, how did the temple priests dispose of blood from sacrificial animals?",
+       "citation": "w25 July p. 31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025483#p2",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025483#p2"
+      },
+      "soukapwúng": {
+       "chuukese": "Denise a tingorei ewe soukapwúng an epwe úméúméch ngeni ena mwán.",
+       "english": "Denise asked the judge to show mercy to the man.",
+       "citation": "w25 February p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025292#p8",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025292#p8"
+      },
+      "soufiu": {
+       "chuukese": "Ekkewe soufiu me chókkewe mi piin nóm lón maun ra silei úkúúkún áweiresin.",
+       "english": "Soldiers and civilians around the world know the tragic effects firsthand.",
+       "citation": "wp25 Na. 1 p. 3",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025003#p2",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025003#p2"
+      },
+      "chón káé": {
+       "chuukese": "Met ka tongeni féri iká a weires ngeni emén chón káé an epwe weweiti eú pwóróus?",
+       "english": "If a Bible student struggles with a point, what can you do?",
+       "citation": "w25 December p. 31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025687#p17",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025687#p17"
+      }
+     }
+    },
+    {
+     "type": "table",
+     "columns": [
+      "Word",
+      "Pieces",
+      "Literally",
+      "On wol.jw.org",
+      "Seen",
+      "How sure"
+     ],
+     "rows": [
+      [
+       "imwenfel",
+       "imwen + fel",
+       "house of worship",
+       "temple",
+       "142",
+       "Clear"
+      ],
+      [
+       "mwichefel",
+       "mwich + fel",
+       "holy meeting",
+       "congregation",
+       "242",
+       "Clear"
+      ],
+      [
+       "mwichelap",
+       "mwich + lap",
+       "great meeting",
+       "convention",
+       "22",
+       "Clear"
+      ],
+      [
+       "Leenien Mwiich",
+       "leenien + mwiich",
+       "place of meeting",
+       "Kingdom Hall",
+       "18",
+       "Clear"
+      ],
+      [
+       "leenien áppirú",
+       "leenien + áppirú",
+       "place to imitate",
+       "example",
+       "68",
+       "Clear"
+      ],
+      [
+       "ofesilap",
+       "ofes + lap",
+       "main office",
+       "headquarters",
+       "27",
+       "Clear"
+      ]
+     ],
+     "chuukese": [
+      0
+     ],
+     "title": "Places and gatherings",
+     "sources": {
+      "imwenfel": {
+       "chuukese": "Met ekkewe souasor lón ewe imwenfel Jerusalem ra fér ngeni chchaan ekkewe ménún asor?",
+       "english": "In the first century, how did the temple priests dispose of blood from sacrificial animals?",
+       "citation": "w25 July p. 31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025483#p2",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025483#p2"
+      },
+      "mwichefel": {
+       "chuukese": "Ifa ussun sia tongeni álisi ekkewe chinnap lón ach mwichefel?",
+       "english": "How can we support older ones in the congregation?",
+       "citation": "w25 November p. 2-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025640#p33",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025640#p33"
+      },
+      "mwichelap": {
+       "chuukese": "Fichi ei VIDEO Epwe Wor Kinamwe! (Kél fán Iten 2022 Mwichelap).",
+       "english": "Play the VIDEO Peace at Last! (2022 Convention Song).",
+       "citation": "mwb25 July p. 14-15",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025248#p45",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025248#p45"
+      },
+      "Leenien Mwiich": {
+       "chuukese": "Pwal och, ach kewe Leenien Mwiich ese tokorárá me a mecheres ach sipwe káé lón.",
+       "english": "The auditorium is well-lit because we come to the Kingdom Hall to learn.",
+       "citation": "w25 September p. 20-25",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025566#p15",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025566#p15"
+      },
+      "leenien áppirú": {
+       "chuukese": "Met ka káé seni án Mark leenien áppirú?",
+       "english": "What have you learned from the example of Mark?",
+       "citation": "w25 April p. 26-31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025366#p31",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025366#p31"
+      },
+      "ofesilap": {
+       "chuukese": "Pwata úa álillis wóón ewe kapwúng lón Iurop nge úa angang lón án Chón Pwáraatá Jiowa we ofesilap lón New York, U.S.A.?",
+       "english": "How did I come to be involved in a legal case in Europe while serving at the World Headquarters of Jehovah’s Witnesses in New York, U.S.A.?",
+       "citation": "w25 July p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025482#p11",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025482#p11"
+      }
+     }
+    },
+    {
+     "type": "table",
+     "columns": [
+      "Word",
+      "Pieces",
+      "Literally",
+      "On wol.jw.org",
+      "Seen",
+      "How sure"
+     ],
+     "rows": [
+      [
+       "manawsefál",
+       "manaw + sefál",
+       "live again",
+       "resurrection",
+       "67",
+       "Clear"
+      ],
+      [
+       "apwúngú",
+       "a- + pwúng",
+       "make right",
+       "judge, rebuke",
+       "119",
+       "Clear"
+      ],
+      [
+       "limengaw",
+       "lime- + ngaw",
+       "clean, badly",
+       "unclean",
+       "73",
+       "Clear"
+      ],
+      [
+       "kapachelong",
+       "kapach + ‑long",
+       "added in",
+       "including",
+       "47",
+       "Clear"
+      ],
+      [
+       "feiéch",
+       "fei- + éch",
+       "go well",
+       "blessing",
+       "160",
+       "Likely"
+      ],
+      [
+       "feiengaw",
+       "fei- + ngaw",
+       "go badly",
+       "disaster, harm",
+       "88",
+       "Likely"
+      ],
+      [
+       "liwinimmang",
+       "liwin + mmang",
+       "slow return",
+       "debt",
+       "40",
+       "Likely"
+      ],
+      [
+       "itelap",
+       "it + lap",
+       "main name",
+       "theme",
+       "69",
+       "Likely"
+      ]
+     ],
+     "chuukese": [
+      0
+     ],
+     "title": "Ideas",
+     "sources": {
+      "manawsefál": {
+       "chuukese": "Pwata ka aúcheani ewe ápilúkúlúkún manawsefál?",
+       "english": "Why do you cherish the resurrection hope?",
+       "citation": "mwb25 September p. 12-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025327#p40",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025327#p40"
+      },
+      "apwúngú": {
+       "chuukese": "Met a álisi pwiich kewe lón ewe video ar resap apwúngú aramas ren napanaper me lúkún?",
+       "english": "What helped the Christians interviewed to avoid judging by outward appearance?",
+       "citation": "mwb25 November p. 14-15",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025408#p37",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025408#p37"
+      },
+      "limengaw": {
+       "chuukese": "Me ren ewe Allúk, i emén mi limengaw me emén mi attapa epwe pwal limengaw.",
+       "english": "Because her medical condition made her ceremonially unclean, anyone touching her would become unclean.",
+       "citation": "w25 November p. 22-27",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025644#p12",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025644#p12"
+      },
+      "kapachelong": {
+       "chuukese": "Ekkóch rese káé ar repwe nemeni meefier kapachelong ar repwe nemeni ar song.",
+       "english": "Other men were not taught to control their emotions, including their anger.",
+       "citation": "w25 January p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025241#p9",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025241#p9"
+      },
+      "feiéch": {
+       "chuukese": "Makkeetiw eú siwil mi fis lón án Jiowa we mwicheich me ekkewe feiéch sia kúna seni.—Ais 60:17.",
+       "english": "Write down an example of an organizational adjustment and the blessings that have resulted.— Isa 60:17",
+       "citation": "mwb25 November p. 12-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025407#p34",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025407#p34"
+      },
+      "feiengaw": {
+       "chuukese": "Ifa ussun sia tongeni álisi chókkewe mi toriir feiengaw watte?",
+       "english": "How can we help others who are affected by disasters?",
+       "citation": "mwb25 May p. 6-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025163#p39",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025163#p39"
+      },
+      "liwinimmang": {
+       "chuukese": "Atun sia tipis, ussun itá a wor ach liwinimmang ngeni Jiowa.",
+       "english": "When we sin, it is as if we incur a debt to Jehovah.",
+       "citation": "w25 February p. 2-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025290#p9",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025290#p9"
+      },
+      "itelap": {
+       "chuukese": "Lón eú me eú ekkeei itelap kisikis lón ei lesen sipwe káé: (1) ifa ussun án Paul we kapasen éúréúr a álisi ekkewe Chón Kraist le witiwiti “ewe [telinimw] epwe fférútá lón mwachkkan,” (2) ifa ussun Paul a ammólneeretá ngeni met epwele fis, me (3) ifa ussun an kapasen éúréúr a weneitikich lón ei fansoun.",
+       "english": "Each subheading in this article will consider: (1) how Paul’s inspired counsel helped first-century Christians to keep seeking “the [city] to come,” (2) how Paul prepared them for future events, and (3) how his counsel helps us today.",
+       "citation": "w25 May p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025403#p9",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025403#p9"
+      }
+     }
+    },
+    {
+     "type": "table",
+     "columns": [
+      "Word",
+      "Meaning",
+      "Seen"
+     ],
+     "rows": [
+      [
+       "tokter",
+       "doctor",
+       "32"
+      ],
+      [
+       "sukul",
+       "school",
+       "43"
+      ],
+      [
+       "sitowa",
+       "store",
+       "4"
+      ],
+      [
+       "tarakú",
+       "truck",
+       "6"
+      ],
+      [
+       "skuter",
+       "scooter",
+       "1"
+      ],
+      [
+       "moni",
+       "money",
+       "133"
+      ],
+      [
+       "kulók",
+       "clock, hour",
+       "74"
+      ],
+      [
+       "wiik",
+       "week",
+       "37"
+      ],
+      [
+       "minich",
+       "minute",
+       "3"
+      ],
+      [
+       "siip",
+       "sheep",
+       "135"
+      ],
+      [
+       "lamp",
+       "lamp",
+       "39"
+      ]
+     ],
+     "chuukese": [
+      0
+     ],
+     "title": "Words that came in from English",
+     "sources": {
+      "tokter": {
+       "chuukese": "Nge atun a wor chón fitiei, ewe tokter a fókkun álilliséch ngeniei.",
+       "english": "But when I am accompanied by someone, it makes all the difference in how the doctor deals with me.",
+       "citation": "w25 November p. 2-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025640#p25",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025640#p25"
+      },
+      "sukul": {
+       "chuukese": "A wor emén sáráfé are kúkkún mi kúna sóssót lón an sukul?",
+       "english": "Is a young one downcast, perhaps because of pressures he faces at school?",
+       "citation": "w25 October p. 24-29",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025604#p21",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025604#p21"
+      },
+      "sitowa": {
+       "chuukese": "Ekiseló mwirin, ena famili a angang rer, ra tingorei an epwe ló ren eú sitowa.",
+       "english": "Shortly thereafter, the family she worked for asked her to go to a store for them.",
+       "citation": "w25 May p. 2-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025400#p73",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025400#p73"
+      },
+      "tarakú": {
+       "chuukese": "Lupwen a 18 ierin, a ló ngeni eú fénú pwe epwe eáni angangen chón uwou ekkewe tarakú watte.",
+       "english": "At age 18, he went abroad to work as a truck driver.",
+       "citation": "w25 June p. 20-25",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025445#p17",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025445#p17"
+      },
+      "skuter": {
+       "chuukese": "Pokiten úa kan nóm lein telinimw, úa máirú atun úa kúna pwe wóón ei fénú a chék wor fitu imw mi kus konik lón me wor ar fiifi me a chék wor ákkáefóch tarakú are skuter.",
+       "english": "As a city boy, I was surprised to discover an island with little electricity, running water, or motorized transportation.",
+       "citation": "w25 February p. 20-24",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025286#p10",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025286#p10"
+      },
+      "moni": {
+       "chuukese": "MINNE KA TONGENI KÁÉ ATUN FAMILI FEL: Pwóróusfengen me óm we famili ussun met oua eáni ekiek ussun moni.— w24.06 13 ¶18.",
+       "english": "FAMILY WORSHIP IDEA: As a family, evaluate your attitude toward money.— w24.06 13 ¶18.",
+       "citation": "mwb25 September p. 3",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025322#p10",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025322#p10"
+      },
+      "kulók": {
+       "chuukese": "Atun Jises a nóm wóón fénúfan, ese mwo nge pwal silei “ewe kulók are rán.”",
+       "english": "Even Jesus, while on earth, did not know the “day and hour.”",
+       "citation": "w25 June p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025444#p11",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025444#p11"
+      },
+      "wiik": {
+       "chuukese": "Met ka sani seni ewe álleaan Paipel lón ei wiik?",
+       "english": "What spiritual gems from this week’s Bible reading would you like to share?",
+       "citation": "mwb25 January p. 2-3",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025001#p14",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025001#p14"
+      },
+      "minich": {
+       "chuukese": "Ka pwal tongeni erá: “Ren chék fitu minich, ka tongeni káé och mettóch epwe wesewesen álilliséch ngeni manawom.”",
+       "english": "You could add: “It doesn’t take a lot of time; 10 to 15 minutes is enough to learn something valuable.”",
+       "citation": "w25 September p. 20-25",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025566#p13",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025566#p13"
+      },
+      "siip": {
+       "chuukese": "NÉÚN Jiowa kewe siip ra fókkun aúchea me ren.",
+       "english": "JEHOVAH’S sheep are precious to him.",
+       "citation": "w25 September p. 2-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025560#p7",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025560#p7"
+      },
+      "lamp": {
+       "chuukese": "Kosap Tupuló ren “Ekewe Aramasangau Ra Usun Chök eu Lamp”",
+       "english": "Do Not Be Fooled by “the Lamp of the Wicked”",
+       "citation": "mwb25 May p. 4-5",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025162#p5",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025162#p5"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "counting",
+   "title": "Counting",
+   "category": "Numbers",
+   "summary": "The number changes with the kind of thing counted.",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Only the forms found in the collected wol.jw.org text are shown. A dash means that the form has not been seen there yet."
+    },
+    {
+     "type": "table",
+     "columns": [
+      "",
+      "Things in general",
+      "People, animals",
+      "Long things, vehicles",
+      "Flat things",
+      "Round things"
+     ],
+     "rows": [
+      [
+       "1",
+       "eú",
+       "emén",
+       "efóch",
+       "eché",
+       "eféú"
+      ],
+      [
+       "2",
+       "ruu",
+       "rúúemén",
+       "ruuofóch",
+       "—",
+       "—"
+      ],
+      [
+       "3",
+       "úlúngát",
+       "úlúmén",
+       "úlúfóch",
+       "—",
+       "—"
+      ],
+      [
+       "4",
+       "—",
+       "fémén",
+       "—",
+       "—",
+       "—"
+      ],
+      [
+       "5",
+       "nimu",
+       "nimmén",
+       "—",
+       "—",
+       "—"
+      ],
+      [
+       "6",
+       "wonu",
+       "wonomén",
+       "—",
+       "—",
+       "—"
+      ],
+      [
+       "7",
+       "fisu",
+       "fúmén",
+       "—",
+       "—",
+       "—"
+      ],
+      [
+       "8",
+       "wanú",
+       "wanimén",
+       "—",
+       "—",
+       "—"
+      ],
+      [
+       "10",
+       "engol",
+       "—",
+       "—",
+       "—",
+       "—"
+      ]
+     ],
+     "chuukese": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "sources": {
+      "eú": {
+       "chuukese": "Ifa ussun eú lesen are eú afalafal a tongeni álisikich?",
+       "english": "What can help us benefit from an article or a public talk?",
+       "citation": "w25 December p. 31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025687#p13",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025687#p13"
+      },
+      "emén": {
+       "chuukese": "Ereni ewe emén pwe ka omusaaló tipisin.",
+       "english": "Tell the person that you have forgiven him.",
+       "citation": "w25 February p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025292#p94",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025292#p94"
+      },
+      "efóch": {
+       "chuukese": "ANCHANGEI efóch mwoota mi nóm lemataw lón fansoun mélúmél.",
+       "english": "IMAGINE a boat in the middle of a turbulent storm.",
+       "citation": "w25 October p. 12-17",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025602#p7",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025602#p7"
+      },
+      "eché": {
+       "chuukese": "Fite ier mwirin, a toriei eché taropwe seni.",
+       "english": "Years later, I received an unexpected letter from him.",
+       "citation": "w25 June p. 26-31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025446#p20",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025446#p20"
+      },
+      "eféú": {
+       "chuukese": "Ám na kapas eis áúa eppiietá, a ussun chék ewe eféú faw mi nieló Koliat pokiten a unusen siwili ewe case.",
+       "english": "That single, unrehearsed question we asked, like the stone that sunk into Goliath’s head, was the turning point of the battle.",
+       "citation": "w25 July p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025482#p9",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025482#p9"
+      },
+      "ruu": {
+       "chuukese": "Josef a angei ewe álemwirien mwánichi, me néún kewe rúúemén át ra wiliiti ruu einangen Israel.—Jos. 14:4; 1 Kron. 5:1, 2.",
+       "english": "Joseph received the right of firstborn, and his two sons became two separate tribes.— Josh. 14:4; 1 Chron. 5:1, 2.",
+       "citation": "w25 June p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025441#p138",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025441#p138"
+      },
+      "rúúemén": {
+       "chuukese": "Josef a angei ewe álemwirien mwánichi, me néún kewe rúúemén át ra wiliiti ruu einangen Israel.—Jos. 14:4; 1 Kron. 5:1, 2.",
+       "english": "Joseph received the right of firstborn, and his two sons became two separate tribes.— Josh. 14:4; 1 Chron. 5:1, 2.",
+       "citation": "w25 June p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025441#p138",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025441#p138"
+      },
+      "ruuofóch": {
+       "chuukese": "Iwe ra apasa: “Samol, nengeni! ikkeei ruuofóch ketilas.” A ereniir: “A naf.”",
+       "english": "Then they said: “Lord, look! here are two swords.” He said to them: “It is enough.”",
+       "citation": "Luke 22:38, NWT",
+       "link": "https://wol.jw.org/chk/wol/b/r303/lp-te/nwt/42/22#study=discover&v=42:22:38",
+       "link_en": "https://wol.jw.org/en/wol/b/r1/lp-e/nwtsty/42/22#study=discover&v=42:22:38"
+      },
+      "úlúngát": {
+       "chuukese": "Ikkefa ekkewe úlúngát mettóch a tongeni álisikich le émúrinnéló ach iótek?",
+       "english": "What are three things that can make our personal prayers more meaningful?",
+       "citation": "w25 December p. 31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025687#p21",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025687#p21"
+      },
+      "úlúmén": {
+       "chuukese": "Met ka káé seni chienen Jop kewe úlúmén ren met kopwe túmúnuk seni atun ka fénéú emén?",
+       "english": "What did you learn from Job’s three companions regarding what to avoid when giving counsel?",
+       "citation": "w25 December p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025683#p27",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025683#p27"
+      },
+      "úlúfóch": {
+       "chuukese": "Apéchékkúla ewe Úlúfóch Sáál mi Rifengen",
+       "english": "Strengthen Your Threefold Cord",
+       "citation": "mwb25 September p. 8-9",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025325#p5",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025325#p5"
+      },
+      "fémén": {
+       "chuukese": "Lón ei lesen, sipwe ppii met Jekop a ereni néún kewe fémén mwán, iter Rupen, Simeon, Lifai, me Juta.",
+       "english": "In this article, we will consider what Jacob said to four of his sons: Reuben, Simeon, Levi, and Judah.",
+       "citation": "w25 June p. 2-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025440#p10",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025440#p10"
+      },
+      "nimu": {
+       "chuukese": "Ekkewe nimu maram áúa sukul lón ra chék mwittir, iwe áúa sochungio lón September 6, 1987.",
+       "english": "Five months flew by, and we graduated on September 6, 1987.",
+       "citation": "w25 June p. 26-31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025446#p17",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025446#p17"
+      },
+      "nimmén": {
+       "chuukese": "Akkomwan a chék wor nimmén Chón Kraist fefin lón Sofia, nge iei a wor tiu mwichefel!",
+       "english": "While at one time there were only five sisters in Sofia, we now have nine congregations!",
+       "citation": "w25 August p. 26-30",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025526#p29",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025526#p29"
+      },
+      "wonu": {
+       "chuukese": "Ren lap seni wonu maram, a nóm wóón chemotherapy.",
+       "english": "For over six months, he received chemotherapy.",
+       "citation": "w25 February p. 28-29",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025295#p8",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025295#p8"
+      },
+      "wonomén": {
+       "chuukese": "Mwirin, ewe ngún mi fel a ereniei ái úpwe fitiireló, úsapw fókkun tipemwárámwár. Nge chienei keei wonomén chón lúkú ra pwal fitiei, me áúa tolong lón imwen Kornelius we.",
+       "english": "Then the spirit told me to go with them, not doubting at all. But these six brothers also went with me, and we entered into the house of the man.",
+       "citation": "Acts 11:12, NWT",
+       "link": "https://wol.jw.org/chk/wol/b/r303/lp-te/nwt/44/11#study=discover&v=44:11:12",
+       "link_en": "https://wol.jw.org/en/wol/b/r1/lp-e/nwtsty/44/11#study=discover&v=44:11:12"
+      },
+      "fisu": {
+       "chuukese": "Ren lúkú, ewe ttitin Jeriko a tatiw mwirin án ekkewe aramas pwellifeili úkúúkún fisu rán.",
+       "english": "By faith the walls of Jeri·cho fell down after the people had marched around them for seven days.",
+       "citation": "Heb. 11:30, NWT",
+       "link": "https://wol.jw.org/chk/wol/b/r303/lp-te/nwt/58/11#study=discover&v=58:11:30",
+       "link_en": "https://wol.jw.org/en/wol/b/r1/lp-e/nwtsty/58/11#study=discover&v=58:11:30"
+      },
+      "fúmén": {
+       "chuukese": "Fúmén me lein chón órun kewe ra poputá le fiffiti ach kewe mwiich.",
+       "english": "Seven of her neighbors began attending congregation meetings.",
+       "citation": "w25 January p. 2-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025240#p21",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025240#p21"
+      },
+      "wanú": {
+       "chuukese": "Úa chemeni pwe me lekúkkúni úa kan fiti ái we famili le afalafal unusen rán, iwe fán ekkóch úa kan urumwot le erá pwe ú chék “auxiliary pioneer” me lón an wanú ieri!",
+       "english": "I remember that, as a child, I spent long days in the ministry with my family, so I sometimes jokingly say that I “auxiliary pioneered” at the age of eight!",
+       "citation": "w25 June p. 26-31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025446#p6",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025446#p6"
+      },
+      "wanimén": {
+       "chuukese": "Ekkewe lesen sia tongeni káé seni met Jekop a ereni néún kewe wanimén mwán me mwen an we epwele máló.",
+       "english": "Practical lessons from Jacob’s deathbed prophecy regarding eight of his sons.",
+       "citation": "w25 June p. 8-13",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025441#p6",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025441#p6"
+      },
+      "engol": {
+       "chuukese": "Ena mettóch a pwal léllé ngeni met a fis lón Isip lóóm mwirin ekkewe Engol Riáfféú.",
+       "english": "By way of comparison, consider what happened in ancient Egypt following the Ten Plagues.",
+       "citation": "w25 August p. 31",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025527#p7",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025527#p7"
+      }
+     }
+    },
+    {
+     "type": "examples",
+     "title": "Examples",
+     "items": [
+      {
+       "chuukese": "A wor ruu angang mi suuk.",
+       "literal": "it exist two work that open",
+       "english": "Two jobs are available.",
+       "citation": "w25 January p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025242#p21",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025242#p21"
+      },
+      {
+       "chuukese": "Jekop, i emén soufós.",
+       "literal": "Jacob he one-person prophet",
+       "english": "Jacob was a prophet.",
+       "citation": "w25 June p. 2-7",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025440#p9",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025440#p9"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spelling",
+   "title": "Sounds and spelling",
+   "category": "Pronunciation",
+   "summary": "Spelling has changed over the years, so the same word can look different.",
+   "blocks": [
+    {
+     "type": "table",
+     "columns": [
+      "Letter",
+      "Sounds like"
+     ],
+     "rows": [
+      [
+       "a",
+       "a in father"
+      ],
+      [
+       "á",
+       "a in hat"
+      ],
+      [
+       "e",
+       "e in egg"
+      ],
+      [
+       "é",
+       "u in but"
+      ],
+      [
+       "i",
+       "ee in feet"
+      ],
+      [
+       "o",
+       "o in over"
+      ],
+      [
+       "ó",
+       "o in on"
+      ],
+      [
+       "u",
+       "u in Luke"
+      ],
+      [
+       "ú",
+       "said like u, with the lips spread"
+      ]
+     ],
+     "chuukese": [],
+     "title": "Vowels"
+    },
+    {
+     "type": "table",
+     "columns": [
+      "Older publications",
+      "Newer publications",
+      "Meaning"
+     ],
+     "rows": [
+      [
+       "chommong",
+       "chómmóng",
+       "many"
+      ],
+      [
+       "luku",
+       "lúkú",
+       "believe, faith"
+      ],
+      [
+       "alisuk",
+       "álisuk",
+       "help you"
+      ]
+     ],
+     "chuukese": [
+      0,
+      1
+     ],
+     "title": "The same word, two spellings",
+     "sources": {
+      "chommong": {
+       "chuukese": "Fan ena tukutuk asan, mei wor chommong cell iter chloroplast.",
+       "english": "These contain chlorophyll, which absorbs light energy.",
+       "citation": "w04 9/1 p. 17-22",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2004403#p27",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2004403#p27"
+      },
+      "chómmóng": {
+       "chuukese": "Inaamwo iká chómmóng ra achocho le awora kinamwe, nge a chúen fis maun.",
+       "english": "Despite the concerted efforts of many to achieve lasting peace, we are still plagued by war.",
+       "citation": "wp25 Na. 1 p. 6-8",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025005#p23",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025005#p23"
+      },
+      "luku": {
+       "chuukese": "A Kan Sossot Iei Sokosokun Om Luku",
+       "english": "The Quality of Your Faith—Tested Now",
+       "citation": "w98 11/1 p. 16-20",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/1998364#p1",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/1998364#p1"
+      },
+      "lúkú": {
+       "chuukese": "Ifa ussun Epel a ámááraatá an lúkú Jiowa?",
+       "english": "How did Abel build his faith in Jehovah?",
+       "citation": "mwb25 January p. 14-15",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/202025008#p40",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/202025008#p40"
+      },
+      "alisuk": {
+       "chuukese": "Fán tong, iei met Jiowa a alúkúlúkú ngeni néún kewe aramas mi túppwél: ‘Üpwe alisuk.’—Ais. 41:10.",
+       "english": "Jehovah extends this warm assurance to his loyal servants: “I will help you.”— Isa. 41:10.",
+       "citation": "w25 April p. 20-25",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025365#p7",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025365#p7"
+      },
+      "álisuk": {
+       "chuukese": "Met a tongeni álisuk le lúkú pwe Jiowa a omusaaló óm tipis?",
+       "english": "What can help you to accept Jehovah’s forgiveness?",
+       "citation": "w25 August p. 14-19",
+       "link": "https://wol.jw.org/chk/wol/d/r303/lp-te/2025522#p32",
+       "link_en": "https://wol.jw.org/en/wol/d/r1/lp-e/2025522#p32"
+      }
+     }
+    },
+    {
+     "type": "text",
+     "text": "Older texts often leave the accents off, or write ä, ö and ü. Search in this app treats these letters as the same. In some places n is said where others say l."
+    }
+   ]
   }
+ ]
 }
-
