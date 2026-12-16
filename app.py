@@ -2403,8 +2403,12 @@ def api_lookup_get():
         if not word:
             return jsonify({"results": []})
 
-        # Now uses denormalized data - only 1 query, includes related words!
-        results = dict_db.search_word(word, limit=limit, include_related=True, exact_match=exact_match)
+        if entry_rows.ready():
+            # from the rows in memory: no database query, and accents do not matter
+            results = entry_browser.lookup(entry_rows.rows(), word, limit=limit, exact=exact_match)
+        else:
+            entry_rows.warm()
+            results = dict_db.search_word(word, limit=limit, include_related=True, exact_match=exact_match)
 
         # Sort results alphabetically by chuukese_word
         results.sort(key=lambda x: (x.get("chuukese_word", "") or "").lower())
@@ -2889,6 +2893,17 @@ def fetch_scripture_from_jworg(scripture_ref):
 
     except Exception as e:
         return {"chuukese": "", "english": "", "error": str(e)}
+
+
+@app.route("/api/database/suggest", methods=["GET"])
+def api_database_suggest():
+    """API: words and phrases to offer while someone types. Answered from the rows
+    in memory; while those are still being read it offers nothing rather than wait."""
+    text = request.args.get("q", "")[:100]
+    if not entry_rows.ready():
+        entry_rows.warm()
+        return jsonify({"suggestions": [], "ready": False})
+    return jsonify({"suggestions": entry_browser.suggest(entry_rows.rows(), text), "ready": True})
 
 
 @app.route("/api/database/entries", methods=["GET"])
