@@ -1,4 +1,5 @@
 """
+Verb suggestions and the most used verbs come from the rows held in memory.
 Verb lookup route: a verb with its subject pronouns, object suffixes and
 stored examples. See src/core/verb_forms.py. No wol.jw.org access here; the
 page uses the existing /api/wol/verb-examples behind a button for that.
@@ -14,7 +15,7 @@ from typing import Callable
 import requests
 from flask import Blueprint, jsonify, request
 
-from src.core import verb_forms
+from src.core import entry_browser, verb_forms
 
 log = logging.getLogger(__name__)
 
@@ -24,10 +25,37 @@ MAX_COUNT_WORDS = 6
 SPACING_SECONDS = 1.5
 
 
-def create_blueprint(get_db: Callable, login_required: Callable, wol_search: Callable | None = None) -> Blueprint:
+def create_blueprint(get_db: Callable, login_required: Callable, wol_search: Callable | None = None, entry_rows=None) -> Blueprint:
     """`wol_search()` returns the shared WOLSearch client; used only by the
     counts route, which runs on an explicit click and caches its answers."""
     bp = Blueprint("verb_lookup", __name__)
+    built: dict = {}  # the verbs and the most used ones, remade when the rows change
+
+    def verbs() -> dict | None:
+        """None while the dictionary is still being read into memory."""
+        if entry_rows is None or not entry_rows.ready():
+            if entry_rows is not None:
+                entry_rows.warm()
+            return None
+        rows = entry_rows.rows()
+        stamp = entry_rows.stamp()
+        if built.get("stamp") != stamp:
+            built.update(stamp=stamp, rows=verb_forms.verb_rows(rows), common=verb_forms.common_verbs(rows), said=verb_forms.sentence_words(rows), people=verb_forms.person_words(rows), spelled=verb_forms.marker_spellings(rows))
+        return built
+
+    @bp.route("/api/verbs/suggest", methods=["GET"])
+    @login_required
+    def verb_suggest():
+        """Verbs to offer while someone types, in Chuukese or English."""
+        have = verbs()
+        return jsonify({"suggestions": entry_browser.suggest(have["rows"], request.args.get("q", "")[:60]) if have else [], "ready": have is not None})
+
+    @bp.route("/api/verbs/common", methods=["GET"])
+    @login_required
+    def verb_common():
+        """The verbs used most in the stored sentences, and the words for I, you, we, my, our…"""
+        have = verbs()
+        return jsonify({"verbs": have["common"] if have else [], "people": have["people"] if have else [], "ready": have is not None})
 
     @bp.route("/api/verbs/lookup", methods=["GET"])
     @login_required
@@ -41,7 +69,19 @@ def create_blueprint(get_db: Callable, login_required: Callable, wol_search: Cal
             limit = max(5, min(int(request.args.get("limit", 30) or 30), 100))
         except ValueError:
             limit = 30
-        return jsonify(verb_forms.lookup(get_db(), q, example_limit=limit)), 200
+        found = verb_forms.lookup(get_db(), q, example_limit=limit)
+        # Which forms are used in the stored sentences; None while those are still being read.
+        have = verbs()
+        said = have["said"] if have else None
+        if have:  # markers as wol.jw.org spells them: úa, áúpwe
+            for row in found["subjects"]:
+                for cell in row["cells"]:
+                    marker = have["spelled"].get(verb_forms.norm(cell["marker"]), cell["marker"])
+                    cell.update(marker=marker, chuukese=f"{marker} {cell['chuukese'].split(' ', 1)[1]}")
+        used = {verb_forms.norm(e["form"]) for e in found["examples"]}
+        for o in found["objects"]:
+            o["in_sentences"] = verb_forms.norm(o["form"]) in used or (verb_forms.norm(o["form"]) in said if said is not None else None)
+        return jsonify(found), 200
 
     @bp.route("/api/verbs/wol-counts", methods=["POST"])
     @login_required

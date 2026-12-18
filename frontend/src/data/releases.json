@@ -2,6 +2,18 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version.",
   "releases": [
     {
+      "version": "1.0.0.27",
+      "date": "2026-12-16",
+      "title": "Practice a visit with a householder, common verbs in Verb Lookup, and full definitions in Sentence Analysis",
+      "notes": [
+        "Conversation Builder: choose Practice a visit, then say or type in English what you would say at the door. You see it in Chuukese, and Claude answers as the householder in Chuukese and English. Choose what kind of person opens the door, and save the visit to edit or print it.",
+        "Verb Lookup: the box suggests verbs as you type, in Chuukese or English. Below it are the 50 verbs used most in the stored sentences; click one to see it with every subject marker and object suffix.",
+        "Verb Lookup: a table of the words for each person: I, you, we and they standing alone, before a verb and on the end of a verb, and my, your and our before a noun.",
+        "Verb Lookup: the table no longer shows a subject acting on itself, such as I with us or you with you all, which the suffixes do not say. A form that is in neither the dictionary nor the sentences stored from wol.jw.org gets a notice instead of a table.",
+        "Sentence Analysis: Word by word now shows each word or phrase with its full definition from the database, instead of one short English word."
+      ]
+    },
+    {
       "version": "1.0.0.26",
       "date": "2026-12-16",
       "title": "Your own conversations in Chuukese, and translations by Claude and Google",

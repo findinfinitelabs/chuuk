@@ -13,6 +13,7 @@ Routes
     GET  /api/conversation/flow?subject=&statement=&lesson=
     PUT  /api/conversation/phrases/<phrase_id>    {chk} correct a line
     POST /api/conversation/translate              {lines} a person's own conversation, all at once
+    POST /api/conversation/householder            {turns, text, mood, notes} practice: Claude is the householder
     GET  /api/conversations                       the caller's saved conversations
     POST /api/conversations                       save one
     GET  /api/conversations/<id>
@@ -35,6 +36,7 @@ SOURCES = "conversation_sources"
 PHRASES = "conversation_phrases"
 SAVED = "conversations"
 MAX_PEOPLE, MAX_LINES, MAX_CHARS = 12, 80, 8000
+MAX_SAID = 1000  # one thing said in a practice visit
 FLOW_PATH = Path(__file__).resolve().parent.parent / "data" / "conversation_flow.json"
 _SLOT = re.compile(r"\{\{(\w+)\}\}")
 _flow_cache: dict | None = None
@@ -54,7 +56,7 @@ def fill_slots(text: str, ctx: dict) -> str:
     return _SLOT.sub(lambda m: str(ctx.get(m.group(1)) or f"[{m.group(1)}]"), text or "")
 
 
-def create_blueprint(get_db: Callable, login_required: Callable, cosmos_retry: Callable, translate_lines: Callable | None = None, translate_error: Callable = str) -> Blueprint:
+def create_blueprint(get_db: Callable, login_required: Callable, cosmos_retry: Callable, translate_lines: Callable | None = None, translate_error: Callable = str, householder: Callable | None = None) -> Blueprint:
     bp = Blueprint("conversation", __name__)
 
     def col(name):
@@ -318,6 +320,29 @@ def create_blueprint(get_db: Callable, login_required: Callable, cosmos_retry: C
         except Exception as e:
             return jsonify({"error": translate_error(e)}), 502
         return jsonify({"lines": [{"index": i, **line} for i, line in sorted(got.items())]})
+
+    @bp.route("/api/conversation/householder", methods=["POST"])
+    @login_required
+    def api_householder():
+        """One exchange of a practice visit: the visitor's words in Chuukese and the householder's answer."""
+        data = request.get_json(silent=True) or {}
+        text = " ".join(str(data.get("text") or "").split())
+        if not text:
+            return jsonify({"error": "Say something first"}), 400
+        if len(text) > MAX_SAID:
+            return jsonify({"error": f"That is long for one turn ({MAX_SAID:,} characters at most)"}), 400
+        turns = [
+            {"who": "householder" if t.get("who") == "householder" else "visitor", "en": str(t.get("en") or "")[:MAX_SAID * 2], "chk": str(t.get("chk") or "")[:MAX_SAID * 2]}
+            for t in (data.get("turns") or []) if isinstance(t, dict)
+        ]
+        if len(turns) + 2 > MAX_LINES:
+            return jsonify({"error": "This visit has become very long. Save it and start a new one."}), 400
+        if householder is None:
+            return jsonify({"error": "Practice is not set up on this server"}), 503
+        try:
+            return jsonify(householder(turns=turns, text=text, mood=str(data.get("mood") or ""), notes=" ".join(str(data.get("notes") or "").split())[:300]))
+        except Exception as e:
+            return jsonify({"error": translate_error(e)}), 502
 
     def clean_script(data: dict) -> dict | None:
         """The people and lines of a person's own conversation, or None when it has no lines."""

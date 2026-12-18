@@ -1,6 +1,10 @@
 .page { max-width: 1000px; }
 .chk { font-size: 1.1rem; font-weight: 600; line-height: 1.4; }
 
+/* Practice: the householder on the left, the visitor on the right */
+.bubble { width: fit-content; min-width: 200px; max-width: 85%; }
+.mine { align-self: flex-end; background: var(--mantine-color-gray-0); }
+
 .row { display: flex; align-items: flex-start; gap: 10px; }
 
 @media (max-width: 600px) {

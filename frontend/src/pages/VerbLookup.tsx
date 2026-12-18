@@ -9,17 +9,18 @@
  */
 
 import { useEffect, useMemo, useState } from 'react'
-import { ActionIcon, Alert, Anchor, Badge, Button, Card, Chip, Group, Loader, Modal, SegmentedControl, Stack, Table, Text, TextInput, Textarea, Title, Tooltip } from '@mantine/core'
+import { ActionIcon, Alert, Anchor, Autocomplete, Badge, Button, Card, Chip, Group, Loader, Modal, SegmentedControl, Stack, Table, Text, Textarea, Title, Tooltip } from '@mantine/core'
 import { IconAbc, IconCheck, IconSearch, IconSparkles, IconWorld } from '@tabler/icons-react'
 import axios from 'axios'
 import { useSearchParams } from 'react-router-dom'
 import AddToTalk from '../components/AddToTalk'
 import { machineTranslate } from '../components/machineTranslate'
+import { useSuggestions } from '../hooks/useSuggestions'
 import styles from './VerbLookup.module.css'
 
 interface Cell { tense: string; marker: string; chuukese: string }
 interface SubjectRow { person: string; english: string; pronoun: string; cells: Cell[] }
-interface ObjectForm { object: string; english: string; suffix: string; form: string; attested: boolean; gloss: string; alternatives: string[] }
+interface ObjectForm { object: string; english: string; suffix: string; form: string; attested: boolean; in_sentences?: boolean | null; gloss: string; alternatives: string[] }
 interface OtherForm { form: string; english: string; modifier: string; grammar: string }
 interface Example { chk: string; en: string; source: string; reference: string; marker: string; aspect: string; form: string; person: string; tense: string; start: number; end: number }
 interface WolCount { query: string; total?: number; recent?: number; sample?: number; since?: number; cached?: boolean; error?: string }
@@ -31,6 +32,7 @@ interface Lookup {
   aspects: { word: string; english: string }[]
   subjects: SubjectRow[]; objects: ObjectForm[]; other_forms: OtherForm[]; examples: Example[]
 }
+interface PersonWords { person: string; subject: string; alone: string; marker: string; future: string; object: string; suffix: string; owner_english: string; owner: string; example?: { chk: string; en: string; start: number; end: number; citation: string; link: string } | null }
 interface WolHit { text: string; title?: string; link?: string; citation?: string; segments: { text: string; match: boolean }[]; subject?: { subject: string; marker: string; tense?: string } | null }
 
 const errorMessage = (e: unknown, fallback: string) => (axios.isAxiosError(e) && e.response?.data?.error) || fallback
@@ -42,6 +44,18 @@ function gloss(tenseGloss: string, subject: string, verb: string) {
 }
 
 const baseVerb = (english: string) => (english || '').replace(/^to\s+/i, '').split(/[;,(]/)[0].trim()
+
+/** The English of a form with an object suffix. The dictionary's own meaning for
+ *  that form is used when it has one, because a suffix can settle which sense is
+ *  meant: féri is "do, make" but férikich is "create us", not "do us". */
+function objectVerb(base: string, o: ObjectForm): string {
+  const own = o.attested ? baseVerb(o.gloss) : ''
+  if (!own) return baseVerb(base) + (o.object === 'him' ? '' : ` ${o.english.replace(/ \(.*\)/, '')}`)
+  // "helps us" under "help": back to the plain verb, so "I help us" is not "I helps us".
+  const [first, ...rest] = own.split(' ')
+  const plain = (base || '').toLowerCase().split(/[;,/]/).map((s) => s.replace(/^\s*to\s+/, '').trim()).find((s) => s && (`${s}s` === first.toLowerCase() || `${s}es` === first.toLowerCase()))
+  return [plain || first, ...rest].join(' ')
+}
 
 const STOP = new Set(['to', 'be', 'a', 'an', 'the', 'of', 'in', 'on', 'for', 'with', 'about', 'at', 'or', 'and', 'up', 'out', 'sg', 'pl', 'incl', 'excl', 'me', 'you', 'him', 'her', 'it', 'us', 'them', 'one', 'someone', 'something'])
 
@@ -66,6 +80,16 @@ function englishPattern(meanings: string[]): RegExp | null {
     return `${e}(?:s|es|ed|ing|${w.slice(-1)}ed|${w.slice(-1)}ing)?`
   })
   return new RegExp(`\\b(?:${alts.join('|')})\\b`, 'i')
+}
+
+/** Subject and object that are, or include, the same person: "I … us", "you … you all".
+ *  Chuukese does not say these with an object suffix (it uses pwisin, self), so the table leaves them out. */
+const SELF: Record<string, string[]> = {
+  '1s': ['me', 'us_incl', 'us_excl'],
+  '2s': ['you', 'us_incl', 'you_pl'],
+  '1pi': ['me', 'you', 'us_incl', 'us_excl', 'you_pl'],
+  '1pe': ['me', 'us_incl', 'us_excl'],
+  '2p': ['you', 'us_incl', 'you_pl'],
 }
 
 const normChk = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -164,6 +188,26 @@ export default function VerbLookup() {
   const [counts, setCounts] = useState<Record<string, WolCount>>({})
   const [counting, setCounting] = useState(false)
   const [countError, setCountError] = useState<string | null>(null)
+  const [common, setCommon] = useState<{ chuukese: string; english: string; count: number }[]>([])
+  const [people, setPeople] = useState<PersonWords[]>([])
+  const { inputProps, clear: clearSuggestions } = useSuggestions(setQ, (verb) => { setQ(verb); void lookup(verb) }, '/api/verbs/suggest')
+
+  // The most used verbs, from the stored sentences. Just after a restart the server is still reading them, so ask again a few times.
+  useEffect(() => {
+    let tries = 0
+    let timer: number | undefined
+    let gone = false
+    const load = async () => {
+      try {
+        const { data } = await axios.get('/api/verbs/common')
+        if (gone) return
+        if (data.ready) { setCommon(data.verbs || []); setPeople(data.people || []) }
+        else if (++tries < 8) timer = window.setTimeout(load, 4000)
+      } catch { /* the page works without them */ }
+    }
+    void load()
+    return () => { gone = true; window.clearTimeout(timer) }
+  }, [])
 
   /** One request per word on wol.jw.org (at most six, spaced, cached for a month on the server). Only from the button. */
   const countOnWol = async () => {
@@ -181,6 +225,7 @@ export default function VerbLookup() {
   const lookup = async (verb: string) => {
     const v = verb.trim()
     if (!v) return
+    clearSuggestions()
     setLoading(true); setError(null); setWol(null); setWolError(null)
     try {
       const r = await axios.get<Lookup>('/api/verbs/lookup', { params: { q: v } })
@@ -200,11 +245,18 @@ export default function VerbLookup() {
     } catch (e) { setWolError(errorMessage(e, 'Could not reach wol.jw.org')) } finally { setWolLoading(false) }
   }
 
+  const [order, setOrder] = useState<'az' | 'used'>('az')
+  const listed = useMemo(() => (order === 'used' ? common : [...common].sort((a, b) => normChk(a.chuukese).localeCompare(normChk(b.chuukese)))), [common, order])
+  // What is being typed, unless it is the verb already shown.
+  const typed = data && normChk(data.verb) === normChk(q.trim()) ? '' : normChk(q.trim())
   const chosen = data?.objects.find((o) => o.object === object)
   const enPattern = useMemo(() => (data ? englishPattern([data.english, ...data.objects.map((o) => o.gloss), ...data.other_forms.slice(0, 10).map((o) => o.english)]) : null), [data])
   const form = chosen?.form || data?.verb || ''
-  const objectEnglish = (o: ObjectForm) => (o.object === 'him' ? '' : ` ${o.english.replace(/ \(.*\)/, '')}`)
-  const verbEnglish = data ? baseVerb(data.english) + (chosen ? objectEnglish(chosen) : '') : ''
+  // A form is shown in the table only when the dictionary has it or a stored wol.jw.org sentence uses it.
+  const inSentences = !!chosen?.in_sentences
+  const known = (o: ObjectForm) => o.attested || !!o.in_sentences || (o.object === 'him' && !!data?.found)
+  const unconfirmed = !!chosen && !known(chosen)
+  const verbEnglish = data ? (chosen ? objectVerb(data.english, chosen) : baseVerb(data.english)) : ''
   const between = aspect ? `${aspect} ` : ''
   const aspectEnglish = data?.aspects.find((a) => a.word === aspect)?.english
 
@@ -217,10 +269,72 @@ export default function VerbLookup() {
       </div>
       <form onSubmit={(e) => { e.preventDefault(); void lookup(q) }}>
         <Group align="flex-end" gap="xs">
-          <TextInput label="Verb" placeholder="Chuukese or English, e.g. álisi, tongei, need, help" value={q} onChange={(e) => setQ(e.currentTarget.value)} style={{ flex: 1, maxWidth: 420 }} />
+          <Autocomplete label="Verb" placeholder="Chuukese or English, e.g. álisi, tongei, need, help" value={q} {...inputProps} style={{ flex: 1, maxWidth: 420 }} />
           <Button type="submit" leftSection={<IconSearch size={16} />} loading={loading}>Look up</Button>
         </Group>
       </form>
+      {common.length > 0 && (
+        <Card withBorder radius="md" p="sm">
+          <Group justify="space-between" gap="xs" mb={8}>
+            <Text size="sm" fw={700}>Common verbs <Text span size="xs" fw={400} c="dimmed">· the {common.length} used most in the stored sentences. Click one to see its prefixes and suffixes.</Text></Text>
+            <SegmentedControl size="xs" value={order} onChange={(v) => setOrder(v as 'az' | 'used')} data={[{ value: 'az', label: 'A to Z' }, { value: 'used', label: 'Most used first' }]} />
+          </Group>
+          <div className={styles.commonGrid}>
+            {listed.map((v) => {
+              const on = !!data && normChk(data.verb) === normChk(v.chuukese)
+              // While typing, the verbs that match stand out and the rest fade.
+              const match = !typed || normChk(v.chuukese).startsWith(typed) || v.english.toLowerCase().includes(typed)
+              return (
+                <button key={v.chuukese} type="button" className={`${styles.commonVerb} ${on ? styles.commonOn : ''} ${match ? '' : styles.commonFaded}`} aria-pressed={on} onClick={() => { setQ(v.chuukese); void lookup(v.chuukese) }}>
+                  <span className={styles.commonWord}>{v.chuukese}</span>
+                  <span className={styles.commonEnglish}>{v.english}</span>
+                </button>
+              )
+            })}
+          </div>
+        </Card>
+      )}
+      {people.length > 0 && (
+        <Card withBorder radius="md" p="sm">
+          <Text size="sm" fw={700} mb={4}>I, you, we, my, our <Text span size="xs" fw={400} c="dimmed">· the words for each person, from the dictionary, spelled as on wol.jw.org</Text></Text>
+          <Table.ScrollContainer minWidth={900}>
+            <Table verticalSpacing={4} className={styles.table}>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Person</Table.Th>
+                  <Table.Th>Standing alone</Table.Th>
+                  <Table.Th>Before a verb<Text size="xs" fw={400} c="dimmed">now or past · will</Text></Table.Th>
+                  <Table.Th>On the end of a verb<Text size="xs" fw={400} c="dimmed">me, you, us…</Text></Table.Th>
+                  <Table.Th>Before a noun<Text size="xs" fw={400} c="dimmed">my, your, our…</Text></Table.Th>
+                  <Table.Th>Before a noun, on wol.jw.org</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {people.map((w) => (
+                  <Table.Tr key={w.person}>
+                    <Table.Td><b>{w.subject}</b></Table.Td>
+                    <Table.Td><span className={styles.chk}>{w.alone || '—'}</span></Table.Td>
+                    <Table.Td><span className={`${styles.chk} ${styles.marker}`}>{[w.marker, w.future].filter(Boolean).join(' · ') || '—'}</span></Table.Td>
+                    <Table.Td>{w.suffix === '—' ? <Text span size="sm" c="dimmed">no suffix</Text> : <span className={styles.chk}>{w.suffix}</span>} <Text span size="xs" c="dimmed">{w.object}</Text></Table.Td>
+                    <Table.Td><span className={styles.chk}>{w.owner || '—'}</span> <Text span size="xs" c="dimmed">{w.owner_english}</Text></Table.Td>
+                    <Table.Td>
+                      {w.example ? (
+                        <>
+                          <Text size="sm">{w.example.chk.slice(0, w.example.start)}<mark className={styles.hit}>{w.example.chk.slice(w.example.start, w.example.end)}</mark>{w.example.chk.slice(w.example.end)}</Text>
+                          <Text size="xs" c="dimmed">{w.example.en}{' '}
+                            {w.example.link ? <Anchor href={w.example.link} target="_blank" rel="noopener noreferrer" size="xs">{w.example.citation || 'wol.jw.org'}</Anchor> : w.example.citation}
+                          </Text>
+                        </>
+                      ) : <Text span size="xs" c="dimmed">no short example stored</Text>}
+                    </Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+          <Text size="xs" c="dimmed" mt={4}>Incl. means the person you are talking to is included; excl. means they are not. For a person’s own child, animal or tool, Chuukese uses other owner words, such as néi and noum.</Text>
+        </Card>
+      )}
       {error && <Alert color="red">{error}</Alert>}
       {loading && !data && <Loader size="sm" />}
 
@@ -271,8 +385,8 @@ export default function VerbLookup() {
                 <Chip.Group value={object} onChange={(v) => setObject(typeof v === 'string' ? v : 'him')}>
                   <Group gap={6}>
                     {data.objects.map((o) => (
-                      <Tooltip key={o.object} label={o.attested ? `${o.form} = ${o.gloss || o.english} (in the dictionary)` : `${o.form}: formed by rule, not yet in the dictionary${o.alternatives.length ? `; could also be ${o.alternatives.join(', ')}` : ''}`}>
-                        <Chip value={o.object} size="sm" variant={o.attested ? 'filled' : 'outline'} color={o.attested ? 'violet' : 'gray'}>{o.english} <span className={styles.suffix}>{o.suffix}</span></Chip>
+                      <Tooltip key={o.object} label={o.attested ? `${o.form} = ${o.gloss || o.english} (in the dictionary)` : known(o) ? `${o.form}: used in the stored sentences, not yet in the dictionary` : `${o.form}: formed by rule; not found in the dictionary or the stored sentences`}>
+                        <Chip value={o.object} size="sm" variant={o.attested ? 'filled' : 'outline'} color={o.attested ? 'violet' : known(o) ? 'teal' : 'gray'}>{o.english} <span className={styles.suffix}>{o.suffix}</span></Chip>
                       </Tooltip>
                     ))}
                   </Group>
@@ -285,13 +399,18 @@ export default function VerbLookup() {
             </Group>
             <Text size="sm" mt="sm">
               Showing <b className={styles.chk}>{between}{form}</b>
-              {chosen && !chosen.attested && <Badge ml={6} size="xs" variant="outline" color="gray">formed by rule</Badge>}
+              {chosen && !chosen.attested && <Badge ml={6} size="xs" variant="outline" color={unconfirmed ? 'orange' : 'gray'}>{inSentences ? 'formed by rule · used in stored sentences' : 'formed by rule'}</Badge>}
               {chosen?.attested && chosen.gloss && <Text span c="dimmed"> · {chosen.gloss}</Text>}
             </Text>
+            {unconfirmed && (
+              <Text size="sm" c="orange.8" mt={4}>
+                <b className={styles.chk}>{form}</b> is not in the dictionary or in the sentences stored from wol.jw.org. {chosen?.object === 'him' ? 'It is shown as you typed it' : 'The suffix was added by rule'}, so it may not be said this way, and no table is shown for it.
+              </Text>
+            )}
           </Card>
 
-          {/* ── Subject pronoun × tense table ── */}
-          <Card withBorder radius="md" p="md">
+          {/* ── Subject pronoun × tense table: only for a form known to be used ── */}
+          {!unconfirmed && <Card withBorder radius="md" p="md">
             <Text fw={700} mb="xs">Subject pronoun and tense marker + verb</Text>
             <Table.ScrollContainer minWidth={760}>
               <Table striped highlightOnHover withColumnBorders className={styles.table}>
@@ -305,7 +424,10 @@ export default function VerbLookup() {
                   {data.subjects.map((row) => (
                     <Table.Tr key={row.person}>
                       <Table.Td><b>{row.english}</b><br /><Text span size="xs" c="dimmed">{row.pronoun}</Text></Table.Td>
-                      {row.cells.map((c) => {
+                      {SELF[row.person]?.includes(object) && (
+                        <Table.Td colSpan={row.cells.length}><Text size="xs" c="dimmed">Not said with this suffix: {row.english} and {chosen?.english.replace(/ \(.*\)/, '')} overlap.</Text></Table.Td>
+                      )}
+                      {!SELF[row.person]?.includes(object) && row.cells.map((c) => {
                         const t = data.tenses.find((x) => x.id === c.tense)!
                         const chk = `${c.marker} ${between}${form}`
                         const en = gloss(t.gloss, row.english.split(' ')[0] === 'he' ? 'he / she / it' : row.english, verbEnglish) + (aspectEnglish ? ` (${aspectEnglish})` : '')
@@ -327,7 +449,7 @@ export default function VerbLookup() {
               </Table>
             </Table.ScrollContainer>
             <Text size="xs" c="dimmed" mt={6}>Markers come from the dictionary's pronoun entries. The English is assembled from the tense and the verb's base meaning, so treat it as a guide.</Text>
-          </Card>
+          </Card>}
 
           {/* ── Object forms ── */}
           <Card withBorder radius="md" p="md">
@@ -339,9 +461,9 @@ export default function VerbLookup() {
                   <Table.Tr key={o.object}>
                     <Table.Td>{o.english}</Table.Td>
                     <Table.Td><span className={styles.suffix}>{o.suffix}</span></Table.Td>
-                    <Table.Td><span className={styles.chk}>{o.form}</span>{o.alternatives.length > 0 && !o.attested && <Text span size="xs" c="dimmed"> or {o.alternatives.join(', ')}</Text>}</Table.Td>
-                    <Table.Td>{o.gloss || <Text span c="dimmed">{baseVerb(data.english)}{objectEnglish(o)}</Text>}</Table.Td>
-                    <Table.Td>{o.attested ? <Badge size="xs" color="violet" variant="light">in dictionary</Badge> : <Badge size="xs" color="gray" variant="outline">formed by rule</Badge>}</Table.Td>
+                    <Table.Td>{known(o) ? <span className={styles.chk}>{o.form}</span> : <Text span c="dimmed">{o.form}?</Text>}</Table.Td>
+                    <Table.Td>{known(o) ? (o.gloss || <Text span c="dimmed">{objectVerb(data.english, o)}</Text>) : <Text span size="xs" c="dimmed">—</Text>}</Table.Td>
+                    <Table.Td>{o.attested ? <Badge size="xs" color="violet" variant="light">in dictionary</Badge> : known(o) ? <Badge size="xs" color="teal" variant="light">in stored sentences</Badge> : <Badge size="xs" color="orange" variant="outline">not found</Badge>}</Table.Td>
                   </Table.Tr>
                 ))}
               </Table.Tbody>

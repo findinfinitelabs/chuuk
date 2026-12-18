@@ -554,10 +554,19 @@ function Sentences() {
                 <Group justify="flex-end" mt={4}><AddToTalk chk={analysis.sentence} en={bestEnglish || ''} source="sentence analysis" variant="button" size="xs" /></Group>
 
                 <ReadingLine label="Word by word" tone="gloss">
-                  {parts.map((p, i) => {
-                    const on = [...hovered].some((w) => w >= p.start && w < p.end)
-                    return <span key={i}><span className={`${styles.glossPart} ${on ? styles.englishHit : ''}`}>{p.text}</span>{' '}</span>
-                  })}
+                  <div className={styles.wordCells}>
+                    {parts.map((p, i) => {
+                      const on = [...hovered].some((w) => w >= p.start && w < p.end)
+                      return (
+                        <div key={i} className={styles.wordCell}>
+                          <div className={`${styles.wordCellHead} ${on ? styles.englishHit : ''}`}>{p.original}</div>
+                          {p.definition
+                            ? <div className={styles.wordCellText}>{p.definition}</div>
+                            : !/^\d+$/.test(p.original) && <div className={`${styles.wordCellText} ${styles.wordCellNone}`}>not in the dictionary</div>}
+                        </div>
+                      )
+                    })}
+                  </div>
                 </ReadingLine>
                 <ReadingLine label="Reads as" tone="literal">
                   {literal.state === 'done' && litTokens.map((tok, i) => (
