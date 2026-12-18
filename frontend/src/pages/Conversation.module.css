@@ -44,3 +44,9 @@
   .work, .modes, :global(.mantine-AppShell-navbar), :global(.mantine-AppShell-header), :global(button), :global(.mantine-Switch-root) { display: none !important; }
   .transcript { font-size: 1.1rem; }
 }
+
+/* Three choices on a phone's width */
+@media (max-width: 480px) {
+  .modes { display: flex; }
+  .modes :global(.mantine-SegmentedControl-label) { padding-inline: 4px; font-size: 0.8rem; }
+}

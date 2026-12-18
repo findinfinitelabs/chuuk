@@ -37,6 +37,7 @@ FEATURES = {
     ("GET", "/auth/magic/<token>"): "Signed in",
     ("GET", "/api/lookup"): "Word lookup",
     ("POST", "/api/translate"): "Translation",
+    ("POST", "/api/conversation/householder"): "Practice visit, one exchange",
     ("POST", "/api/conversation/translate"): "Conversation translated",
     ("POST", "/api/translate/correction"): "Translation correction",
     ("POST", "/api/sentences/analyze"): "Sentence analyzed",

@@ -32,6 +32,26 @@ os.environ.setdefault("COSMOS_DB_CONNECTION_STRING", "")  # empty → app falls 
 
 
 # ---------------------------------------------------------------------------
+# The live database is read-only for tests
+# ---------------------------------------------------------------------------
+
+def _no_live_writes() -> None:
+    """Make every write through pymongo fail. app.py loads .env, so a test that
+    forgets to use a mock would otherwise change the live database."""
+    from pymongo.collection import Collection
+
+    def refuse(self, *args, **kwargs):
+        raise RuntimeError(f"A test tried to write to the live collection {self.name!r}: use a mock")
+
+    for name in ("insert_one", "insert_many", "update_one", "update_many", "replace_one", "delete_one", "delete_many",
+                 "bulk_write", "find_one_and_update", "find_one_and_replace", "find_one_and_delete", "drop"):
+        setattr(Collection, name, refuse)
+
+
+_no_live_writes()
+
+
+# ---------------------------------------------------------------------------
 # Database mock fixture
 # ---------------------------------------------------------------------------
 

@@ -15,3 +15,22 @@
 .hitEn { background: rgba(255, 196, 0, 0.35); color: inherit; border-radius: 3px; padding: 0 2px; font-weight: 600; }
 .chkArea textarea { font-weight: 600; font-size: 1.05rem; }
 .countBadge { text-transform: none; font-weight: 700; }
+
+/* Common verbs: aligned columns, the Chuukese word first, its English beside it */
+.commonGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px 20px; }
+.commonVerb {
+  display: flex; align-items: baseline; gap: 10px; width: 100%; min-width: 0; padding: 5px 8px; border: 0; border-left: 3px solid transparent; border-radius: 4px;
+  background: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.commonVerb:hover, .commonVerb:focus-visible { background: var(--mantine-color-violet-0); }
+:global([data-mantine-color-scheme="dark"]) .commonVerb:hover { background: var(--mantine-color-dark-5); }
+.commonWord { font-weight: 700; font-size: 1.02rem; color: var(--mantine-color-violet-7); white-space: nowrap; }
+.commonEnglish { font-size: 0.85rem; color: var(--mantine-color-dimmed); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 100%; }
+.commonOn { background: var(--mantine-color-violet-0); border-left-color: var(--mantine-color-violet-6); }
+:global([data-mantine-color-scheme="dark"]) .commonOn { background: var(--mantine-color-dark-5); }
+.commonFaded { opacity: 0.3; }
+
+@media (max-width: 480px) {
+  .commonGrid { grid-template-columns: 1fr 1fr; gap: 2px 8px; }
+  .commonVerb { flex-direction: column; gap: 0; }
+}

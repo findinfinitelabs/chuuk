@@ -44,6 +44,10 @@ export interface GlossPart {
   start: number
   end: number
   text: string
+  /** The words as written, and what the database says they mean: the full
+   *  definition, or the English translation where none has been written. */
+  original: string
+  definition: string
 }
 
 /** One part per word or phrase. A word the dictionary lacks stands as itself:
@@ -54,16 +58,18 @@ export function glossParts(words: WordLike[], dictionary: Dictionary, phrases: P
   const out: GlossPart[] = []
   for (let i = 0; i < words.length; ) {
     const span = spans.get(i)
+    const written = (from: number, to: number) => words.slice(from, to).map((x) => x.original).join(' ')
     const phrase = span?.entry.english ? pickGloss(span.entry.english, context) : ''
     if (span && phrase) {
-      out.push({ start: span.start, end: span.end, text: phrase })
+      out.push({ start: span.start, end: span.end, text: phrase, original: written(span.start, span.end), definition: span.entry.definition?.trim() || span.entry.english })
       i = span.end
       continue
     }
     const w = words[i]
-    let text = pickGloss(dictionary[(w.key || w.original).toLowerCase()]?.english || w.english || '', context)
+    const entry = dictionary[(w.key || w.original).toLowerCase()]
+    let text = pickGloss(entry?.english || w.english || '', context)
     if (!text) text = /^\d+$/.test(w.original) || /^\p{Lu}/u.test(w.original) ? w.original : `[${w.original}]`
-    out.push({ start: i, end: i + 1, text })
+    out.push({ start: i, end: i + 1, text, original: w.original, definition: entry?.definition?.trim() || entry?.english || '' })
     i += 1
   }
   return out

@@ -12,8 +12,8 @@ interface Suggestion {
 /** Dictionary words and phrases offered while someone types in a search box.
  *  Spread `inputProps` on an Autocomplete. `onText` gets typed text, `onPick` the
  *  word chosen. Waits for a short pause, and drops an answer that arrives after
- *  newer typing or `clear`. */
-export function useSuggestions(onText: (text: string) => void, onPick: (word: string) => void) {
+ *  newer typing or `clear`. `url` chooses what is offered (all entries, or verbs only). */
+export function useSuggestions(onText: (text: string) => void, onPick: (word: string) => void, url = '/api/database/suggest') {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const timer = useRef<number | undefined>(undefined)
   const latest = useRef(0)
@@ -34,14 +34,14 @@ export function useSuggestions(onText: (text: string) => void, onPick: (word: st
     }
     timer.current = window.setTimeout(async () => {
       try {
-        const { data } = await axios.get('/api/database/suggest', { params: { q: text } })
+        const { data } = await axios.get(url, { params: { q: text } })
         if (mine === latest.current) setSuggestions(data.suggestions || [])
       } catch {
         // searching still works without suggestions
         if (mine === latest.current) setSuggestions([])
       }
     }, 200)
-  }, [])
+  }, [url])
 
   useEffect(() => () => {
     window.clearTimeout(timer.current)

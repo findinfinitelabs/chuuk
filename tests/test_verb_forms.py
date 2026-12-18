@@ -218,3 +218,79 @@ def test_lookup_without_accents_finds_the_accented_headword():
     # The Mongo query itself must accept either spelling.
     pattern = db.dictionary_collection.find.call_args_list[0].args[0]["chuukese_word"]["$regex"]
     assert re.match(pattern, "álisi", re.IGNORECASE) and re.match(pattern, "alisi", re.IGNORECASE)
+
+
+# ── verbs to offer ───────────────────────────────────────────────────────────
+
+def _entry(word, english, grammar="verb"):
+    return {"_collection": "dictionary_entries", "chuukese_word": word, "english_translation": english, "grammar": grammar}
+
+
+def _sentence(text):
+    return {"_collection": "phrases", "chuukese_sentence": text, "type": "sentence"}
+
+
+OFFER = [
+    _entry("álisi", "help, assist"), _entry("mochen", "want; desire"), _entry("mwó", "sink"), _entry("mwo", "yet", "particle"),
+    _entry("famili", "family", "noun"), _entry("ngeni", "to", "preposition"),
+    _sentence("Jiowa a alisikich. Ua álisuk, nge repwe fen álisi ewe famili."), _sentence("Ese mwo feito. Ka mochen? Ua mochen."),
+    _sentence("Ewe mochen a watte."),  # no subject marker before it: not counted
+]
+
+
+def test_common_verbs_count_object_forms_for_their_verb():
+    assert vf.common_verbs(OFFER) == [{"chuukese": "álisi", "english": "help", "count": 3}, {"chuukese": "mochen", "english": "want", "count": 2}]
+    assert vf.common_verbs(OFFER, limit=1)[0]["chuukese"] == "álisi"
+
+
+def test_verb_routes_offer_verbs_only_and_wait_for_the_rows():
+    from flask import Flask
+    from src.api import verbs
+
+    rows = MagicMock(**{"ready.return_value": False})
+    app = Flask(__name__)
+    app.register_blueprint(verbs.create_blueprint(lambda: None, lambda f: f, None, rows))
+    client = app.test_client()
+    assert client.get("/api/verbs/common").get_json() == {"verbs": [], "people": [], "ready": False}
+    rows.warm.assert_called()
+    rows.configure_mock(**{"ready.return_value": True, "rows.return_value": OFFER, "stamp.return_value": (1, 0)})
+    assert [v["chuukese"] for v in client.get("/api/verbs/common").get_json()["verbs"]] == ["álisi", "mochen"]
+    assert [s["chuukese"] for s in client.get("/api/verbs/suggest?q=alis").get_json()["suggestions"]] == ["álisi"]
+    assert [s["chuukese"] for s in client.get("/api/verbs/suggest?q=want").get_json()["suggestions"]] == ["mochen"]
+    assert client.get("/api/verbs/suggest?q=fam").get_json()["suggestions"] == []
+
+
+def test_lookup_says_which_object_forms_the_stored_sentences_use(monkeypatch):
+    from flask import Flask
+    from src.api import verbs
+
+    monkeypatch.setattr(vf, "lookup", lambda *a, **k: {"subjects": [{"cells": [{"marker": "ua", "chuukese": "ua álisi"}]}], "examples": [{"form": "Álisuk"}], "objects": [{"form": f} for f in ("alisikich", "álisuk", "álisikem")]})
+    rows = MagicMock(**{"ready.return_value": True, "rows.return_value": OFFER, "stamp.return_value": (1, 0)})
+    app = Flask(__name__)
+    app.register_blueprint(verbs.create_blueprint(lambda: None, lambda f: f, None, rows))
+    got = app.test_client().get("/api/verbs/lookup?q=alisi").get_json()["objects"]
+    assert [o["in_sentences"] for o in got] == [True, True, False]
+
+
+def test_person_words_come_from_the_dictionary_only():
+    rows = [_entry(w, "", "pronoun") for w in ("ngang", "ua", "upwe", "ai", "am", "ach")] + [_entry("Kot", "God", "noun"), _wol("Úa mochen. Úa feito.", "I want."), _wol("ua", "I"), _wol("Sia silei pwe Jiowa i ach Kot.", "We know that Jehovah is our God."), _wol("Ach sipwe feito ngeni ach Kot ren 12 iótek", "Our coming")]
+    got = {w["person"]: w for w in vf.person_words(rows)}
+    assert got["1s"] == {"person": "1s", "subject": "I", "alone": "ngang", "marker": "úa", "future": "upwe", "object": "me", "suffix": "-ei", "owner_english": "my", "owner": "ái", "example": None}
+    assert got["1pe"]["owner"] == "ám" and got["1pe"]["alone"] == "ám" and got["1pi"]["owner"] == "ach"  # accents folded
+    assert got["2s"]["alone"] == "" and got["2s"]["owner"] == "" and got["3p"]["suffix"] == "-ir, -r"
+    assert got["1pi"]["example"] == {"chk": "Sia silei pwe Jiowa i ach Kot.", "en": "We know that Jehovah is our God.", "start": 22, "end": 29, "citation": "w25", "link": "https://wol.jw.org/x"}
+
+
+def _wol(chk, en):
+    return {"_collection": "phrases", "chuukese_sentence": chk, "english_translation": en, "source_type": "wol_harvest", "citation": "w25", "link": "https://wol.jw.org/x"}
+
+
+def test_markers_match_with_or_without_accents():
+    hit = vf.find_clause("Iei áúa fen álisi ewe famili.", vf.clause_pattern(["álisi"]))
+    assert hit["marker"] == "áúa" and hit["person"] == "1pe" and hit["aspect"] == "fen"
+
+
+def test_no_umlauts_in_the_person_table():
+    rows = [_entry(w, "", "pronoun") for w in ("usap", "ach")] + [_entry("Kot", "God", "noun"), _wol("Üsap feito. Üsap mochen. Usap.", "I must not come."), _wol("Jiowa i ach Kot me ü.", "Jehovah is our God.")]
+    assert vf.marker_spellings(rows) == {"usap": "úsap"}
+    assert {w["person"]: w for w in vf.person_words(rows)}["1pi"]["example"] is None

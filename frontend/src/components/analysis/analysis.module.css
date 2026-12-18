@@ -34,6 +34,39 @@
   margin-right: 14px;
 }
 
+/* Sentence Analysis: each word with its full dictionary definition under it, in Chuukese order */
+.wordCells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  font-style: normal;
+  word-spacing: normal;
+}
+
+.wordCell {
+  flex: 0 1 auto;
+  min-width: 60px;
+  max-width: 240px;
+  line-height: 1.45;
+}
+
+.wordCellHead {
+  display: inline-block;
+  font-weight: 700;
+  color: #1a1b1e;
+}
+
+.wordCellText {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: #495057;
+}
+
+.wordCellNone {
+  font-style: italic;
+  color: #868e96;
+}
+
 /* English under the Chuukese: a left rule ties it to the line above. */
 .english {
   margin-top: 8px;
@@ -123,6 +156,15 @@
 }
 
 @media (max-width: 640px) {
+  .wordCells {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .wordCell {
+    max-width: none;
+  }
+
   .reading {
     margin-left: 8px;
     padding-left: 12px;

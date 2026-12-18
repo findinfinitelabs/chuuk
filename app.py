@@ -6974,11 +6974,12 @@ from src.api.sentence_analyses import create_blueprint as _sentence_analyses_blu
 app.register_blueprint(_sentence_analyses_blueprint(lambda: dict_db, login_required, _cosmos_retry, _freshen_definitions))
 from src.api.conversation import create_blueprint as _conversation_blueprint  # noqa: E402
 
-app.register_blueprint(_conversation_blueprint(lambda: dict_db, login_required, _cosmos_retry, lambda lines: claude_translator.translate_conversation(lines, _translation_help()), _claude_error))
+app.register_blueprint(_conversation_blueprint(lambda: dict_db, login_required, _cosmos_retry, lambda lines: claude_translator.translate_conversation(lines, _translation_help()), _claude_error,
+    lambda **visit: claude_translator.householder_turn(**visit, known=_translation_help())))
 from src.api.talks import create_blueprint as _talks_blueprint  # noqa: E402
 from src.api.verbs import create_blueprint as _verbs_blueprint  # noqa: E402
 
-app.register_blueprint(_verbs_blueprint(lambda: dict_db, login_required, lambda: _get_wol_search()))
+app.register_blueprint(_verbs_blueprint(lambda: dict_db, login_required, lambda: _get_wol_search(), entry_rows))
 
 app.register_blueprint(_talks_blueprint(lambda: dict_db, login_required, _cosmos_retry, fetch_scripture_from_jworg, _analyze_text, _get_wol_search))
 

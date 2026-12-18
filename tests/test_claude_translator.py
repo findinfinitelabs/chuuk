@@ -155,3 +155,36 @@ def test_another_persons_conversation_is_not_found(conversation_api):
     assert client.delete(f"/api/conversations/{OTHER}").status_code == 404
     assert client.post("/api/conversations", json={"id": OTHER, "path": [1]}).status_code == 404
     saved.update_one.assert_not_called(); saved.delete_one.assert_not_called()
+
+
+# ------------------------------------------------------------- a practice visit
+
+def test_householder_turn(monkeypatch):
+    client = MagicMock()
+    client.messages.parse.return_value = SimpleNamespace(parsed_output=SimpleNamespace(
+        visitor_chuukese="Ran annim!", visitor_english="changed", householder_chuukese="Ewer, ran annim.", householder_english="Yes, hello.", visit_is_over=False))
+    monkeypatch.setattr(ct, "_client", lambda: client)
+    got = ct.householder_turn([{"who": "householder", "chk": "Ió?", "en": "Who is it?"}], "Hello!", "busy", "A fisherman", ct.Knowledge(ROWS))
+    assert got == {"visitor": {"chk": "Ran annim!", "en": "Hello!"}, "householder": {"chk": "Ewer, ran annim.", "en": "Yes, hello."}, "over": False}
+    sent = client.messages.parse.call_args.kwargs
+    assert ct.HOUSEHOLDERS["busy"] in sent["system"] and "A fisherman" in sent["system"]
+    assert "Householder: Ió?  = Who is it?" in sent["messages"][0]["content"]
+    client.messages.parse.return_value = SimpleNamespace(parsed_output=None)
+    with pytest.raises(ValueError):
+        ct.householder_turn([], "Hello!")
+
+
+def test_householder_route():
+    from flask import Flask
+    from src.api import conversation
+
+    visit = MagicMock(return_value={"over": False})
+    app = Flask(__name__)
+    app.register_blueprint(conversation.create_blueprint(lambda: None, lambda f: f, lambda f: f(), None, lambda e: "plain reason", visit))
+    post = lambda **body: app.test_client().post("/api/conversation/householder", json=body)
+    assert post(text=" Hi  there ", turns=[{"who": "x", "en": "a", "chk": "b"}], notes="n" * 400).get_json() == {"over": False}
+    assert visit.call_args.kwargs == {"turns": [{"who": "visitor", "en": "a", "chk": "b"}], "text": "Hi there", "mood": "", "notes": "n" * 300}
+    for bad in ({"text": " "}, {"text": "a" * 1001}, {"text": "a", "turns": [{}] * 79}):
+        assert post(**bad).status_code == 400
+    visit.side_effect = RuntimeError("secret detail")
+    assert post(text="Hi").get_json() == {"error": "plain reason"}

@@ -33,6 +33,7 @@ import styles from './Conversation.module.css'
 import AddToTalk from '../components/AddToTalk'
 import { machineTranslate } from '../components/machineTranslate'
 import OwnConversation from '../components/conversation/OwnConversation'
+import PracticeVisit from '../components/conversation/PracticeVisit'
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -561,15 +562,16 @@ function GuidedConversation() {
   )
 }
 
-/** Two ways to build a conversation: follow the guided steps, or bring your own. */
+/** Follow the guided steps, bring your own conversation, or practice with Claude as the householder. */
 export default function Conversation() {
   const [params, setParams] = useSearchParams()
-  const own = params.get('mode') === 'own'
+  const asked = params.get('mode')
+  const mode = asked === 'own' || asked === 'practice' ? asked : 'guided'
   return (
     <>
-      <SegmentedControl mb="md" className={styles.modes} value={own ? 'own' : 'guided'} onChange={(v) => setParams(v === 'own' ? { mode: 'own' } : {}, { replace: true })}
-        data={[{ value: 'guided', label: 'Guided steps' }, { value: 'own', label: 'My own conversation' }]} />
-      {own ? <OwnConversation /> : <GuidedConversation />}
+      <SegmentedControl mb="md" className={styles.modes} value={mode} onChange={(v) => setParams(v === 'guided' ? {} : { mode: v }, { replace: true })}
+        data={[{ value: 'guided', label: 'Guided steps' }, { value: 'own', label: 'My own conversation' }, { value: 'practice', label: 'Practice a visit' }]} />
+      {mode === 'own' ? <OwnConversation /> : mode === 'practice' ? <PracticeVisit /> : <GuidedConversation />}
     </>
   )
 }
