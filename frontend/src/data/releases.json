@@ -2,6 +2,34 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version. Every new entry also has features: one per change a person can use, with page (its name in the menu), path (where it opens), title (what changed), how (how it works) and example (goal, then steps to try it). The What's new window shows them the first time the site opens after the release.",
   "releases": [
     {
+      "version": "1.0.0.29",
+      "date": "2026-12-19",
+      "title": "Write your own comment under each study question, in Chuukese",
+      "notes": [
+        "Article Analysis: under each study question, Write my comment takes your answer in English or Chuukese. It comes back in Chuukese with the dictionary meaning of each word, the English of each word under it in Chuukese order, how the sentence reads, and similar sentences from wol.jw.org.",
+        "Your comments are yours alone. Everyone who opens the article sees the same analysis, but each person sees only their own comments, and can change or delete them."
+      ],
+      "features": [
+        {
+          "page": "Article Analysis",
+          "path": "/article-analysis",
+          "title": "Write your own comment under a study question",
+          "how": "Under each study question there is a Write my comment button. Type your answer in English or Chuukese. Claude puts it into Chuukese, each word is looked up in the dictionary, and you see the English of each word under it in Chuukese order, then how the sentence reads, what you wrote, and similar sentences stored from wol.jw.org. Only you see your comments. A word that is not in the dictionary is shown in brackets so you can check it before you use it.",
+          "example": {
+            "goal": "You are preparing for the Watchtower Study and want to give one comment in Chuukese.",
+            "steps": [
+              "Open Article Analysis and open the study article.",
+              "Under the question you want to answer, press Write my comment.",
+              "Type your answer in English, for example: Jehovah's principles as found in the Bible help us make good decisions.",
+              "Press Translate and save, and wait about half a minute.",
+              "Read the Chuukese with the English under each word. Hover a word to see its full definition.",
+              "Press Show similar sentences from wol.jw.org to compare your comment with published sentences. Use the pencil to change your comment, or the bin to delete it."
+            ]
+          }
+        }
+      ]
+    },
+    {
       "version": "1.0.0.28",
       "date": "2026-12-19",
       "title": "What's new: each release explains its changes and how to use them",

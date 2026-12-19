@@ -39,6 +39,7 @@ FEATURES = {
     ("POST", "/api/translate"): "Translation",
     ("POST", "/api/conversation/householder"): "Practice visit, one exchange",
     ("POST", "/api/conversation/translate"): "Conversation translated",
+    ("POST", "/api/article-comments"): "Study comment written",
     ("POST", "/api/translate/correction"): "Translation correction",
     ("POST", "/api/sentences/analyze"): "Sentence analyzed",
     ("POST", "/api/sentences/analyze-url"): "Article analyzed",
