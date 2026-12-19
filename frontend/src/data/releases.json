@@ -2,6 +2,29 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version. Every new entry also has features: one per change a person can use, with page (its name in the menu), path (where it opens), title (what changed), how (how it works) and example (goal, then steps to try it). The What's new window shows them the first time the site opens after the release.",
   "releases": [
     {
+      "version": "1.0.0.30",
+      "date": "2026-12-19",
+      "title": "Your comments stand out in pastel yellow",
+      "notes": [
+        "Article Analysis: your own comments under the study questions now have a pastel yellow background, so they are easy to find as you scroll through the article."
+      ],
+      "features": [
+        {
+          "page": "Article Analysis",
+          "path": "/article-analysis",
+          "title": "Your comments are highlighted in yellow",
+          "how": "Each comment you wrote under a study question has a pastel yellow background. The article's own sentences stay white, so your comments stand out as you scroll.",
+          "example": {
+            "goal": "During the study you want to find the comment you prepared for a question quickly.",
+            "steps": [
+              "Open Article Analysis and open the study article.",
+              "Scroll to the question. Your comment is the yellow card under it."
+            ]
+          }
+        }
+      ]
+    },
+    {
       "version": "1.0.0.29",
       "date": "2026-12-19",
       "title": "Write your own comment under each study question, in Chuukese",

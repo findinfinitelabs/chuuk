@@ -207,8 +207,8 @@
 }
 
 .myComment {
-  border-style: dashed;
-  background: var(--mantine-color-gray-0);
+  border: 1px solid #f0dc82;
+  background: #fff9d6;
 }
 
 @media (max-width: 600px) {
