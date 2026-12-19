@@ -1,6 +1,30 @@
 {
-  "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version.",
+  "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version. Every new entry also has features: one per change a person can use, with page (its name in the menu), path (where it opens), title (what changed), how (how it works) and example (goal, then steps to try it). The What's new window shows them the first time the site opens after the release.",
   "releases": [
+    {
+      "version": "1.0.0.28",
+      "date": "2026-12-19",
+      "title": "What's new: each release explains its changes and how to use them",
+      "notes": [
+        "After a new release, a What's new window opens first. It lists each change, the page it is on, how it works, and an example with steps to try it.",
+        "Release Notes: releases from 1.0.0.27 on have a button that opens the same window again."
+      ],
+      "features": [
+        {
+          "page": "Every page",
+          "path": "/release-notes",
+          "title": "What's new opens after each release",
+          "how": "The first time you open the site after a release, this window lists each change with the page it is on, how it works, and an example to try. Open the page from here, or close the window and carry on. It shows once per release on each device.",
+          "example": {
+            "goal": "You closed this window and later want to read how a new feature works.",
+            "steps": [
+              "Click Release Notes at the bottom of any page.",
+              "Find the release and press How to use these changes."
+            ]
+          }
+        }
+      ]
+    },
     {
       "version": "1.0.0.27",
       "date": "2026-12-18",
@@ -11,6 +35,80 @@
         "Verb Lookup: a table of the words for each person: I, you, we and they standing alone, before a verb and on the end of a verb, and my, your and our before a noun.",
         "Verb Lookup: the table no longer shows a subject acting on itself, such as I with us or you with you all, which the suffixes do not say. A form that is in neither the dictionary nor the sentences stored from wol.jw.org gets a notice instead of a table.",
         "Sentence Analysis: Word by word now shows each word or phrase with its full definition from the database, instead of one short English word."
+      ],
+      "features": [
+        {
+          "page": "Conversation Builder",
+          "path": "/conversation?mode=practice",
+          "title": "Practice a visit with a householder",
+          "how": "You say or type in English what you would say at the door. The page shows your words in Chuukese, and Claude answers as the householder in Chuukese, with the English a click away. You choose what kind of person opens the door, and you can save the visit to edit or print it later.",
+          "example": {
+            "goal": "You want to practice starting a conversation with a busy person before going out in the ministry.",
+            "steps": [
+              "Open Conversation Builder and choose Practice a visit.",
+              "Under Who opens the door, choose Busy.",
+              "In What you say, type a greeting in English, or press the microphone and speak. Press Enter.",
+              "Read your words in Chuukese and the householder's answer, then answer again.",
+              "Press Save to keep the visit, or New visit to start over."
+            ]
+          }
+        },
+        {
+          "page": "Verb Lookup",
+          "path": "/verb-lookup",
+          "title": "Find a verb as you type, or pick one of the 50 most used",
+          "how": "The Verb box suggests verbs while you type, in Chuukese or English. Below it, the 50 verbs used most in the stored sentences are listed with their meanings, A to Z or most used first. Choosing a verb shows it with every subject marker and object suffix.",
+          "example": {
+            "goal": "You want to say “we will help them” and are not sure of the form.",
+            "steps": [
+              "Open Verb Lookup.",
+              "Type help in the Verb box and choose the verb from the suggestions, or click it in the list of common verbs.",
+              "In the table, find the row for we and the column for them."
+            ]
+          }
+        },
+        {
+          "page": "Verb Lookup",
+          "path": "/verb-lookup",
+          "title": "The words for I, you, we, they, my and our",
+          "how": "A table on the page shows the words for each person: standing alone, before a verb, on the end of a verb, and before a noun for my, your and our. Each has an example sentence from wol.jw.org.",
+          "example": {
+            "goal": "You are not sure whether to use ái or ám for “our”.",
+            "steps": [
+              "Open Verb Lookup and scroll to the table of person words.",
+              "Compare the rows for my, our and your.",
+              "Read the example sentence beside each one to see it in use."
+            ]
+          }
+        },
+        {
+          "page": "Verb Lookup",
+          "path": "/verb-lookup",
+          "title": "Only forms that are really used",
+          "how": "The table no longer shows a subject acting on itself, such as I with us, which the suffixes do not say. When a form is in neither the dictionary nor the sentences stored from wol.jw.org, you get a notice instead of a table, so you do not learn a word nobody uses.",
+          "example": {
+            "goal": "You look up a verb that does not take object suffixes.",
+            "steps": [
+              "Open Verb Lookup and look up ló.",
+              "Choose an object, such as us.",
+              "Read the notice that is shown in place of the table: the form was not found in the dictionary or the stored sentences."
+            ]
+          }
+        },
+        {
+          "page": "Sentence Analysis",
+          "path": "/sentences",
+          "title": "Full definitions under Word by word",
+          "how": "After you analyze a sentence, Word by word shows each word or phrase with its full definition from the database, instead of one short English word.",
+          "example": {
+            "goal": "You are reading a sentence from a publication and one word has more than one meaning.",
+            "steps": [
+              "Open Sentence Analysis and type or paste the Chuukese sentence.",
+              "Press Analyze.",
+              "Under Word by word, read the definition below each word or phrase."
+            ]
+          }
+        }
       ]
     },
     {
