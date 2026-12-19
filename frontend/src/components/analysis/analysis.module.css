@@ -200,3 +200,19 @@
   padding: 6px 10px;
   text-align: center;
 }
+
+/* Article Analysis: a person's own comments, set in under the question they answer */
+.myComments {
+  margin-left: 28px;
+}
+
+.myComment {
+  border-style: dashed;
+  background: var(--mantine-color-gray-0);
+}
+
+@media (max-width: 600px) {
+  .myComments {
+    margin-left: 8px;
+  }
+}

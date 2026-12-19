@@ -30,6 +30,7 @@ import type { EntryPrefill, EntrySaved } from '../components/analysis/EntryEdito
 import { SuggestModal } from '../components/analysis/SuggestModal'
 import { ReadingLine } from '../components/analysis/ReadingLine'
 import { WolExamplesDrawer } from '../components/analysis/WolExamples'
+import { MyComments, useStudyComments } from '../components/analysis/MyComments'
 import styles from '../components/analysis/analysis.module.css'
 import AddToTalk from '../components/AddToTalk'
 import { suggestCounterpart } from './wolUrls'
@@ -466,6 +467,8 @@ export default function ArticleAnalysis() {
   const [examplesWord, setExamplesWord] = useState<string | null>(null)
 
   const maps = useMemo(() => paragraphs.map(paragraphMaps), [paragraphs])
+  // My own comments under the questions; the analysis is shared, these are not.
+  const myComments = useStudyComments(meta?.url)
 
   // Page-wide maps, for the selected word's entry.
   const pageDictionary = useMemo(() => Object.assign({}, ...maps.map((m) => m.dictionary)) as Dictionary, [maps])
@@ -1044,6 +1047,13 @@ export default function ArticleAnalysis() {
                           articleRef={meta?.title || meta?.url || ''}
                         />
                       ))}
+                      {kind === 'question' && meta?.url && (
+                        <MyComments
+                          question={{ paragraph: para.index, chuukese: para.raw_text, english: para.sentences.map((s) => s.english_text || '').join(' ').trim() }}
+                          store={myComments}
+                          onGloss={setGloss}
+                        />
+                      )}
                     </Fragment>
                   )
                 })

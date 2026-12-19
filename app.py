@@ -6976,6 +6976,29 @@ from src.api.conversation import create_blueprint as _conversation_blueprint  # 
 
 app.register_blueprint(_conversation_blueprint(lambda: dict_db, login_required, _cosmos_retry, lambda lines: claude_translator.translate_conversation(lines, _translation_help()), _claude_error,
     lambda **visit: claude_translator.householder_turn(**visit, known=_translation_help())))
+from src.api.article_comments import create_blueprint as _article_comments_blueprint  # noqa: E402
+
+
+def _comment_readings(items):
+    from src.core import literal_sense  # noqa: PLC0415
+
+    return literal_sense.literal_readings(items)
+
+
+def _comment_examples(english, chuukese, context):
+    """Stored sentences closest in meaning; nothing is fetched from wol.jw.org here."""
+    from src.core.idea_search import get_index  # noqa: PLC0415
+
+    index = get_index(dict_db)
+    index.ensure()
+    if index.status == "building":
+        index.wait(8)
+    return index.search(english, chuukese, context, limit=20)["items"]
+
+
+app.register_blueprint(_article_comments_blueprint(lambda: dict_db, login_required, _cosmos_retry,
+    lambda text, question, question_english: claude_translator.study_comment(text, question, question_english, _translation_help()),
+    _claude_error, _analyze_text, _comment_readings, _comment_examples))
 from src.api.talks import create_blueprint as _talks_blueprint  # noqa: E402
 from src.api.verbs import create_blueprint as _verbs_blueprint  # noqa: E402
 
