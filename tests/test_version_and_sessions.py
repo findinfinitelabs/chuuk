@@ -30,3 +30,19 @@ def test_active_session_is_read_from_user_record_after_restart(monkeypatch):
     app_module._clear_active_session("chris@example.com")
     user_db.clear_active_session.assert_called_once_with("chris@example.com")
     assert "chris@example.com" not in app_module._active_sessions
+
+
+def test_newest_release_explains_each_change():
+    """The What's new window is built from the features of the newest release:
+    each names its page, says how it works and gives steps to try."""
+    import json
+    from pathlib import Path
+
+    newest = json.loads(Path(app_module._RELEASES_FILE).read_text(encoding="utf-8"))["releases"][0]
+    assert newest.get("features"), "add features to the new release entry"
+    for feature in newest["features"]:
+        for key in ("page", "path", "title", "how"):
+            assert feature.get(key, "").strip(), key
+        assert feature["path"].startswith("/")
+        assert feature["example"]["goal"].strip()
+        assert len(feature["example"]["steps"]) >= 2

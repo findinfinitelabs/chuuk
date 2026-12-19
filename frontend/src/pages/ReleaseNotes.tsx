@@ -1,7 +1,9 @@
-import { Container, Stack, Title, Text, Card, Group, Badge, List, Anchor } from '@mantine/core'
-import { IconArrowLeft } from '@tabler/icons-react'
+import { useState } from 'react'
+import { Container, Stack, Title, Text, Card, Group, Badge, List, Anchor, Button } from '@mantine/core'
+import { IconArrowLeft, IconBulb } from '@tabler/icons-react'
 import { Link } from 'react-router-dom'
 import releases from '../data/releases.json'
+import { WhatsNewModal } from '../components/WhatsNew'
 
 /** Shape of one entry in src/data/releases.json. */
 export interface Release {
@@ -9,6 +11,16 @@ export interface Release {
   date: string
   title?: string
   notes: string[]
+  features?: Feature[]
+}
+
+/** One change explained for the What's new window: where it is, how it works, and an example to try. */
+export interface Feature {
+  page: string
+  path: string
+  title: string
+  how: string
+  example: { goal: string; steps: string[] }
 }
 
 export const RELEASES: Release[] = releases.releases
@@ -23,6 +35,7 @@ function formatDate(iso: string): string {
 
 /** Release notes, one card per deployed version, newest first. */
 export default function ReleaseNotes() {
+  const [shown, setShown] = useState<Release | null>(null)
   return (
     <Container size="md">
       <Stack gap="lg">
@@ -52,8 +65,14 @@ export default function ReleaseNotes() {
                 <List.Item key={i}>{n}</List.Item>
               ))}
             </List>
+            {!!r.features?.length && (
+              <Button size="xs" variant="light" mt="md" leftSection={<IconBulb size={14} />} onClick={() => setShown(r)}>
+                How to use these changes
+              </Button>
+            )}
           </Card>
         ))}
+        <WhatsNewModal opened={!!shown} onClose={() => setShown(null)} releases={shown ? [shown] : []} />
       </Stack>
     </Container>
   )

@@ -1,0 +1,19 @@
+/* One change in the What's new window. */
+.feature {
+  border: 1px solid var(--mantine-color-gray-3);
+  border-radius: var(--mantine-radius-md);
+  padding: var(--mantine-spacing-md);
+}
+
+/* The example with steps, set apart from the description. */
+.example {
+  margin-top: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  background: var(--mantine-color-gray-0);
+  border-left: 3px solid var(--mantine-color-violet-4);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.bulb {
+  vertical-align: text-bottom;
+}

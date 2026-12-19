@@ -30,6 +30,7 @@ import Login from './pages/Login'
 import HeaderSearch from './components/HeaderSearch'
 import Footer from './components/Footer'
 import UpdateToast from './components/UpdateToast'
+import WhatsNewOnUpdate from './components/WhatsNew'
 import Conversation from './pages/Conversation'
 import TalkBuilder from './pages/Talk'
 import Scripture from './pages/Scripture'
@@ -180,6 +181,7 @@ function App() {
     <MantineProvider theme={chuukTheme}>
       <Notifications />
       <UpdateToast />
+      <WhatsNewOnUpdate />
       <AppShell
         padding="md"
         navbar={{
