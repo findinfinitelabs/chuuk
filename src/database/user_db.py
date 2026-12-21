@@ -5,6 +5,7 @@ User Database Manager for Chuuk Dictionary
 Handles user authentication and management using Azure Cosmos DB with MongoDB API
 """
 
+import re
 from datetime import datetime, timezone
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError
@@ -208,6 +209,44 @@ class UserDB:
                 self.users_collection.update_one({"email": {"$regex": f"^{email}$", "$options": "i"}}, {"$unset": {"active_session_id": ""}})
             except Exception as e:
                 print(f"❌ Failed to clear session for {email}: {e}")
+
+    # -- access code reset: the hash of a one-time link and when it stops working
+
+    def set_access_reset(self, email: str, token_hash: str, expires_iso: str) -> bool:
+        if not self.is_connected():
+            return False
+        try:
+            self.users_collection.update_one(
+                {"email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}},
+                {"$set": {"access_reset_hash": token_hash, "access_reset_expires": expires_iso}},
+            )
+            return True
+        except Exception as e:
+            print(f"❌ Failed to store reset link for {email}: {e}")
+            return False
+
+    def get_user_by_access_reset(self, token_hash: str) -> dict | None:
+        if not self.is_connected() or not token_hash:
+            return None
+        try:
+            return self.users_collection.find_one({"access_reset_hash": token_hash}, {"_id": 0})
+        except Exception as e:
+            print(f"❌ Failed to look up reset link: {e}")
+            return None
+
+    def complete_access_reset(self, email: str, new_code: str) -> bool:
+        """Save the new access code and remove the link so it cannot be used twice."""
+        if not self.is_connected():
+            return False
+        try:
+            result = self.users_collection.update_one(
+                {"email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}},
+                {"$set": {"access_code": new_code}, "$unset": {"access_reset_hash": "", "access_reset_expires": ""}},
+            )
+            return result.matched_count > 0
+        except Exception as e:
+            print(f"❌ Failed to save new access code for {email}: {e}")
+            return False
 
     def record_login(self, email: str) -> bool:
         """Record user login time and start session tracking"""

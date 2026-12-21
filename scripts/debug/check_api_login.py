@@ -56,7 +56,7 @@ print("Testing User 1: Chris Lundy (for comparison)")
 print("-" * 70)
 
 email1 = "chris.lundy@findinfinite.com"
-code1 = "BxAD6bjaFkD4wwcCE38GFLHw"
+code1 = os.environ.get("CHUUK_DEBUG_ACCESS_CODE_1", "")  # never write a real code here
 
 payload1 = {
     "email": email1,

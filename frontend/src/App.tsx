@@ -27,6 +27,7 @@ import DefinitionReview from './pages/DefinitionReview'
 import LanguageGenerator from './pages/LanguageGenerator'
 import AITraining from './pages/AITraining'
 import Login from './pages/Login'
+import ResetAccess from './pages/ResetAccess'
 import HeaderSearch from './components/HeaderSearch'
 import Footer from './components/Footer'
 import UpdateToast from './components/UpdateToast'
@@ -167,6 +168,16 @@ function App() {
     )
   }
   
+  // The link in a reset email opens here, signed in or not
+  if (window.location.pathname.startsWith('/reset-access/')) {
+    return (
+      <MantineProvider theme={chuukTheme}>
+        <Notifications />
+        <ResetAccess />
+      </MantineProvider>
+    )
+  }
+
   // Show login page if not authenticated
   if (!isAuthenticated) {
     return (

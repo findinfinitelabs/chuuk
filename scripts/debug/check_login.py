@@ -37,7 +37,7 @@ print("=" * 70)
 print("Testing User 1: Chris Lundy")
 print("=" * 70)
 email1 = "chris.lundy@findinfinite.com"
-code1 = "BxAD6bjaFkD4wwcCE38GFLHw"
+code1 = os.environ.get("CHUUK_DEBUG_ACCESS_CODE_1", "")  # never write a real code here
 print(f"Email: {email1}")
 print(f"Code:  {code1}")
 print()
