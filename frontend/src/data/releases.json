@@ -2,6 +2,32 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version. Every new entry also has features: one per change a person can use, with page (its name in the menu), path (where it opens), title (what changed), how (how it works) and example (goal, then steps to try it). The What's new window shows them the first time the site opens after the release.",
   "releases": [
     {
+      "version": "1.0.0.31",
+      "date": "2026-12-21",
+      "title": "Reset a person's access code by email",
+      "notes": [
+        "User Management: a key button on each person's row emails them a link to create a new access code. The link works once, for 24 hours, and their old code keeps working until they use it.",
+        "The site has a shorter address: chuuk.findinfinite.com. The old address still works."
+      ],
+      "features": [
+        {
+          "page": "User Management",
+          "path": "/admin/users",
+          "title": "Email a link for a new access code",
+          "how": "Press the key button on a person's row and confirm. They get an email with a link. When they open it and press the button, the site shows their new access code once and their old code stops working. If the email cannot be sent, you are shown the link so you can pass it on yourself.",
+          "example": {
+            "goal": "Someone has lost their access code and cannot sign in.",
+            "steps": [
+              "Open User Management and find the person's row.",
+              "Press the key button, then Send reset link.",
+              "Ask them to open the email, press Create my new access code, and copy the code that appears.",
+              "They sign in with their email and the new code."
+            ]
+          }
+        }
+      ]
+    },
+    {
       "version": "1.0.0.30",
       "date": "2026-12-19",
       "title": "Your comments stand out in pastel yellow",

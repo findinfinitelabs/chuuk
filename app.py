@@ -11,6 +11,8 @@ import json
 import uuid
 import threading
 from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import html as html_lib
 import secrets
 import smtplib
 from email.mime.text import MIMEText
@@ -580,13 +582,17 @@ PUBLIC_API = {
     "/api/auth/login", "/api/auth/check-terms", "/api/auth/request-magic-link", "/api/auth/logout", "/api/auth/status", "/api/version",
 }
 
+# The link in a reset email is opened by someone who cannot sign in yet.
+PUBLIC_API_PREFIXES = ("/api/auth/reset/",)
+
 
 @app.before_request
 def _login_by_default():
     """Every API route, and anything that changes data, needs a login unless it
     is listed above, so a new route is closed until someone opens it."""
     closed = request.path.startswith("/api/") or request.method not in ("GET", "HEAD", "OPTIONS")
-    if closed and request.method != "OPTIONS" and request.path.rstrip("/") not in PUBLIC_API and not session.get("logged_in"):
+    public = request.path.rstrip("/") in PUBLIC_API or request.path.startswith(PUBLIC_API_PREFIXES)
+    if closed and request.method != "OPTIONS" and not public and not session.get("logged_in"):
         return jsonify({"error": "Authentication required", "redirect": "/login"}), 401
     return None
 
@@ -847,7 +853,7 @@ def api_get_users():
         # Remove access_code from response for security
         safe_users = []
         for user in users:
-            safe_user = {k: v for k, v in user.items() if k != "access_code"}
+            safe_user = {k: v for k, v in user.items() if k not in _PRIVATE_USER_FIELDS}
             safe_users.append(safe_user)
         return jsonify({"users": safe_users})
     else:
@@ -855,7 +861,7 @@ def api_get_users():
         users = load_users()
         safe_users = []
         for user in users:
-            safe_user = {k: v for k, v in user.items() if k != "access_code"}
+            safe_user = {k: v for k, v in user.items() if k not in _PRIVATE_USER_FIELDS}
             safe_users.append(safe_user)
         return jsonify({"users": safe_users})
 
@@ -948,6 +954,174 @@ def api_delete_user(email):
             return jsonify({"success": True})
         else:
             return jsonify({"error": "User not found"}), 404
+
+
+# ============================================================================
+# Access code reset: an admin emails a one-time link, the person opens it and
+# gets a new access code. The old code keeps working until the link is used.
+# ============================================================================
+
+ACCESS_RESET_EXPIRY_HOURS = 24
+_PRIVATE_USER_FIELDS = {"access_code", "access_reset_hash", "access_reset_expires", "active_session_id"}
+_access_resets: dict = {}  # {token_hash: {"email", "expires"}} — only without Cosmos DB
+
+
+def _hash_reset_token(token: str) -> str:
+    """Only the hash is stored, so the database never holds a usable link."""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def _public_base_url() -> str:
+    """The address the person typed. Azure ends HTTPS in front of the app, so
+    Flask sees http: the forwarded header says what the browser really used."""
+    base = request.url_root.rstrip("/")
+    if request.headers.get("X-Forwarded-Proto", "").split(",")[0].strip() == "https" and base.startswith("http://"):
+        base = "https://" + base[len("http://"):]
+    return base
+
+
+def _store_access_reset(email: str, token_hash: str, expires_iso: str) -> None:
+    user_db = get_user_db()
+    if user_db and user_db.is_connected():
+        user_db.set_access_reset(email, token_hash, expires_iso)
+    else:
+        for old_hash in [h for h, r in _access_resets.items() if r["email"].lower() == email.lower()]:
+            del _access_resets[old_hash]
+        _access_resets[token_hash] = {"email": email, "expires": expires_iso}
+
+
+def _find_access_reset(token: str) -> dict | None:
+    """The user a reset link belongs to, or None when the link is unknown,
+    already used or past its time."""
+    token_hash = _hash_reset_token(token)
+    user_db = get_user_db()
+    if user_db and user_db.is_connected():
+        user = user_db.get_user_by_access_reset(token_hash)
+        expires_iso = (user or {}).get("access_reset_expires")
+    else:
+        record = _access_resets.get(token_hash)
+        user = next((u for u in load_users() if record and u["email"].lower() == record["email"].lower()), None)
+        expires_iso = (record or {}).get("expires")
+    if not user or not expires_iso:
+        return None
+    try:
+        if datetime.now(timezone.utc) > datetime.fromisoformat(expires_iso):
+            return None
+    except ValueError:
+        return None
+    return user
+
+
+def _finish_access_reset(email: str, token: str, new_code: str) -> bool:
+    """Save the new access code and use up the link."""
+    user_db = get_user_db()
+    if user_db and user_db.is_connected():
+        return user_db.complete_access_reset(email, new_code)
+    users = load_users()
+    for user in users:
+        if user["email"].lower() == email.lower():
+            user["access_code"] = new_code
+            save_users(users)
+            _access_resets.pop(_hash_reset_token(token), None)
+            return True
+    return False
+
+
+def send_access_reset_email(email: str, name: str, reset_url: str) -> bool:
+    """Send the reset link through Resend. False when Resend is not set up or
+    refuses the message, so the admin can pass the link on by hand."""
+    api_key = os.getenv("RESEND_API_KEY")
+    if not api_key:
+        print("⚠️ RESEND_API_KEY is not set: the reset link was not emailed")
+        return False
+    greeting = f"Hello {name}," if name else "Hello,"
+    text = (
+        f"{greeting}\n\n"
+        "An administrator of the Chuuk Dictionary asked for a new access code for your account.\n\n"
+        f"Open this link to create it:\n{reset_url}\n\n"
+        f"The link works once and stops working after {ACCESS_RESET_EXPIRY_HOURS} hours. "
+        "Your current access code keeps working until you use the link.\n\n"
+        "If you did not expect this message, you can ignore it."
+    )
+    html = (
+        '<div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; color: #222;">'
+        f"<p>{html_lib.escape(greeting)}</p>"
+        "<p>An administrator of the Chuuk Dictionary asked for a new access code for your account.</p>"
+        f'<p><a href="{html_lib.escape(reset_url, quote=True)}" style="display: inline-block; padding: 12px 22px; '
+        'background: #1c7ed6; color: #ffffff; text-decoration: none; border-radius: 6px;">Create my new access code</a></p>'
+        f"<p>The link works once and stops working after {ACCESS_RESET_EXPIRY_HOURS} hours. "
+        "Your current access code keeps working until you use the link.</p>"
+        '<p style="color: #666; font-size: 13px;">If you did not expect this message, you can ignore it.</p>'
+        "</div>"
+    )
+    try:
+        response = requests.post(
+            "https://api.resend.com/emails",
+            headers={"Authorization": f"Bearer {api_key}"},
+            json={
+                "from": os.getenv("RESEND_FROM", "Chuuk Dictionary <no-reply@findinfinite.com>"),
+                "to": [email],
+                "subject": "Your new Chuuk Dictionary access code",
+                "text": text,
+                "html": html,
+            },
+            timeout=15,
+        )
+        if response.status_code >= 300:
+            print(f"❌ Resend refused the reset email ({response.status_code}): {response.text[:300]}")
+            return False
+        return True
+    except requests.RequestException as e:
+        print(f"❌ Could not reach Resend: {e}")
+        return False
+
+
+@app.route("/api/admin/users/<email>/reset-access", methods=["POST"])
+@role_required("admin")
+def api_reset_user_access(email):
+    """Email a person a one-time link for a new access code (admin only)."""
+    user = next((u for u in load_users() if u["email"].lower() == email.lower()), None)
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    token = secrets.token_urlsafe(32)
+    expires = datetime.now(timezone.utc) + timedelta(hours=ACCESS_RESET_EXPIRY_HOURS)
+    _store_access_reset(user["email"], _hash_reset_token(token), expires.isoformat())
+
+    reset_url = f"{_public_base_url()}/reset-access/{token}"
+    emailed = send_access_reset_email(user["email"], user.get("name", ""), reset_url)
+    print(f"🔑 Access code reset link created for {user['email']} by {session.get('user_email')} (emailed: {emailed})")
+    result = {"success": True, "emailed": emailed, "email": user["email"], "expires_hours": ACCESS_RESET_EXPIRY_HOURS}
+    if not emailed:
+        # No email went out: the admin passes the link on by hand.
+        result["reset_url"] = reset_url
+    return jsonify(result)
+
+
+@app.route("/api/auth/reset/<token>", methods=["GET"])
+def api_check_access_reset(token):
+    """Tell the reset page whether its link is still good. Changes nothing, so
+    a mail scanner that opens the link does not use it up."""
+    user = _find_access_reset(token)
+    if not user:
+        return jsonify({"valid": False, "error": "This link is no longer valid. Ask an administrator for a new one."}), 404
+    return jsonify({"valid": True, "email": user["email"], "name": user.get("name", "")})
+
+
+@app.route("/api/auth/reset/<token>", methods=["POST"])
+def api_complete_access_reset(token):
+    """Use the link: make a new access code, show it once, sign out old sessions."""
+    user = _find_access_reset(token)
+    if not user:
+        return jsonify({"error": "This link is no longer valid. Ask an administrator for a new one."}), 404
+
+    new_code = secrets.token_urlsafe(18)
+    if not _finish_access_reset(user["email"], token, new_code):
+        return jsonify({"error": "The new access code could not be saved. Please try again."}), 500
+    _clear_active_session(user["email"])
+    print(f"🔑 Access code reset completed for {user['email']}")
+    return jsonify({"success": True, "email": user["email"], "access_code": new_code})
+
 
 
 # ============================================================================

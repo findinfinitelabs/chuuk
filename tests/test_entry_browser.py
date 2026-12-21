@@ -249,7 +249,8 @@ def test_every_route_needs_a_login_unless_listed():
     for rule in app_module.app.url_map.iter_rules():
         path = re.sub(r"<[^>]+>", "x", rule.rule)
         for method in rule.methods - {"HEAD", "OPTIONS"}:
-            if (path.startswith("/api/") or method != "GET") and path not in app_module.PUBLIC_API:
+            listed = path in app_module.PUBLIC_API or path.startswith(app_module.PUBLIC_API_PREFIXES)
+            if (path.startswith("/api/") or method != "GET") and not listed:
                 if visitor.open(path, method=method).status_code != 401:
                     opened.append((method, path))
     assert opened == []

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Container, Title, Paper, Table, Button, Group, TextInput, Select, Modal, Text, Badge, CopyButton, ActionIcon, Tooltip, Alert, Stack, Code, ScrollArea } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { IconPlus, IconTrash, IconCopy, IconCheck, IconAlertCircle } from '@tabler/icons-react'
+import { IconPlus, IconTrash, IconCopy, IconCheck, IconAlertCircle, IconKey } from '@tabler/icons-react'
 import axios from 'axios'
 
 interface User {
@@ -33,6 +33,10 @@ export default function AdminUsers() {
   const [creating, setCreating] = useState(false)
   const [newAccessCode, setNewAccessCode] = useState<string | null>(null)
   const [createdUserEmail, setCreatedUserEmail] = useState<string | null>(null)
+  const [userToReset, setUserToReset] = useState<string | null>(null)
+  const [resetting, setResetting] = useState(false)
+  // Set when the email could not be sent, so the link can be passed on by hand
+  const [resetLink, setResetLink] = useState<string | null>(null)
 
   useEffect(() => {
     loadUsers()
@@ -122,6 +126,39 @@ export default function AdminUsers() {
         message: err.response?.data?.error || 'Failed to delete user',
         color: 'red'
       })
+    }
+  }
+
+  const closeResetModal = () => {
+    setUserToReset(null)
+    setResetLink(null)
+  }
+
+  const handleResetAccess = async () => {
+    if (!userToReset) return
+
+    setResetting(true)
+    try {
+      const response = await axios.post(`/api/admin/users/${encodeURIComponent(userToReset)}/reset-access`)
+      if (response.data.emailed) {
+        notifications.show({
+          title: 'Reset link sent',
+          message: `${userToReset} was emailed a link that works for ${response.data.expires_hours} hours`,
+          color: 'green'
+        })
+        closeResetModal()
+      } else {
+        setResetLink(response.data.reset_url)
+      }
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { error?: string } } }
+      notifications.show({
+        title: 'Error',
+        message: err.response?.data?.error || 'Failed to create the reset link',
+        color: 'red'
+      })
+    } finally {
+      setResetting(false)
     }
   }
 
@@ -240,6 +277,17 @@ export default function AdminUsers() {
                       <Text size="xs" c="dimmed">{formatDuration(user.last_session_duration_minutes)}</Text>
                     </Table.Td>
                     <Table.Td>
+                      <Group gap={4} wrap="nowrap">
+                      <Tooltip label="Email a link for a new access code">
+                        <ActionIcon
+                          color="blue"
+                          variant="subtle"
+                          aria-label={`Reset access code for ${user.email}`}
+                          onClick={() => setUserToReset(user.email)}
+                        >
+                          <IconKey size={16} />
+                        </ActionIcon>
+                      </Tooltip>
                       <Tooltip label="Delete user">
                         <ActionIcon
                           color="red"
@@ -252,6 +300,7 @@ export default function AdminUsers() {
                           <IconTrash size={16} />
                         </ActionIcon>
                       </Tooltip>
+                      </Group>
                   </Table.Td>
                 </Table.Tr>
               ))
@@ -329,6 +378,43 @@ export default function AdminUsers() {
               </Button>
               <Button onClick={handleCreateUser} loading={creating}>
                 Create User
+              </Button>
+            </Group>
+          </Stack>
+        )}
+      </Modal>
+
+      {/* Reset Access Code Modal */}
+      <Modal opened={userToReset !== null} onClose={closeResetModal} title="Reset access code" size="md">
+        {resetLink ? (
+          <Stack>
+            <Alert icon={<IconAlertCircle size={16} />} color="yellow" title="The email could not be sent">
+              Send this link to <strong>{userToReset}</strong> yourself. It works once, for 24 hours.
+            </Alert>
+            <Group wrap="nowrap">
+              <Code style={{ flex: 1, padding: '10px', fontSize: '13px', wordBreak: 'break-all' }}>{resetLink}</Code>
+              <CopyButton value={resetLink}>
+                {({ copied, copy }) => (
+                  <Tooltip label={copied ? 'Copied!' : 'Copy'}>
+                    <ActionIcon color={copied ? 'green' : 'blue'} onClick={copy} size="lg" aria-label="Copy reset link">
+                      {copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
+                    </ActionIcon>
+                  </Tooltip>
+                )}
+              </CopyButton>
+            </Group>
+            <Button onClick={closeResetModal} mt="md">Done</Button>
+          </Stack>
+        ) : (
+          <Stack>
+            <Text size="sm">
+              Email <strong>{userToReset}</strong> a link to create a new access code? The link works once, for 24 hours.
+              Their current access code keeps working until they use it.
+            </Text>
+            <Group justify="flex-end">
+              <Button variant="subtle" onClick={closeResetModal}>Cancel</Button>
+              <Button onClick={handleResetAccess} loading={resetting} leftSection={<IconKey size={16} />}>
+                Send reset link
               </Button>
             </Group>
           </Stack>
