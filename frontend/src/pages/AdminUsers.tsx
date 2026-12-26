@@ -1,13 +1,16 @@
 import { useState, useEffect } from 'react'
-import { Container, Title, Paper, Table, Button, Group, TextInput, Select, Modal, Text, Badge, CopyButton, ActionIcon, Tooltip, Alert, Stack, Code, ScrollArea } from '@mantine/core'
+import { Container, Title, Paper, Table, Button, Group, TextInput, Select, Modal, Text, Badge, CopyButton, ActionIcon, Tooltip, Alert, Stack, Code, ScrollArea, Switch } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconPlus, IconTrash, IconCopy, IconCheck, IconAlertCircle, IconKey } from '@tabler/icons-react'
 import axios from 'axios'
+import RewardsAdmin from '../components/RewardsAdmin'
 
 interface User {
   email: string
   name: string
   role: string
+  /** A translator or native speaker: the words they link in the game count without a second person. */
+  trusted_translator?: boolean
   terms_accepted?: boolean
   created_at?: string
   last_login_at?: string
@@ -37,6 +40,18 @@ export default function AdminUsers() {
   const [resetting, setResetting] = useState(false)
   // Set when the email could not be sent, so the link can be passed on by hand
   const [resetLink, setResetLink] = useState<string | null>(null)
+  // Bumped when a translator mark changes, so the rewards below are counted again
+  const [rewardsVersion, setRewardsVersion] = useState(0)
+
+  const setTrusted = async (email: string, trusted: boolean) => {
+    try {
+      await axios.put(`/api/admin/users/${encodeURIComponent(email)}/trusted`, { trusted })
+      setUsers((all) => all.map((u) => (u.email === email ? { ...u, trusted_translator: trusted } : u)))
+      setRewardsVersion((n) => n + 1)
+    } catch {
+      notifications.show({ title: 'Error', message: 'Could not change that mark', color: 'red' })
+    }
+  }
 
   useEffect(() => {
     loadUsers()
@@ -215,12 +230,13 @@ export default function AdminUsers() {
 
       <Paper shadow="sm" p="md" withBorder>
         <ScrollArea>
-          <Table striped highlightOnHover style={{ minWidth: 900 }}>
+          <Table striped highlightOnHover style={{ minWidth: 1040 }}>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>Email</Table.Th>
                 <Table.Th>Name</Table.Th>
                 <Table.Th>Role</Table.Th>
+                <Table.Th>Translator / native speaker</Table.Th>
                 <Table.Th>Created</Table.Th>
                 <Table.Th>Last Login</Table.Th>
                 <Table.Th>Pages Accessed</Table.Th>
@@ -231,11 +247,11 @@ export default function AdminUsers() {
             <Table.Tbody>
               {loading ? (
                 <Table.Tr>
-                  <Table.Td colSpan={8}>Loading...</Table.Td>
+                  <Table.Td colSpan={9}>Loading...</Table.Td>
                 </Table.Tr>
               ) : users.length === 0 ? (
                 <Table.Tr>
-                  <Table.Td colSpan={8}>No users found</Table.Td>
+                  <Table.Td colSpan={9}>No users found</Table.Td>
                 </Table.Tr>
               ) : (
                 users.map((user) => (
@@ -246,6 +262,16 @@ export default function AdminUsers() {
                     <Table.Td>{user.name}</Table.Td>
                     <Table.Td>
                       <Badge color={getRoleBadgeColor(user.role)} size="sm">{user.role}</Badge>
+                    </Table.Td>
+                    <Table.Td>
+                      <Tooltip label="Words this person links in the Translation Game count toward rewards without anyone else confirming them">
+                        <Switch
+                          size="sm"
+                          checked={!!user.trusted_translator}
+                          onChange={(e) => void setTrusted(user.email, e.currentTarget.checked)}
+                          aria-label={`${user.email} is a translator or native speaker`}
+                        />
+                      </Tooltip>
                     </Table.Td>
                     <Table.Td>
                       <Text size="xs" c="dimmed">{formatDate(user.created_at)}</Text>
@@ -309,6 +335,8 @@ export default function AdminUsers() {
         </Table>
         </ScrollArea>
       </Paper>
+
+      <RewardsAdmin version={rewardsVersion} />
 
       {/* Create User Modal */}
       <Modal

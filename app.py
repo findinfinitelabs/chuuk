@@ -5194,6 +5194,12 @@ def api_save_word_pairs():
                 _cosmos_retry(lambda e=entry: dict_db.dictionary_collection.insert_one(e))
                 saved.append(chuukese_word)
 
+        # Credit the person who linked them (see src/api/rewards.py).
+        _rewards_bp.record(
+            [{"chuukese": _clean_headword(p.get("chuukese") or ""), "english": _clean_headword(p.get("english") or "")} for p in word_pairs],
+            data.get("article_id") or "",
+        )
+
         words = {w.lower() for w in saved + updated if " " not in w}
         dictionary = _lookup_words_bulk(words) if words else {}
         phrases: dict = {}
@@ -7629,6 +7635,33 @@ def _my_word_counterpart(text: str, language: str = "auto") -> dict | None:
         return None
     pair = (text, other) if language == "chk" else (other, text)
     return {"chuukese": pair[0], "english": pair[1], "source": "claude", "typed": language, "others": []}
+
+
+def _reward_users() -> list[dict]:
+    user_db = get_user_db()
+    return user_db.get_all_users() if user_db and user_db.is_connected() else load_users()
+
+
+def _set_trusted_translator(email: str, trusted: bool) -> bool:
+    user_db = get_user_db()
+    if user_db and user_db.is_connected():
+        if not user_db.get_user_by_email(email):
+            return False
+        user_db.update_user(email, {"trusted_translator": trusted})
+        return True
+    users = load_users()
+    hit = [u for u in users if str(u.get("email") or "").lower() == email]
+    for u in hit:
+        u["trusted_translator"] = trusted
+    if hit:
+        save_users(users)
+    return bool(hit)
+
+
+from src.api.rewards import create_blueprint as _rewards_blueprint  # noqa: E402
+
+_rewards_bp = _rewards_blueprint(lambda: dict_db, login_required, role_required, _cosmos_retry, _reward_users, _set_trusted_translator)
+app.register_blueprint(_rewards_bp)
 
 
 @app.route("/api/my-words/definition", methods=["GET"])

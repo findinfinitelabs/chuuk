@@ -89,6 +89,7 @@ export const TOURS: Record<string, Tour> = {
     page: 'Translation Game',
     steps: [
       { target: 'game-header', title: 'Match English with Chuukese', body: 'The game shows the sentences of one article in both languages, and you pair each English sentence with the Chuukese that says the same thing.' },
+      { target: 'game-rewards', title: 'Words that count', body: 'Each Chuukese word you link to its English in a confirmed match is counted here. Reach the number shown and a reward is sent to you.' },
       { target: 'game-url', title: 'Load an article', body: 'Paste the address of the English article from wol.jw.org and fetch it. The Chuukese article is found from it.' },
       { target: 'history', title: 'Carry on where you stopped', body: 'Articles you loaded before are listed here with the matches you already made.' },
       { title: 'Making a match', body: 'Click an English sentence, then the Chuukese sentence or sentences that say the same thing, and press Confirm Match. Each matched pair takes a colour, and inside a pair you can link single words to each other.' },
