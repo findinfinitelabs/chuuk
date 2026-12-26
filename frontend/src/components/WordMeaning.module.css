@@ -23,6 +23,23 @@
   color: #376B9A;
 }
 
+/* A rule between the wol.jw.org side and ours: down the middle when they sit
+   side by side, across when they stack. */
+.dictionarySide {
+  padding-top: 12px;
+  border-top: 1px solid #B7C3CE;
+}
+
+@media (min-width: 62em) {
+  .dictionarySide {
+    height: 100%;
+    padding-top: 0;
+    padding-left: var(--mantine-spacing-lg);
+    border-top: 0;
+    border-left: 1px solid #B7C3CE;
+  }
+}
+
 .gloss {
   font-size: 1.02rem;
   font-weight: 600;

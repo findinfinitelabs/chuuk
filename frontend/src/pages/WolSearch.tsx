@@ -720,6 +720,7 @@ function WolSearch() {
               <WordMeaning
                 word={data.query || query}
                 state={meaning.sentences}
+                gloss={{ dictionary: data.dictionary || {}, similar: data.similar || {}, phrases: data.phrases || {}, onGloss: setGloss }}
                 example={exampleFrom(data.results)}
                 onShow={(n) => showResult('sentences', n)}
                 onRetry={() => explain('sentences', data.query || query, data.results, true)}
@@ -802,6 +803,7 @@ function WolSearch() {
               <WordMeaning
                 word={verbData.query || verb}
                 state={meaning.verbs}
+                gloss={{ dictionary: verbData.dictionary || {}, similar: verbData.similar || {}, phrases: verbData.phrases || {}, onGloss: setGloss }}
                 example={exampleFrom(verbData.results)}
                 onShow={(n) => showResult('verbs', n)}
                 onRetry={() => explain('verbs', verbData.query || verb, verbData.results, true)}

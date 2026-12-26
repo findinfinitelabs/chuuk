@@ -10,12 +10,17 @@
  * with the number of sentences and articles it was seen in, and a line on how
  * steadily one English word answers the Chuukese across those articles.
  *
+ * Every Chuukese word in the panel carries the same hover gloss as the
+ * sentences below it (GlossedWords), from the dictionary maps of the results.
+ *
  * The page does the fetching (POST /api/wol/meaning) and hands the state in.
  */
 import { Alert, Badge, Box, Button, Group, Loader, Paper, SimpleGrid, Text } from '@mantine/core'
 import { IconAlertCircle, IconBook2, IconBooks } from '@tabler/icons-react'
-import type { DictEntry, SimilarWord } from './GlossedText'
-import type { PhraseEntry } from './glossUtils'
+import { createContext, useContext, useMemo } from 'react'
+import { GlossedWords } from './GlossedText'
+import type { DictEntry, Dictionary, Gloss, SimilarMap, SimilarWord } from './GlossedText'
+import type { PhraseEntry, PhraseMap } from './glossUtils'
 import styles from './WordMeaning.module.css'
 
 /** An English wording, with how many sentences and articles use it. */
@@ -84,6 +89,32 @@ export type MeaningState =
 /** A sentence of the results, as the panel needs it. */
 export interface MeaningExample { chuukese: string; english: string; citation: string | null }
 
+/** What the hover gloss reads from: the results' dictionary maps. */
+export interface GlossSource {
+  dictionary: Dictionary
+  similar: SimilarMap
+  phrases: PhraseMap
+  onGloss: (g: Gloss | null) => void
+}
+
+const GlossContext = createContext<GlossSource | null>(null)
+
+/** Chuukese text whose words show their gloss on hover. */
+function Chk({ text, id }: { text: string; id: string }) {
+  const source = useContext(GlossContext)
+  if (!source) return <>{text}</>
+  return (
+    <GlossedWords
+      text={text}
+      dictionary={source.dictionary}
+      similar={source.similar}
+      phrases={source.phrases}
+      onGloss={source.onGloss}
+      keyPrefix={`meaning-${id}-`}
+    />
+  )
+}
+
 const COMPARISON: Record<WolMeaning['comparison'], { label: string; color: string }> = {
   agrees: { label: 'Matches our dictionary', color: 'teal' },
   adds: { label: 'Adds to our dictionary', color: 'blue' },
@@ -131,7 +162,7 @@ function Patterns({
         return (
           <Box key={i} className={styles.pattern}>
             <Group gap={8} wrap="wrap" align="baseline">
-              <Text className={styles.patternChuukese}>{p.chuukese}</Text>
+              <Text className={styles.patternChuukese}><Chk text={p.chuukese} id={`p${i}`} /></Text>
               <Text c="dimmed" aria-hidden>→</Text>
               <Text className={styles.patternEnglish}>{p.english}</Text>
               <Text size="xs" c="dimmed">{spread(p.count, p.articles)}</Text>
@@ -140,7 +171,7 @@ function Patterns({
             {p.reason && <Text className={styles.patternNote}><strong>Why:</strong> {p.reason}</Text>}
             {shown?.ex && (
               <Box className={styles.example}>
-                <Text className={styles.chuukese}>{shown.ex.chuukese}</Text>
+                <Text className={styles.chuukese} data-reading><Chk text={shown.ex.chuukese} id={`pe${i}`} /></Text>
                 <Text className={styles.exampleEnglish}>{shown.ex.english}</Text>
                 <Group gap={8} mt={2}>
                   {shown.ex.citation && <Text className={styles.citation}>{shown.ex.citation}</Text>}
@@ -164,7 +195,7 @@ function DictionarySide({ word, dictionary }: { word: string; dictionary: Dictio
   const main = phrase || entry
   const text = main ? ((main.definition || '').trim() || main.english) : ''
   return (
-    <Box>
+    <Box className={styles.dictionarySide}>
       <Group gap={6} mb={6}>
         <IconBook2 size={15} color="#376B9A" />
         <Text className={styles.heading}>Our dictionary</Text>
@@ -172,7 +203,7 @@ function DictionarySide({ word, dictionary }: { word: string; dictionary: Dictio
       {main ? (
         <>
           {entry?.variant_of && !phrase && (
-            <Text size="xs" c="dimmed" mb={2}>Listed as <strong>{entry.variant_of}</strong></Text>
+            <Text size="xs" c="dimmed" mb={2}>Listed as <strong><Chk text={entry.variant_of} id="variant" /></strong></Text>
           )}
           {main.english && <Text className={styles.gloss}>{main.english}</Text>}
           {text && text !== main.english && <Text className={styles.definition}>{text}</Text>}
@@ -191,7 +222,7 @@ function DictionarySide({ word, dictionary }: { word: string; dictionary: Dictio
         <ul className={styles.words}>
           {words.map((w, i) => (
             <li key={`${w.word}-${i}`}>
-              <span className={styles.chuukese}>{w.word}</span>{' '}
+              <span className={styles.chuukese}><Chk text={w.word} id={`w${i}`} /></span>{' '}
               <span className={styles.wordSense}>
                 {w.entry?.english || (w.entry ? 'no English yet' : 'not in the dictionary')}
               </span>
@@ -205,7 +236,7 @@ function DictionarySide({ word, dictionary }: { word: string; dictionary: Dictio
           <ul className={styles.words}>
             {similar.map((s) => (
               <li key={s.word}>
-                <span className={styles.chuukese}>{s.word}</span>{' '}
+                <span className={styles.chuukese}><Chk text={s.word} id={`s${s.word}`} /></span>{' '}
                 <span className={styles.wordSense}>{s.english || 'no English yet'}</span>
               </li>
             ))}
@@ -256,7 +287,7 @@ function WolSide({
                   )}
                   {shown?.ex && (
                     <Box className={styles.example}>
-                      <Text className={styles.chuukese}>{shown.ex.chuukese}</Text>
+                      <Text className={styles.chuukese} data-reading><Chk text={shown.ex.chuukese} id={`se${i}`} /></Text>
                       <Text className={styles.exampleEnglish}>{shown.ex.english}</Text>
                       <Group gap={8} mt={2}>
                         {shown.ex.citation && <Text className={styles.citation}>{shown.ex.citation}</Text>}
@@ -277,7 +308,7 @@ function WolSide({
           </ol>
           {wol.forms.length > 1 && (
             <Text size="xs" c="dimmed" mt={6}>
-              Forms seen: <span className={styles.chuukese}>{wol.forms.join(', ')}</span>
+              Forms seen: <span className={styles.chuukese}><Chk text={wol.forms.join(', ')} id="forms" /></span>
             </Text>
           )}
           <Text size="xs" c="dimmed" mt={6}>
@@ -291,9 +322,11 @@ function WolSide({
 }
 
 export default function WordMeaning({
-  word, state, example, onShow, onRetry,
+  word, state, example, onShow, onRetry, gloss,
 }: {
   word: string
+  /** The results' dictionary maps, so every Chuukese word here glosses on hover. */
+  gloss?: GlossSource
   state: MeaningState | undefined
   /** The result at a given place in the list, if it has its English. */
   example: (n: number) => MeaningExample | null
@@ -301,13 +334,37 @@ export default function WordMeaning({
   onShow: (n: number) => void
   onRetry: () => void
 }) {
+  // The results' maps, plus the entries this panel holds itself: the searched
+  // word, each word of a phrase, and the similar headwords.
+  const found = state?.status === 'done' ? state.data.dictionary : null
+  const source = useMemo<GlossSource | null>(() => {
+    if (!gloss) return null
+    const dictionary: Dictionary = { ...gloss.dictionary }
+    const clean = word.replace(/^["“”]+|["“”]+$/g, '').toLowerCase()
+    if (found?.entry && !dictionary[clean]) dictionary[clean] = found.entry
+    for (const w of found?.words || []) {
+      if (w.entry && !dictionary[w.word.toLowerCase()]) dictionary[w.word.toLowerCase()] = w.entry
+    }
+    for (const s of found?.similar || []) {
+      const key = s.word.toLowerCase()
+      if (!dictionary[key]) {
+        dictionary[key] = {
+          english: s.english, grammar: s.grammar || '', grammar_modifier: null, definition: '',
+          status: s.english ? 'translated' : 'untranslated',
+        }
+      }
+    }
+    return { ...gloss, dictionary }
+  }, [gloss, found, word])
+
   if (!state) return null
   const clean = word.replace(/^["“”]+|["“”]+$/g, '')
   return (
+    <GlossContext.Provider value={source}>
     <Paper withBorder radius="md" p="md" mb="md" className={styles.panel}>
       <Group gap="xs" mb="sm" wrap="wrap">
         <Text size="sm" fw={700} c="dimmed">Meaning of</Text>
-        <Text className={styles.word}>{clean}</Text>
+        <Text className={styles.word}><Chk text={clean} id="head" /></Text>
         {state.status === 'done' && state.data.wol && state.data.wol.senses.length > 0 && (
           <Badge size="sm" variant="light" color={COMPARISON[state.data.wol.comparison].color}>
             {COMPARISON[state.data.wol.comparison].label}
@@ -355,5 +412,6 @@ export default function WordMeaning({
         </>
       )}
     </Paper>
+    </GlossContext.Provider>
   )
 }
