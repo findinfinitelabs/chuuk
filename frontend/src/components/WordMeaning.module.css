@@ -1,0 +1,128 @@
+/*
+ * WordMeaning — the meaning panel above Watchtower Library results.
+ * Purpose: what wol.jw.org usage shows a word to mean, beside our dictionary's
+ *          entry. Plain text on white, in the gloss palette (no tints).
+ */
+
+.panel {
+  border-color: #B7C3CE;
+}
+
+.word {
+  font-family: Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #293241;
+}
+
+.heading {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: #376B9A;
+}
+
+.gloss {
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: #293241;
+}
+
+.definition {
+  font-size: 0.98rem;
+  line-height: 1.55;
+  color: #293241;
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.senses {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.senses > li + li {
+  margin-top: 12px;
+}
+
+/* A single sense needs no number. */
+.oneSense {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One real sentence under the sense, tied to it by a left rule like the
+   English under each result. */
+.example {
+  margin-top: 8px;
+  padding: 4px 0 2px 12px;
+  border-left: 3px solid #B7C3CE;
+}
+
+.chuukese {
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: #293241;
+}
+
+.exampleEnglish {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #495057;
+}
+
+.citation {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 0.72rem;
+  opacity: 0.75;
+}
+
+.link {
+  border: 0;
+  padding: 0;
+  background: none;
+  font-size: 0.75rem;
+  color: #376B9A;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link:focus-visible {
+  outline: 2px solid #376B9A;
+  outline-offset: 2px;
+}
+
+.words {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.9rem;
+}
+
+.wordSense {
+  color: #495057;
+}
+
+.note {
+  padding-top: 10px;
+  border-top: 1px solid #EDF3F8;
+  color: #293241;
+}
+
+/* The result a "see it below" link pointed at. */
+:global(.meaning-flash) {
+  animation: meaningFlash 1.6s ease-out;
+}
+
+@keyframes meaningFlash {
+  0% { box-shadow: 0 0 0 3px #DCEAF5; border-color: #376B9A; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(.meaning-flash) {
+    animation: none;
+    border-color: #376B9A;
+  }
+}
