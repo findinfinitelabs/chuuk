@@ -30,7 +30,7 @@ MODEL = "claude-opus-5-5"
 MAX_PAIRS = 16
 MAX_SENSES = 4
 MAX_PATTERNS = 6
-VERSION = 2  # of the answer's shape; saved answers of another version are asked again
+VERSION = 3  # of the answer's shape; saved answers of another version are asked again
 
 SYSTEM = """You help English speakers who are learning Chuukese (the language of Chuuk, Micronesia) understand a word or phrase from how the translators of wol.jw.org really use it.
 
@@ -54,6 +54,12 @@ Evidence:
 - A pattern is a construction (or the bare word in a certain role) that the translators use for a certain English expression. "chuukese" is the construction as written, with … for a slot ("kirekiréch ngeni …"); "english" is the English it answers to ("treat … kindly").
 - "structure" says in one plain sentence how the Chuukese is put together: what each part contributes, in the order Chuukese says it.
 - "reason" says in one plain sentence why the English reads as it does and the translators chose this: what in the English called for this construction, or why Chuukese needs to say it this way. Say only what the sentences show; if you cannot tell why, say what the sentences do show.
+- Each pattern is also written up as a dictionary entry, so a translator can add it to our dictionary as it stands:
+  - "headword" is the construction as a dictionary would list it: its fixed Chuukese words only, in order, with no … and no brackets ("kirekiréch ngeni", "fán kirekiréch"). One to five words, spelled as in the sentences.
+  - "gloss" is its English translation: one to three short equivalents separated by commas ("treat kindly, be kind to"), no "/", no quote marks.
+  - "definition" is one plain line that defines the headword the way a learner's dictionary would ("To treat someone kindly or well; ngeni marks the person treated."). It must stand by itself, without the sentences.
+  - "part_of_speech" is what the headword works as: noun, verb, adjective, adverb, or phrase.
+  - If the sentences do not show enough to define it, leave "definition" empty rather than guess.
 - "examples" are the numbers of the sentences that show the pattern. A pattern needs at least two sentences, unless the word has fewer than four sentences in all. At most six patterns, strongest first.
 - Also report as a pattern when one English word is answered by different Chuukese constructions, or one construction by different English, if the sentences show what decides it.
 
@@ -80,6 +86,10 @@ class _Pattern(BaseModel):
     english: str
     structure: str
     reason: str
+    headword: str
+    gloss: str
+    definition: str
+    part_of_speech: str
     examples: list[int]
 
 
@@ -169,6 +179,12 @@ def _prompt(word: str, pairs: list[dict], dictionary: dict | None) -> str:
     return "\n".join(lines)
 
 
+def _headword(text: str) -> str:
+    """A construction as a dictionary lists it: no slots, brackets or stray marks."""
+    text = _tidy(text).replace("…", " ").replace("...", " ")
+    return " ".join("".join(c for c in text if c.isalnum() or c in " -'’").split())
+
+
 def _tidy(text: str) -> str:
     return " ".join((text or "").replace("“", "").replace("”", "").replace('"', "").split())
 
@@ -185,6 +201,15 @@ def _tally(texts: list[tuple[str, str]]) -> list[dict]:
         count[key] += 1
         articles.setdefault(key, set()).add(article)
     return [{"english": spelling[k], "count": n, "articles": len(articles[k])} for k, n in count.most_common()]
+
+
+def _entry(p: _Pattern) -> dict | None:
+    """The pattern written up as a dictionary entry, or None when it has no
+    definition or its headword is not one to five words."""
+    headword, gloss, definition = _headword(p.headword), _tidy(p.gloss).replace("/", ", "), _tidy(p.definition)
+    if not gloss or not definition or not 1 <= len(headword.split()) <= 5:
+        return None
+    return {"headword": headword, "gloss": gloss, "definition": definition, "grammar": _tidy(p.part_of_speech).lower()}
 
 
 def _clean(parsed: _Meaning, pairs: list[dict], has_entry: bool) -> dict:
@@ -225,6 +250,8 @@ def _clean(parsed: _Meaning, pairs: list[dict], has_entry: bool) -> dict:
                 "english": english,
                 "structure": _tidy(p.structure),
                 "reason": _tidy(p.reason),
+                # The pattern as a dictionary entry, for adding it to ours.
+                "entry": _entry(p),
                 "examples": [pairs[n - 1]["index"] for n in numbers],
                 "count": len(numbers),
                 "articles": len({pairs[n - 1]["article"] for n in numbers}),
@@ -269,7 +296,9 @@ def meaning_from_usage(word: str, pairs: list[dict], dictionary: dict | None = N
 
     Returns ``{"version", "part_of_speech", "forms", "senses": [{"definition",
     "renderings", "examples", "count", "articles"}], "patterns": [{"chuukese",
-    "english", "structure", "reason", "examples", "count", "articles"}],
+    "english", "structure", "reason", "entry", "examples", "count", "articles"}]
+    (``entry`` is the pattern as a dictionary entry, ``{"headword", "gloss",
+    "definition", "grammar"}``, or None when it could not be defined),
     "renderings", "sentences_used", "comparison", "comparison_note",
     "confidence_pct", "sentences_read", "articles_read"}``. Every ``renderings``
     is ``[{"english", "count", "articles"}]``, most frequent first; ``examples``

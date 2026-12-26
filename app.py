@@ -5916,6 +5916,9 @@ def api_wol_meaning():
     saved search and reused ("fresh": true asks again); the dictionary half is
     read new every time.
 
+    Each pattern in "wol" carries "held": our entry for its headword, or null
+    when we have none and it can be added (POST /api/wol/meaning/add).
+
     Returns {"query", "dictionary": {...}, "wol": {...} | null, "error"?}. The
     dictionary half is returned even when Claude cannot be asked.
     """
@@ -5956,7 +5959,7 @@ def api_wol_meaning():
                 and kept.get("had_entry") == has_entry
                 and kept["wol"].get("version") == word_meaning.VERSION
             ):
-                out["wol"] = kept["wol"]
+                out["wol"] = _mark_held_patterns(kept["wol"])
                 return jsonify(out), 200
     except Exception as e:
         app.logger.warning("wol meaning: could not read the saved search: %s", e)
@@ -6000,7 +6003,105 @@ def api_wol_meaning():
                 )
         except Exception as e:  # keeping it is a convenience
             app.logger.warning("wol meaning: could not save: %s", e)
+        out["wol"] = _mark_held_patterns(out["wol"])
     return jsonify(out), 200
+
+
+def _held_headword(headword: str) -> dict | None:
+    """Our entry for a headword, accents and case aside, or None. Phrases are
+    found by their words in order; a single word by any of its spellings."""
+    tokens = [m.group(0) for m in _WOL_WORD_RE.finditer(headword or "")]
+    if not tokens:
+        return None
+    if len(tokens) > 1:
+        entry = (_get_similarity_index().get("phrases") or {}).get(" ".join(_norm_word(t) for t in tokens))
+        return {"text": entry["text"], "english": entry["english"]} if entry else None
+    entry = _analyze_text(tokens[0])["dictionary"].get(tokens[0].lower())
+    return {"text": entry.get("variant_of") or tokens[0], "english": entry.get("english", "")} if entry else None
+
+
+def _mark_held_patterns(wol: dict) -> dict:
+    """A copy of a meaning whose patterns each say whether our dictionary
+    already holds their headword (``held``). Read new every time, since an
+    entry may have been added since the meaning was worked out."""
+    patterns = []
+    for p in wol.get("patterns") or []:
+        held = None
+        if p.get("entry"):
+            try:
+                held = _held_headword(p["entry"]["headword"])
+            except Exception as e:
+                app.logger.warning("wol meaning: could not check %s: %s", p["entry"]["headword"], e)
+        patterns.append({**p, "held": held})
+    return {**wol, "patterns": patterns}
+
+
+@app.route("/api/wol/meaning/add", methods=["POST"])
+@login_required
+def api_wol_meaning_add():
+    """Add a construction found on the Watchtower Library page to the
+    dictionary, as the Meaning panel wrote it up.
+
+    Takes {"headword", "gloss", "definition", "grammar", "example",
+    "example_english", "citation"}. Never changes an entry we already hold:
+    that answers 409. The new entry is marked unverified and names wol.jw.org
+    usage as its source, so it can be told from entries a person wrote.
+    """
+    try:
+        data = request.get_json(silent=True) or {}
+        headword = " ".join(str(data.get("headword") or "").split())
+        gloss = " ".join(str(data.get("gloss") or "").split())
+        definition = " ".join(str(data.get("definition") or "").split())
+        grammar = " ".join(str(data.get("grammar") or "").split()).lower()
+        if not headword or not gloss or not definition:
+            return jsonify({"error": "A headword, an English translation and a definition are required"}), 400
+        words = _WOL_WORD_RE.findall(headword)
+        if not 1 <= len(words) <= _PHRASE_MAX_WORDS or len(headword) > 80 or len(gloss) > 200 or len(definition) > 600:
+            return jsonify({"error": "That is too long for a dictionary entry"}), 400
+        if dict_db is None or getattr(dict_db, "dictionary_collection", None) is None:
+            return jsonify({"error": "Database unavailable"}), 503
+
+        held = _held_headword(headword)
+        if not held:
+            # The word index is per worker and a few minutes old at worst, so an
+            # entry just added through another worker is asked of the database.
+            spellings = list({headword, headword.lower(), headword.capitalize()})
+            for collection, field in _dictionary_sources():
+                doc = _cosmos_retry(lambda c=collection, f=field: c.find_one({f: {"$in": spellings}}, {f: 1, "english_translation": 1}))
+                if doc:
+                    held = {"text": doc.get(field) or headword, "english": doc.get("english_translation") or ""}
+                    break
+        if held:
+            return jsonify({"error": f"Already in the dictionary as {held['text']}", "held": held}), 409
+
+        now = datetime.now()
+        example = str(data.get("example") or "").strip()[:1500]
+        entry = {
+            "chuukese_word": headword,
+            "english_translation": gloss,
+            "definition": definition,
+            "grammar": grammar or "phrase",
+            "type": "phrase" if len(words) > 1 else "word",
+            "examples": [example] if example else [],
+            "example_english": str(data.get("example_english") or "").strip()[:2500],
+            "citation": str(data.get("citation") or "").strip()[:200],
+            "confidence_score": 80,
+            "confidence_level": "high",
+            "verified": False,
+            "source": "wol.jw.org usage - Watchtower Library",
+            "created_date": now,
+            "updated_date": now,
+            "added_by": session.get("user_email", "unknown"),
+            "edited_by": _get_user_initials(),
+        }
+        result = _cosmos_retry(lambda: dict_db.dictionary_collection.insert_one(entry))
+        _similar_index_cache["index"] = None  # the next gloss must know the new entry
+        return jsonify({"success": True, "entry_id": str(result.inserted_id), "headword": headword}), 201
+    except Exception as e:
+        import traceback
+
+        traceback.print_exc()
+        return jsonify({"error": str(e)}), 500
 
 
 # ---------------------------------------------------------------------------

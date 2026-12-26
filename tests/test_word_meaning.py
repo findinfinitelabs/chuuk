@@ -27,7 +27,11 @@ def _parsed(senses=("to love someone",), uses=USES, patterns=(), comparison="agr
         forms=list(forms),
         senses=[ns(definition=d) for d in senses],
         uses=[ns(sentence=n, sense=k, rendering=r, construction=c) for n, k, r, c in uses],
-        patterns=[ns(chuukese=c, english=e, structure=how, reason=why, examples=list(ex)) for c, e, how, why, ex in patterns],
+        patterns=[
+            ns(chuukese=c, english=e, structure=how, reason=why, examples=list(ex),
+               headword=c, gloss=e.replace("…", "").strip(), definition=how, part_of_speech="Verb")
+            for c, e, how, why, ex in patterns
+        ],
         comparison=comparison,
         comparison_note=' The entry says "love". ',
         confidence_pct=confidence,
@@ -108,6 +112,16 @@ def test_patterns_name_their_sentences_and_articles(monkeypatch):
         ("tongei …", [7], 1, 1),
     ]
     assert out[0]["structure"] == "The marker a comes first."
+    # Written up as an entry: the headword loses its slot.
+    assert out[0]["entry"] == {"headword": "a tongei", "gloss": "loves", "definition": "The marker a comes first.", "grammar": "verb"}
+
+
+def test_a_pattern_without_a_definition_has_no_entry():
+    ns = types.SimpleNamespace
+    base = dict(chuukese="x", english="y", structure="", reason="", examples=[1], part_of_speech="verb")
+    assert word_meaning._entry(ns(**base, headword="fán kirekiréch (…)", gloss="kindly", definition="")) is None
+    assert word_meaning._entry(ns(**base, headword="a b c d e f", gloss="g", definition="d")) is None
+    assert word_meaning._entry(ns(**base, headword="fán kirekiréch (…)", gloss="kindly/gently", definition="In a kind way."))["headword"] == "fán kirekiréch"
 
 
 def test_comparison_follows_whether_we_hold_an_entry(monkeypatch):
