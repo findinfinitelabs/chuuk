@@ -4040,6 +4040,12 @@ def api_fetch_article():
             return jsonify({"error": "Only wol.jw.org URLs are supported"}), 400
 
         def fetch_content(target_url):
+            """The article, from the shared page store when it was read before."""
+            from src.core import wol_store
+
+            return wol_store.through(target_url, lambda: request_content(target_url))
+
+        def request_content(target_url):
             headers = {
                 "User-Agent": _WOL_USER_AGENT,
                 "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -4330,7 +4336,11 @@ def _game_article_matches(article_id: str) -> list[dict]:
     if not article_id or dict_db is None or dict_db.db is None:
         return []
     matches = []
-    for m in dict_db.db["brochure_matches"].find({"article_id": article_id}, {"_id": 0}).sort("timestamp", 1):
+    # Sorted here, not by the database: Cosmos refuses to order by a field
+    # that has no index, which failed the whole article fetch.
+    found = _cosmos_retry(lambda: list(dict_db.db["brochure_matches"].find({"article_id": article_id}, {"_id": 0})))
+    found.sort(key=lambda m: str(m.get("timestamp") or ""))
+    for m in found:
         matches.append(
             {
                 "english_id": m.get("english_id"),
@@ -5348,6 +5358,22 @@ _MAX_WOL_PAGES = 4
 _wol_search = None
 
 
+def _wol_page_collection():
+    """Where pages read from wol.jw.org are kept (see src/core/wol_store.py)."""
+    from src.core import wol_store  # noqa: PLC0415
+
+    return dict_db.db[wol_store.COLLECTION] if dict_db is not None and getattr(dict_db, "db", None) is not None else None
+
+
+def _use_wol_page_store() -> None:
+    from src.core import wol_store  # noqa: PLC0415
+
+    wol_store.configure(_wol_page_collection)
+
+
+_use_wol_page_store()
+
+
 def _get_wol_search():
     """Lazily build the WOL client, reusing its HTTP session across requests."""
     global _wol_search
@@ -5791,6 +5817,19 @@ def api_wol_search():
             sort = "newest"
         pages = max(1, min(int(data.get("pages", 2) or 2), _MAX_WOL_PAGES))
         limit = max(1, min(int(data.get("limit", 60) or 60), 200))
+
+        if data.get("reuse"):
+            # A caller that only wants a few examples (the drawer on the analysis
+            # pages) takes them from a search someone already ran, English and all.
+            try:
+                col = _get_wol_searches_collection()
+                doc = col.find_one({"query_key": query.lower(), "mode": "sentences"}, {"results": 1}) if col is not None else None
+            except Exception as e:
+                app.logger.warning("wol search: could not read saved searches: %s", e)
+                doc = None
+            if doc and doc.get("results"):
+                kept = doc["results"]
+                return jsonify({"query": query, "results": kept[:limit], "totalFound": len(kept), "pagesFetched": 0, "sort": sort, "saved": True}), 200
 
         result = _get_wol_search().search(query, pages=pages, sort=sort, limit=limit)
         if data.get("dictionary", True):
@@ -6726,6 +6765,20 @@ def analyze_article_url():
         }
 
         def safe_fetch(target_url):
+            """(html, None), or (None, why not). The article comes from the
+            shared page store when it was read before, by anyone, on any page."""
+            from src.core import wol_store
+
+            why = {}
+
+            def fetch():
+                html, why["not"] = request_page(target_url)
+                return html
+
+            html = wol_store.through(target_url, fetch)
+            return html, (None if html is not None else why.get("not") or "Could not read the article")
+
+        def request_page(target_url):
             from src.core import wol_health
 
             if not wol_health.available():

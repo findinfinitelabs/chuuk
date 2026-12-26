@@ -55,3 +55,27 @@ def test_unreadable_citation_is_said_plainly(client):
     r = client.get("/api/bible/lookup?q=xyz")
     assert r.status_code == 400 and "Could not read" in r.get_json()["error"]
     assert client.get("/api/bible/books").get_json()[18] == {"number": 19, "name": "Psalms", "chk_name": "Kölfel", "chapters": 150}
+
+
+@pytest.mark.parametrize("citation, book, chapter, verses", [
+    ("Än Salomon Afalafal 4:9-12", 21, 4, [9, 10, 11, 12]),
+    ("An Salomon Afalafal 4:9-12", 21, 4, [9, 10, 11, 12]),
+    ("A\u0308n Salomon Afalafal 4:9-12", 21, 4, [9, 10, 11, 12]),
+    ("Salomon Afalafal 4:9", 21, 4, [9]),
+    ("Än Salomon Fos 3:5, 6", 20, 3, [5, 6]),
+    ("Án Salomon Kol 2:1", 22, 2, [1]),
+    ("Kölün Kechü 3:22", 25, 3, [22]),
+    ("Pwáraatá 21:4", 66, 21, [4]),
+    ("Feffer 5:42", 44, 5, [42]),
+    ("Soukapwung 6:12", 7, 6, [12]),
+])
+def test_full_chuukese_book_names_are_read(citation, book, chapter, verses):
+    assert bible.parse_query(citation) == [(book, chapter, verses)]
+
+
+def test_whole_chapter_by_chuukese_name():
+    assert bible.parse_query("Än Salomon Afalafal 4") == [(21, 4, None)]
+
+
+def test_chuukese_jon_is_still_john():
+    assert bible.parse_query("Jon 3:16") == [(43, 3, [16])]

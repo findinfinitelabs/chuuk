@@ -277,21 +277,20 @@ class TestSavedMatchesComeBackOnFetch:
     def test_matches_of_an_article_in_restore_shape(self, fake_db):
         import app
 
-        class Cursor:
-            def __init__(self, rows):
-                self.rows = rows
-
-            def sort(self, *_a):
-                return iter(self.rows)
-
+        # The database refuses to sort on a field it has no index for, so the
+        # rows come back unsorted and are put in order here: oldest first.
         class Matches:
             def find(self, query, projection=None):
                 assert query == {"article_id": "art1"}
-                return Cursor([{"english_id": 3, "chuukese_ids": [4, 5], "english_text": "Hi", "was_edited": False, "word_pairs": []}])
+                return iter([
+                    {"english_id": 7, "chuukese_ids": [8], "english_text": "Later", "was_edited": True, "word_pairs": [], "timestamp": "2026-02-01"},
+                    {"english_id": 3, "chuukese_ids": [4, 5], "english_text": "Hi", "was_edited": False, "word_pairs": [], "timestamp": "2026-01-01"},
+                ])
 
         fake_db.db = {"brochure_matches": Matches()}
         got = app._game_article_matches("art1")
-        assert got == [{"english_id": 3, "chuukese_ids": [4, 5], "english_text": "Hi", "was_edited": False, "word_pairs": []}]
+        assert [m["english_id"] for m in got] == [3, 7]
+        assert got[0] == {"english_id": 3, "chuukese_ids": [4, 5], "english_text": "Hi", "was_edited": False, "word_pairs": []}
         assert app._game_article_matches("") == []
 
     def test_phrases_match_without_regard_to_accents_and_skip_example_sentences(self):

@@ -390,9 +390,16 @@ class WOLSearch:
 
     # -- fetching ----------------------------------------------------------
     def _get(self, url: str, timeout: int) -> str:
-        """One request to wol.jw.org through the shared circuit breaker: when
-        the site is declining automated requests, fail at once instead of
-        spending the timeout."""
+        """One page of wol.jw.org: from the shared page store when it is held
+        there (see wol_store), else one request through the shared circuit
+        breaker, which fails at once when the site is declining automated
+        requests instead of spending the timeout. A fetched page is kept."""
+        from src.core import wol_health, wol_store  # noqa: PLC0415
+
+        return wol_store.through(url, lambda: self._request(url, timeout))
+
+    def _request(self, url: str, timeout: int) -> str:
+        """One request to wol.jw.org, bypassing the page store."""
         from src.core import wol_health  # noqa: PLC0415
 
         if not wol_health.available():

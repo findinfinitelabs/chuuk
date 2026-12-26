@@ -24,7 +24,7 @@ from typing import Callable
 from flask import Blueprint, jsonify, request
 
 from src.core import liebenzell_bible, nwt_bible
-from src.core.scripture_refs import BOOKS, canonical_book, expand
+from src.core.scripture_refs import BOOKS, CHK_NAMES, canonical_book, expand
 
 # Chapters per book, as counted in the uploaded New World Translation.
 CHAPTERS = [
@@ -32,17 +32,6 @@ CHAPTERS = [
     1, 4, 7, 3, 3, 3, 2, 14, 4, 28, 16, 24, 21, 28, 16, 16, 13, 6, 6, 4, 4, 5, 3, 6, 4, 3, 1, 13, 5, 5, 3, 5, 1, 1, 1, 22,
 ]
 
-# Chuukese book names: Genesis–Malachi as the Liebenzell Paipel titles them,
-# Matthew–Revelation as the Chuukese New World Translation does.
-CHK_NAMES = [
-    "Keneses", "Ekistos", "Lifitikos", "Numperis", "Tuteronomi", "Josua", "Soukapwúng", "Rut", "1 Samuel", "2 Samuel",
-    "1 King", "2 King", "1 Kronika", "2 Kronika", "Esra", "Nehemia", "Ester", "Hiop", "Kölfel", "Än Salomon Fos",
-    "Än Salomon Afalafal", "Än Salomon Köl", "Aisea", "Jeremaia", "Kölün Kechü", "Isikiel", "Taniel", "Osea", "Sowel", "Amos",
-    "Opataia", "Sona", "Mika", "Nahum", "Apakuk", "Sefanaia", "Akai", "Sekaraia", "Malakai",
-    "Mattu", "Mark", "Luk", "Jon", "Féffér", "Rom", "1 Korint", "2 Korint", "Kalesia", "Efisus", "Filipai",
-    "Kolose", "1 Tesalonika", "2 Tesalonika", "1 Timoty", "2 Timoty", "Taitos", "Filimon", "Ipru",
-    "Jemes", "1 Piter", "2 Piter", "1 Jon", "2 Jon", "3 Jon", "Juta", "Pwáraatá",
-]
 
 MAX_VERSES = 200
 _BOOK_CHAPTER = re.compile(r"^\s*([1-3]?\s?[^\d\s][^\d:]*?)\.?\s*(\d+)\s*$")
