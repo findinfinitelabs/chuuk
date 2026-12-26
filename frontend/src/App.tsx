@@ -1,6 +1,6 @@
 import { Routes, Route, Link, useLocation, Navigate, useNavigate } from 'react-router-dom'
 import { useState, useEffect } from 'react'
-import { AppShell, NavLink, Title, Group, MantineProvider, Burger, Menu, Button, Avatar, Text, Container, Alert, Divider } from '@mantine/core'
+import { AppShell, NavLink, Title, Group, MantineProvider, Burger, Menu, Button, Avatar, Text, Container, Alert } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { Notifications } from '@mantine/notifications'
 import { IconHome, IconSearch, IconBooks, IconDatabase, IconLanguage, IconPuzzle, IconMessages, IconPresentation, IconLogout, IconUser, IconLock, IconFileText, IconWorld, IconBrain, IconQuote, IconChecklist, IconAbc, IconBook, IconChartBar } from '@tabler/icons-react'
@@ -52,6 +52,50 @@ interface LoginSuccessPayload {
 }
 
 // Access denied component
+// The left menu: pages that do similar work sit together, and both the
+// sections and the pages inside them are in alphabetical order.
+type NavItem = { label: string; to: string; permission: string; Icon: typeof IconHome }
+const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
+  {
+    title: 'Analysis',
+    items: [
+      { label: 'Article Analysis', to: '/article-analysis', permission: 'sentences', Icon: IconWorld },
+      { label: 'Sentence Analysis', to: '/sentences', permission: 'sentences', Icon: IconFileText },
+      { label: 'Translation Game', to: '/game', permission: 'game', Icon: IconPuzzle },
+      { label: 'Watchtower Library', to: '/wol-search', permission: 'lookup', Icon: IconQuote },
+    ],
+  },
+  {
+    title: 'Ministry',
+    items: [
+      { label: 'Conversation Builder', to: '/conversation', permission: 'sentences', Icon: IconMessages },
+      { label: 'Talk Builder', to: '/talks', permission: 'sentences', Icon: IconPresentation },
+    ],
+  },
+  {
+    title: 'Search',
+    items: [
+      { label: 'AI Translation', to: '/translate', permission: 'translate', Icon: IconLanguage },
+      { label: 'Scripture Lookup', to: '/scripture', permission: 'lookup', Icon: IconBook },
+      { label: 'Verb Lookup', to: '/verb-lookup', permission: 'sentences', Icon: IconAbc },
+      { label: 'Word Lookup', to: '/lookup', permission: 'lookup', Icon: IconSearch },
+    ],
+  },
+  {
+    title: 'Utilities',
+    items: [
+      { label: 'AI Training', to: '/ai-training', permission: 'ai_training', Icon: IconBrain },
+      { label: 'Database', to: '/database', permission: 'database', Icon: IconDatabase },
+      { label: 'Definition Review', to: '/definitions', permission: 'definitions', Icon: IconChecklist },
+      { label: 'Language Generator', to: '/generator', permission: 'generator', Icon: IconPuzzle },
+      { label: 'Publications', to: '/publications', permission: 'publications', Icon: IconBooks },
+      { label: 'Translation Review', to: '/admin/reviews', permission: 'reviews', Icon: IconChecklist },
+      { label: 'Usage', to: '/admin/usage', permission: 'usage', Icon: IconChartBar },
+      { label: 'Users', to: '/admin/users', permission: 'admin_users', Icon: IconUser },
+    ],
+  },
+]
+
 function AccessDenied() {
   return (
     <Container size="sm" py="xl">
@@ -210,11 +254,10 @@ function App() {
       >
         <AppShell.Navbar p="md">
           <AppShell.Section grow>
-            <Title order={4} mb="md" className="nav-title">Navigation</Title>
             {hasPermission('home') && (
-              <NavLink 
-                label="Home" 
-                leftSection={<IconHome size="1.2rem" />} 
+              <NavLink
+                label="Home"
+                leftSection={<IconHome size="1.2rem" />}
                 component={Link}
                 to="/"
                 active={location.pathname === '/'}
@@ -222,207 +265,27 @@ function App() {
                 onClick={() => { toggleNav(); setShowHighlights(false); }}
               />
             )}
-            {hasPermission('lookup') && (
-              <NavLink 
-                label="Word Lookup" 
-                leftSection={<IconSearch size="1.2rem" />} 
-                component={Link}
-                to="/lookup"
-                active={location.pathname === '/lookup'}
-                className="nav-link"
-                onClick={toggleNav}
-              />
-            )}
-            {hasPermission('translate') && (
-              <NavLink 
-                label="AI Translation" 
-                leftSection={<IconLanguage size="1.2rem" />} 
-                component={Link}
-                to="/translate"
-                active={location.pathname === '/translate'}
-                className="nav-link"
-                onClick={toggleNav}
-              />
-            )}
-            {hasPermission('sentences') && (
-              <NavLink 
-                label="Sentence Analysis" 
-                leftSection={<IconFileText size="1.2rem" />} 
-                component={Link}
-                to="/sentences"
-                active={location.pathname === '/sentences'}
-                className="nav-link"
-                onClick={toggleNav}
-              />
-            )}
-            {hasPermission('sentences') && (
-              <NavLink 
-                label="Article Analysis" 
-                leftSection={<IconWorld size="1.2rem" />} 
-                component={Link}
-                to="/article-analysis"
-                active={location.pathname === '/article-analysis'}
-                className="nav-link"
-                onClick={toggleNav}
-              />
-            )}
-            {hasPermission('game') && (
-              <NavLink 
-                label="Translation Game" 
-                leftSection={<IconPuzzle size="1.2rem" />} 
-                component={Link}
-                to="/game"
-                active={location.pathname === '/game'}
-                className="nav-link"
-                onClick={toggleNav}
-              />
-            )}
-            {hasPermission('sentences') && (
-              <NavLink 
-                label="Conversation Builder" 
-                leftSection={<IconMessages size="1.2rem" />} 
-                component={Link}
-                to="/conversation"
-                active={location.pathname === '/conversation'}
-                className="nav-link"
-                onClick={toggleNav}
-              />
-            )}
-            {hasPermission('sentences') && (
-              <NavLink 
-                label="Verb Lookup" 
-                leftSection={<IconAbc size="1.2rem" />} 
-                component={Link}
-                to="/verb-lookup"
-                active={location.pathname === '/verb-lookup'}
-                className="nav-link"
-                onClick={toggleNav}
-              />
-            )}
-            {hasPermission('sentences') && (
-              <NavLink 
-                label="Talk Builder" 
-                leftSection={<IconPresentation size="1.2rem" />} 
-                component={Link}
-                to="/talks"
-                active={location.pathname === '/talks'}
-                className="nav-link"
-                onClick={toggleNav}
-              />
-            )}
-            {hasPermission('lookup') && (
-              <NavLink 
-                label="Scripture Lookup" 
-                leftSection={<IconBook size="1.2rem" />} 
-                component={Link}
-                to="/scripture"
-                active={location.pathname === '/scripture'}
-                className="nav-link"
-                onClick={toggleNav}
-              />
-            )}
-            {hasPermission('lookup') && (
-              <NavLink 
-                label="Watchtower Library" 
-                leftSection={<IconQuote size="1.2rem" />} 
-                component={Link}
-                to="/wol-search"
-                active={location.pathname === '/wol-search'}
-                className="nav-link"
-                onClick={toggleNav}
-              />
-            )}
-            
-            <Divider my="sm" />
-            
-            {hasPermission('database') && (
-              <NavLink 
-                label="Database" 
-                leftSection={<IconDatabase size="1.2rem" />} 
-                component={Link}
-                to="/database"
-                active={location.pathname === '/database'}
-                className="nav-link"
-                onClick={toggleNav}
-              />
-            )}
-            {hasPermission('publications') && (
-              <NavLink 
-                label="Publications" 
-                leftSection={<IconBooks size="1.2rem" />} 
-                component={Link}
-                to="/publications"
-                active={location.pathname === '/publications'}
-                className="nav-link"
-                onClick={toggleNav}
-              />
-            )}
-            {hasPermission('usage') && (
-              <NavLink 
-                label="Usage" 
-                leftSection={<IconChartBar size="1.2rem" />} 
-                component={Link}
-                to="/admin/usage"
-                active={location.pathname === '/admin/usage'}
-                className="nav-link"
-                onClick={toggleNav}
-              />
-            )}
-            {hasPermission('admin_users') && (
-              <NavLink 
-                label="Users" 
-                leftSection={<IconUser size="1.2rem" />} 
-                component={Link}
-                to="/admin/users"
-                active={location.pathname === '/admin/users'}
-                className="nav-link"
-                onClick={toggleNav}
-              />
-            )}
-            {hasPermission('reviews') && (
-              <NavLink 
-                label="Translation Review" 
-                leftSection={<IconChecklist size="1.2rem" />} 
-                component={Link}
-                to="/admin/reviews"
-                active={location.pathname === '/admin/reviews'}
-                className="nav-link"
-                onClick={toggleNav}
-              />
-            )}
-            {hasPermission('generator') && (
-              <NavLink 
-                label="Language Generator" 
-                leftSection={<IconPuzzle size="1.2rem" />} 
-                component={Link}
-                to="/generator"
-                active={location.pathname === '/generator'}
-                className="nav-link"
-                onClick={toggleNav}
-              />
-            )}
-            {hasPermission('definitions') && (
-              <NavLink 
-                label="Definition Review" 
-                leftSection={<IconChecklist size="1.2rem" />} 
-                component={Link}
-                to="/definitions"
-                active={location.pathname === '/definitions'}
-                className="nav-link"
-                onClick={toggleNav}
-              />
-            )}
-            {hasPermission('ai_training') && (
-              <NavLink 
-                label="AI Training" 
-                leftSection={<IconBrain size="1.2rem" />} 
-                component={Link}
-                to="/ai-training"
-                active={location.pathname === '/ai-training'}
-                className="nav-link"
-                onClick={toggleNav}
-              />
-            )}
+            {NAV_SECTIONS.map((section) => {
+              const items = section.items.filter((item) => hasPermission(item.permission))
+              if (!items.length) return null
+              return (
+                <div key={section.title} role="group" aria-label={section.title}>
+                  <Text className="nav-section-title">{section.title}</Text>
+                  {items.map(({ label, to, Icon }) => (
+                    <NavLink
+                      key={to}
+                      label={label}
+                      leftSection={<Icon size="1.2rem" />}
+                      component={Link}
+                      to={to}
+                      active={location.pathname === to}
+                      className="nav-link"
+                      onClick={toggleNav}
+                    />
+                  ))}
+                </div>
+              )
+            })}
           </AppShell.Section>
         </AppShell.Navbar>
 

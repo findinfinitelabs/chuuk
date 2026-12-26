@@ -2,6 +2,31 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version. Every new entry also has features: one per change a person can use, with page (its name in the menu), path (where it opens), title (what changed), how (how it works) and example (goal, then steps to try it). The What's new window shows them the first time the site opens after the release.",
   "releases": [
     {
+      "version": "1.0.0.36",
+      "date": "2026-12-26",
+      "title": "The left menu is grouped into sections",
+      "notes": [
+        "The menu on the left is now in four titled sections instead of one long list. Analysis holds Article Analysis, Sentence Analysis, Translation Game and Watchtower Library. Ministry holds Conversation Builder and Talk Builder. Search holds AI Translation, Scripture Lookup, Verb Lookup and Word Lookup. Utilities holds the pages that sat under the line at the bottom, which now has a title of its own.",
+        "The sections and the pages inside each one are in alphabetical order. Home stays at the top. You only see the sections and pages your account has access to, as before, and every page keeps its address."
+      ],
+      "features": [
+        {
+          "page": "Menu",
+          "path": "/",
+          "title": "Find a page by what it is for",
+          "how": "Look down the left menu for the section that fits what you want to do: Analysis to study text, Ministry to prepare conversations and talks, Search to look something up or translate it, Utilities for the site's own tools. Inside a section the pages run from A to Z.",
+          "example": {
+            "goal": "Open Scripture Lookup from the new menu.",
+            "steps": [
+              "Open the menu on the left (on a phone, tap the menu button first).",
+              "Find the Search section.",
+              "Scripture Lookup is the second page in it, between AI Translation and Verb Lookup."
+            ]
+          }
+        }
+      ]
+    },
+    {
       "version": "1.0.0.35",
       "date": "2026-12-26",
       "title": "Chuukese book names in Scripture Lookup, five-year counts, and pages from wol.jw.org kept once",
