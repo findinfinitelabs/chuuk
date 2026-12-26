@@ -1,8 +1,12 @@
 """
 A polite page fetcher for wol.jw.org used at request time: one request at a
-time, spaced out, with every page kept in the ``wol_pages`` collection so
-nothing is fetched twice. Index pages (publication and library listings) are
-kept for a week since they change; articles are kept for good.
+time, spaced out, with every page kept in the shared page store (wol_store)
+so nothing is fetched twice. Index pages (publication and library listings)
+are kept for a week since they change; articles are kept for good.
+
+Pages used to be kept in a ``wol_pages`` collection of their own. Production
+never had it (the database refuses new collections), so there nothing was
+kept; where it does exist it is still read.
 """
 
 from __future__ import annotations
@@ -16,7 +20,7 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
-from src.core import wol_health
+from src.core import wol_health, wol_store
 from src.core.wol_health import USER_AGENT
 
 log = logging.getLogger(__name__)
@@ -36,6 +40,9 @@ class PageFetcher:
         self.session.headers.update({"User-Agent": _UA, "Accept-Language": "en-US,en;q=0.9"})
 
     def get(self, url: str) -> str | None:
+        held = wol_store.get(url)
+        if held is not None:
+            return held
         index_page = "/wol/d/" not in url and "/wol/b/" not in url
         if self.col is not None:
             try:
@@ -71,9 +78,5 @@ class PageFetcher:
             return None
         wol_health.record_success()
         log.info("wol.jw.org page fetched: %s (%s bytes)", url, len(r.text))
-        if self.col is not None:
-            try:
-                self.col.update_one({"url": url}, {"$set": {"url": url, "html": r.text, "fetched_at": datetime.now(timezone.utc)}}, upsert=True)
-            except Exception as e:
-                log.warning("could not cache wol.jw.org page %s: %s", url, e)
+        wol_store.put(url, r.text)
         return r.text

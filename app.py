@@ -4040,6 +4040,11 @@ def api_fetch_article():
             return jsonify({"error": "Only wol.jw.org URLs are supported"}), 400
 
         def fetch_content(target_url):
+            from src.core import wol_store
+
+            held = wol_store.get(target_url)
+            if held is not None:  # read before: wol.jw.org is not asked again
+                return held
             headers = {
                 "User-Agent": _WOL_USER_AGENT,
                 "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -4048,6 +4053,7 @@ def api_fetch_article():
             }
             response = requests.get(target_url, headers=headers, timeout=60)
             response.raise_for_status()
+            wol_store.put(target_url, response.text)
             return response.text
 
         def find_chuukese_url(html):
@@ -5348,6 +5354,22 @@ _MAX_WOL_PAGES = 4
 _wol_search = None
 
 
+def _wol_page_collection():
+    """Where pages read from wol.jw.org are kept (see src/core/wol_store.py)."""
+    from src.core import wol_store  # noqa: PLC0415
+
+    return dict_db.db[wol_store.COLLECTION] if dict_db is not None and getattr(dict_db, "db", None) is not None else None
+
+
+def _use_wol_page_store() -> None:
+    from src.core import wol_store  # noqa: PLC0415
+
+    wol_store.configure(_wol_page_collection)
+
+
+_use_wol_page_store()
+
+
 def _get_wol_search():
     """Lazily build the WOL client, reusing its HTTP session across requests."""
     global _wol_search
@@ -5791,6 +5813,19 @@ def api_wol_search():
             sort = "newest"
         pages = max(1, min(int(data.get("pages", 2) or 2), _MAX_WOL_PAGES))
         limit = max(1, min(int(data.get("limit", 60) or 60), 200))
+
+        if data.get("reuse"):
+            # A caller that only wants a few examples (the drawer on the analysis
+            # pages) takes them from a search someone already ran, English and all.
+            try:
+                col = _get_wol_searches_collection()
+                doc = col.find_one({"query_key": query.lower(), "mode": "sentences"}, {"results": 1}) if col is not None else None
+            except Exception as e:
+                app.logger.warning("wol search: could not read saved searches: %s", e)
+                doc = None
+            if doc and doc.get("results"):
+                kept = doc["results"]
+                return jsonify({"query": query, "results": kept[:limit], "totalFound": len(kept), "pagesFetched": 0, "sort": sort, "saved": True}), 200
 
         result = _get_wol_search().search(query, pages=pages, sort=sort, limit=limit)
         if data.get("dictionary", True):
@@ -6726,8 +6761,11 @@ def analyze_article_url():
         }
 
         def safe_fetch(target_url):
-            from src.core import wol_health
+            from src.core import wol_health, wol_store
 
+            held = wol_store.get(target_url)
+            if held is not None:  # read before: wol.jw.org is not asked again
+                return held, None
             if not wol_health.available():
                 return None, "wol.jw.org has been declining this app's requests; waiting a few minutes before trying again"
             try:
@@ -6738,6 +6776,7 @@ def analyze_article_url():
                     wol_health.record_failure()
                     return None, f"wol.jw.org declined this request (HTTP {r.status_code}, {len(r.text)} bytes): it is refusing automated access right now, not a problem with the article"
                 wol_health.record_success()
+                wol_store.put(target_url, r.text)
                 return r.text, None
             except requests.exceptions.Timeout:
                 return None, "Request timed out"

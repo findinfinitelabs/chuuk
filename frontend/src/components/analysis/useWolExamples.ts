@@ -56,7 +56,9 @@ export function useWolExamples(word: string | null, limit = 6) {
       let results: WolExample[]
       let total: number
       try {
-        const res = await axios.post('/api/wol/search', { query: word, pages: 1, limit, sort: 'newest', dictionary: false })
+        // reuse: served from a search someone already ran, when there is one,
+        // instead of asking wol.jw.org again.
+        const res = await axios.post('/api/wol/search', { query: word, pages: 1, limit, sort: 'newest', dictionary: false, reuse: true })
         if (mine !== run.current) return
         results = res.data?.results || []
         total = res.data?.totalFound || results.length
@@ -66,16 +68,20 @@ export function useWolExamples(word: string | null, limit = 6) {
         setLoaded({ word, items: [], total: 0, error: errorMessage(e, 'Could not reach wol.jw.org') })
         return
       }
-      if (!results.length) return
-      let english: (WolEnglish | null)[] = results.map(() => null)
+      // A saved search already carries its English; only the rest is looked up.
+      const todo = results.map((r, i) => (r.english === undefined ? i : -1)).filter((i) => i >= 0)
+      if (!todo.length) return
+      let english: (WolEnglish | null)[] = todo.map(() => null)
       try {
-        const en = await axios.post('/api/wol/english', { items: results })
+        const en = await axios.post('/api/wol/english', { items: todo.map((i) => results[i]) })
         english = en.data?.english || english
       } catch {
         // Leave the cards reading "no English" rather than failing the drawer.
       }
       if (mine !== run.current) return
-      setLoaded({ word, items: results.map((r, i) => ({ ...r, english: english[i] ?? null })), total, error: '' })
+      const filled = [...results]
+      todo.forEach((i, k) => { filled[i] = { ...filled[i], english: english[k] ?? null } })
+      setLoaded({ word, items: filled, total, error: '' })
     })()
   }, [word, limit])
 
