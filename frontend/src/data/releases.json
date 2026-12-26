@@ -2,6 +2,32 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version. Every new entry also has features: one per change a person can use, with page (its name in the menu), path (where it opens), title (what changed), how (how it works) and example (goal, then steps to try it). The What's new window shows them the first time the site opens after the release.",
   "releases": [
     {
+      "version": "1.0.0.40",
+      "date": "2026-12-26",
+      "title": "The site is now Chuuk Compass, and My Words shows the dictionary's definitions",
+      "notes": [
+        "The site has a name of its own: Chuuk Compass. It replaces Chuuk Dictionary AI Copilot at the top of every page, on the Home page, in the browser tab, and in the sign-in and access-code emails. Nothing else about the site, its address or your account changes.",
+        "Each word in your list on My Words now has a small ⓘ button. Press it to see what the dictionary says about that word: its English, its part of speech and its full definition. For a phrase the dictionary does not hold as a whole, it shows each word of the phrase with its meaning.",
+        "The definition is read from the dictionary at the moment you open it, so it is always the current one, whatever your own list says. If the dictionary has no entry, it says so."
+      ],
+      "features": [
+        {
+          "page": "My Words",
+          "path": "/my-words",
+          "title": "Check a word against the dictionary",
+          "how": "In the list of your words, press the ⓘ at the start of a row. A small panel opens with the dictionary's entry for that word. Press the ⓘ again, or anywhere else, to close it.",
+          "example": {
+            "goal": "Read the full definition of a word you saved.",
+            "steps": [
+              "Open My Words and find kirekiréch in your list (add it first if it is not there).",
+              "Press the ⓘ beside it.",
+              "Read its English, kind, kindness, and the definition underneath."
+            ]
+          }
+        }
+      ]
+    },
+    {
       "version": "1.0.0.39",
       "date": "2026-12-26",
       "title": "My Words: your own word list, flashcards and progress",

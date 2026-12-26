@@ -12,10 +12,10 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ActionIcon, Alert, Autocomplete, Badge, Button, Container, Group, Loader, Modal, Paper, Progress, SegmentedControl, Stack, Table, Text,
+  ActionIcon, Alert, Autocomplete, Badge, Button, Container, Group, Loader, Modal, Paper, Popover, Progress, SegmentedControl, Stack, Table, Text,
   TextInput, Textarea, Title, Tooltip,
 } from '@mantine/core'
-import { IconCards, IconCheck, IconFlame, IconMicrophone, IconPencil, IconPlus, IconTrash, IconUpload, IconX } from '@tabler/icons-react'
+import { IconCards, IconCheck, IconFlame, IconInfoCircle, IconMicrophone, IconPencil, IconPlus, IconTrash, IconUpload, IconX } from '@tabler/icons-react'
 import axios from 'axios'
 import { useSuggestions } from '../hooks/useSuggestions'
 import styles from './MyWords.module.css'
@@ -80,6 +80,67 @@ function recognition(): Recognition | null {
   const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition }
   const Make = w.SpeechRecognition || w.webkitSpeechRecognition
   return Make ? new Make() : null
+}
+
+// ── What the dictionary says ─────────────────────────────────────────────────
+
+interface Entry { english?: string; grammar?: string; definition?: string; verified?: boolean }
+interface Held { entry: Entry | null; phrase: Entry | null; words: { word: string; entry: Entry | null }[] }
+
+function EntryLines({ entry }: { entry: Entry }) {
+  return (
+    <>
+      <Text size="sm"><b>{entry.english || 'No English given'}</b>{entry.grammar ? <Text span size="xs" c="dimmed"> · {entry.grammar}</Text> : null}</Text>
+      {entry.definition && <Text size="sm" style={{ whiteSpace: 'pre-line' }}>{entry.definition}</Text>}
+    </>
+  )
+}
+
+/** The info button on a word: the dictionary's own entry, read when it is opened. */
+function Definition({ word }: { word: string }) {
+  const [opened, setOpened] = useState(false)
+  const [held, setHeld] = useState<Held | null>(null)
+  const [failed, setFailed] = useState('')
+  const open = () => {
+    setOpened((o) => !o)
+    if (held || opened) return
+    setFailed('')
+    axios.get('/api/my-words/definition', { params: { word } })
+      .then((res) => setHeld(res.data))
+      .catch((e) => setFailed(errorMessage(e, 'Could not read the dictionary')))
+  }
+  const main = held?.entry || held?.phrase || null
+  const parts = (held?.words || []).filter((w) => w.entry)
+  return (
+    <Popover opened={opened} onChange={setOpened} width={340} position="bottom-start" withArrow shadow="md">
+      <Popover.Target>
+        <Tooltip label="What the dictionary says">
+          <ActionIcon variant="subtle" color="blue" aria-label={`What the dictionary says about ${word}`} aria-expanded={opened} onClick={open}>
+            <IconInfoCircle size={16} />
+          </ActionIcon>
+        </Tooltip>
+      </Popover.Target>
+      <Popover.Dropdown>
+        <Stack gap={6}>
+          <Text size="xs" fw={700} c="dimmed" tt="uppercase">In the dictionary</Text>
+          <Text className={styles.chk}>{word}</Text>
+          {failed ? <Text size="sm" c="red">{failed}</Text>
+            : !held ? <Group gap="xs"><Loader size="xs" /><Text size="sm" c="dimmed">Looking it up…</Text></Group>
+              : (
+                <>
+                  {main && <EntryLines entry={main} />}
+                  {!main && parts.length === 0 && <Text size="sm" c="dimmed">The dictionary has no entry for this.</Text>}
+                  {!main && parts.length > 0 && <Text size="sm" c="dimmed">The dictionary has no entry for the whole phrase. Word by word:</Text>}
+                  {parts.length > 0 && (main ? <Text size="xs" c="dimmed" mt={4}>Word by word:</Text> : null)}
+                  {parts.map((p) => (
+                    <Text key={p.word} size="sm"><Text span fw={600}>{p.word}</Text> — {p.entry?.english || '?'}{p.entry?.grammar ? <Text span size="xs" c="dimmed"> · {p.entry.grammar}</Text> : null}</Text>
+                  ))}
+                </>
+              )}
+        </Stack>
+      </Popover.Dropdown>
+    </Popover>
+  )
 }
 
 // ── Flashcards ───────────────────────────────────────────────────────────────
@@ -388,7 +449,12 @@ export default function MyWords() {
                   <Table.Tbody>
                     {shownWords.map((w) => (
                       <Table.Tr key={w.id}>
-                        <Table.Td><Text span className={styles.chk}>{w.chuukese}</Text> {sourceNote(w)}</Table.Td>
+                        <Table.Td>
+                          <Group gap={4} wrap="nowrap">
+                            <Definition key={w.chuukese} word={w.chuukese} />
+                            <Text span className={styles.chk}>{w.chuukese}</Text> {sourceNote(w)}
+                          </Group>
+                        </Table.Td>
                         <Table.Td>{w.english}</Table.Td>
                         <Table.Td>
                           <span className={styles.boxes} role="img" aria-label={`Step ${w.box + 1} of ${BOXES}`}>

@@ -16,10 +16,10 @@ function Home() {
             </ThemeIcon>
             <div>
               <Title order={1} size="h1">
-                Chuuk AI Language Dictionary
+                Chuuk Compass
               </Title>
               <Text size="xl" c="gray.7" mt="sm">
-                Advanced AI tools for digitizing Chuukese language resources
+                Find your way in Chuukese: look up, read, study and speak
               </Text>
             </div>
           </Group>
