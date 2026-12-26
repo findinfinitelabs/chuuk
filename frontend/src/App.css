@@ -10,6 +10,9 @@
 
 .app-navbar {
   background-color: var(--mantine-color-gray-0);
+  /* The menu is longer than a short window: it scrolls on its own. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .nav-link {

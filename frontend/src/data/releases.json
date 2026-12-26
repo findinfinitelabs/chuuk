@@ -2,6 +2,30 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version. Every new entry also has features: one per change a person can use, with page (its name in the menu), path (where it opens), title (what changed), how (how it works) and example (goal, then steps to try it). The What's new window shows them the first time the site opens after the release.",
   "releases": [
     {
+      "version": "1.0.0.42",
+      "date": "2026-12-26",
+      "title": "The menu on the left scrolls again",
+      "notes": [
+        "Since the menu was split into titled sections it has been longer than a short window, and the pages at the bottom could not be reached. The menu now scrolls on its own, so every page can be reached on any screen."
+      ],
+      "features": [
+        {
+          "page": "Home",
+          "path": "/",
+          "title": "Scroll the menu",
+          "how": "Put the pointer over the menu on the left and scroll, or drag it with a finger on a phone. The page beside it stays where it is.",
+          "example": {
+            "goal": "Reach a page at the bottom of the menu.",
+            "steps": [
+              "Open the menu.",
+              "Scroll down inside it to Utilities.",
+              "Press the page you want."
+            ]
+          }
+        }
+      ]
+    },
+    {
       "version": "1.0.0.41",
       "date": "2026-12-26",
       "title": "The Translation Game counts your verified words toward rewards",
