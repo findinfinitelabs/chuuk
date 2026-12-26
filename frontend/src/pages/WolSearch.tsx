@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import {
   Container, Title, Text, TextInput, Button, Stack, Card, Group, Badge,
   Loader, Alert, Paper, Tabs, Select, Anchor, ScrollArea, Divider,
@@ -6,7 +6,7 @@ import {
 } from '@mantine/core'
 import {
   IconSearch, IconAlertCircle, IconExternalLink, IconBooks,
-  IconUser, IconQuote, IconHistory, IconTrash, IconDatabase,
+  IconUser, IconQuote, IconHistory, IconTrash, IconDatabase, IconBookmark, IconCards,
 } from '@tabler/icons-react'
 import axios from 'axios'
 import { GlossedWords, GlossCard, GlossLegend } from '../components/GlossedText'
@@ -16,6 +16,10 @@ import styles from './WolSearch.module.css'
 import AddToTalk from '../components/AddToTalk'
 import WordMeaning from '../components/WordMeaning'
 import type { MeaningState } from '../components/WordMeaning'
+import Practice from '../components/Practice'
+import { PhraseBankDrawer } from '../components/PhraseBank'
+import { practiceCards, wolStats } from '../components/wolStats'
+import type { PracticeCard } from '../components/wolStats'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -144,6 +148,23 @@ function meaningItems(results: WolResult[]) {
     }))
     .filter((it) => it.english)
     .slice(0, 40)
+}
+
+/** How many scriptures and how many paragraphs are shown in full before the
+ *  rest of a long list is reduced to links. */
+const FEATURED_EACH = 2
+
+/** The places in the list shown in full: the first couple of scriptures and
+ *  the first couple of paragraphs from publications. */
+function featured(results: WolResult[]): Set<number> {
+  const pick = new Set<number>()
+  let verses = 0
+  let paragraphs = 0
+  results.forEach((r, i) => {
+    if (r.verseIds?.length) { if (verses++ < FEATURED_EACH) pick.add(i) }
+    else if (paragraphs++ < FEATURED_EACH) pick.add(i)
+  })
+  return pick
 }
 
 const SUBJECT_COLOR: Record<Subject['kind'], string> = {
@@ -455,9 +476,37 @@ function WolSearch() {
     }
   }, [])
 
+  // Sentence results opened in full beyond the featured few (by place in the
+  // list); `all` opens every one. Cleared when another search is shown.
+  const [opened, setOpened] = useState<{ all: boolean; places: Set<number> }>({ all: false, places: new Set() })
+  const closeResults = () => setOpened({ all: false, places: new Set() })
+  const openResult = (n: number) => setOpened((o) => (o.places.has(n) ? o : { ...o, places: new Set(o.places).add(n) }))
+
+  // Practice cards on screen (null: closed), the count of my cards due for
+  // review, and the phrase bank drawer.
+  const [practice, setPractice] = useState<{ title: string; cards: PracticeCard[] } | null>(null)
+  const [due, setDue] = useState(0)
+  const [bankOpen, setBankOpen] = useState(false)
+
+  const refreshDue = useCallback(() => {
+    axios.get('/api/practice/due').then((r) => setDue(r.data?.due || 0)).catch(() => { /* the count is a convenience */ })
+  }, [])
+  useEffect(() => { refreshDue() }, [refreshDue])
+
+  const reviewDue = async () => {
+    try {
+      const res = await axios.get('/api/practice/due')
+      setDue(res.data?.due || 0)
+      setPractice({ title: 'Review: cards due today', cards: res.data?.cards || [] })
+    } catch {
+      setPractice({ title: 'Review: cards due today', cards: [] })
+    }
+  }
+
   /** Bring a result into view and mark it for a moment. */
   const showResult = (mode: Mode, n: number) => {
     if (mode === 'verbs') setSubjectFilter(null)
+    else openResult(n)
     // After the render that may have just restored a filtered-out card.
     window.setTimeout(() => {
       const el = document.getElementById(`wol-${mode}-${n}`)
@@ -515,6 +564,7 @@ function WolSearch() {
     setActiveId(item.id)
     setFromSaved(true)
     setGloss(null)
+    closeResults()
     const target = item.mode === 'verbs' ? 'verbs' : 'sentences'
     setTab(target)
     if (target === 'verbs') { setVerbLoading(true); setVerbError('') } else { setLoading(true); setError('') }
@@ -570,6 +620,7 @@ function WolSearch() {
     setLoading(true); setError(''); setData(null)
     meaningRun.current++
     setMeaning((m) => ({ ...m, sentences: undefined }))
+    closeResults()
     try {
       if (await reuseSaved('sentences', query.trim())) return
       const res = await axios.post('/api/wol/search', {
@@ -619,6 +670,17 @@ function WolSearch() {
     }
   }
 
+  const sentenceStats = useMemo(() => (data ? wolStats(data.results) : undefined), [data])
+  const verbStats = useMemo(() => (verbData ? wolStats(verbData.results) : undefined), [verbData])
+  const sentenceCards = useMemo(() => (data ? practiceCards(data.results, data.query || '') : []), [data])
+  const verbCards = useMemo(() => (verbData ? practiceCards(verbData.results, verbData.query || '') : []), [verbData])
+
+  // Sentence Search shows a few results in full and the rest as links, so a
+  // common word does not run to pages; "see it below" and "show here" open more.
+  const pick = useMemo(() => featured(data?.results || []), [data])
+  const inFull = (i: number) => opened.all || pick.has(i) || opened.places.has(i)
+  const asLinks = (data?.results || []).map((r, i) => ({ r, i })).filter(({ i }) => !inFull(i))
+
   // Each keeps its place in the full list, which is what the meaning's
   // examples and the cards' ids go by.
   const visibleVerbResults = (verbData?.results || []).map((r, n) => ({ r, n })).filter(({ r }) => {
@@ -629,7 +691,20 @@ function WolSearch() {
 
   return (
     <Container size="xl" py="md">
-      <Title order={2} mb={4}>Watchtower Library Search</Title>
+      <Group justify="space-between" align="flex-start" wrap="wrap" gap="xs">
+        <Title order={2} mb={4}>Watchtower Library Search</Title>
+        <Group gap="xs">
+          <Button
+            size="xs" variant={due > 0 ? 'light' : 'default'} onClick={reviewDue} disabled={due === 0}
+            leftSection={<IconCards size={15} />}
+          >
+            {due > 0 ? `Review ${due} card${due === 1 ? '' : 's'} due` : 'No cards due'}
+          </Button>
+          <Button size="xs" variant="default" onClick={() => setBankOpen(true)} leftSection={<IconBookmark size={15} />}>
+            My phrases
+          </Button>
+        </Group>
+      </Group>
       <Text c="dimmed" size="sm" mb="lg">
         Search Chuukese publications on wol.jw.org for real sentences in context, newest first.
       </Text>
@@ -726,14 +801,18 @@ function WolSearch() {
                 onShow={(n) => showResult('sentences', n)}
                 onRetry={() => explain('sentences', data.query || query, data.results, true)}
                 onAdded={() => explain('sentences', data.query || query, data.results, false, true)}
+                stats={sentenceStats}
+                practiceCount={sentenceCards.length}
+                onPractice={() => setPractice({ title: `Practise ${data.query || query}`, cards: sentenceCards })}
               />
               <Text size="sm" c="dimmed" mb="sm">
                 {data.totalFound} sentence{data.totalFound === 1 ? '' : 's'} found
                 {data.pagesFetched > 0 && ` across ${data.pagesFetched} page${data.pagesFetched === 1 ? '' : 's'}`}
-                {data.results.length < data.totalFound && ` — showing ${data.results.length}`}
+                {data.results.length < data.totalFound && ` — ${data.results.length} listed here`}
+                {asLinks.length > 0 && `. Shown in full: ${data.results.length - asLinks.length}; the rest are links below.`}
               </Text>
               <Stack gap="sm">
-                {data.results.map((r, i) => (
+                {data.results.map((r, i) => !inFull(i) ? null : (
                   <Card key={i} id={`wol-sentences-${i}`} withBorder padding="md" className={styles.result}>
                     {r.title && (
                       <Text fw={600} size="sm" mb={6} className={styles.title}>{r.title}</Text>
@@ -751,6 +830,37 @@ function WolSearch() {
                   </Card>
                 ))}
               </Stack>
+
+              {asLinks.length > 0 && (
+                <Paper withBorder radius="md" p="md" mt="md">
+                  <Group justify="space-between" mb="xs" wrap="wrap">
+                    <Text fw={700} size="sm">{asLinks.length} more place{asLinks.length === 1 ? '' : 's'} it is used</Text>
+                    <Button size="compact-xs" variant="subtle" onClick={() => setOpened((o) => ({ ...o, all: true }))}>
+                      Show them all here
+                    </Button>
+                  </Group>
+                  <ul className={styles.more}>
+                    {asLinks.map(({ r, i }) => (
+                      <li key={i}>
+                        <Badge variant="light" color={r.verseIds?.length ? 'teal' : 'blue'} size="xs" w={78}>
+                          {r.verseIds?.length ? 'scripture' : formatDate(r.reference)}
+                        </Badge>
+                        {r.link ? (
+                          <Anchor href={r.link} target="_blank" rel="noopener noreferrer" size="sm">
+                            {r.citation || r.title || 'Open on WOL'}
+                          </Anchor>
+                        ) : (
+                          <Text size="sm">{r.citation || r.title || 'Untitled'}</Text>
+                        )}
+                        {r.citation && r.title && <Text size="xs" c="dimmed" lineClamp={1} className={styles.moreTitle}>{r.title}</Text>}
+                        <button type="button" className={styles.contextToggle} onClick={() => showResult('sentences', i)}>
+                          show here
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </Paper>
+              )}
             </>
           )}
         </Tabs.Panel>
@@ -810,6 +920,9 @@ function WolSearch() {
                 onShow={(n) => showResult('verbs', n)}
                 onRetry={() => explain('verbs', verbData.query || verb, verbData.results, true)}
                 onAdded={() => explain('verbs', verbData.query || verb, verbData.results, false, true)}
+                stats={verbStats}
+                practiceCount={verbCards.length}
+                onPractice={() => setPractice({ title: `Practise ${verbData.query || verb}`, cards: verbCards })}
               />
               {verbData.subjectCounts && verbData.subjectCounts.length > 0 && (
                 <Paper p="sm" withBorder mb="md">
@@ -906,6 +1019,13 @@ function WolSearch() {
       </Text>
 
       {gloss && <GlossCard gloss={gloss} />}
+      <Practice
+        title={practice?.title || ''}
+        cards={practice?.cards ?? null}
+        onClose={() => { setPractice(null); refreshDue() }}
+        onAnswered={refreshDue}
+      />
+      <PhraseBankDrawer opened={bankOpen} onClose={() => setBankOpen(false)} />
     </Container>
   )
 }

@@ -7400,6 +7400,9 @@ def _comment_examples(english, chuukese, context):
 app.register_blueprint(_article_comments_blueprint(lambda: dict_db, login_required, _cosmos_retry,
     lambda text, question, question_english: claude_translator.study_comment(text, question, question_english, _translation_help()),
     _claude_error, _analyze_text, _comment_readings, _comment_examples))
+from src.api.learner import create_blueprint as _learner_blueprint  # noqa: E402
+
+app.register_blueprint(_learner_blueprint(lambda: dict_db, login_required, _cosmos_retry))
 from src.api.talks import create_blueprint as _talks_blueprint  # noqa: E402
 from src.api.verbs import create_blueprint as _verbs_blueprint  # noqa: E402
 

@@ -1,0 +1,42 @@
+/*
+ * Practice — fill-in-the-blank cards made from real sentences.
+ * Purpose: the sentence with its gap, the English clue and the answer state.
+ */
+
+.sentence {
+  font-size: 1.15rem;
+  line-height: 1.8;
+  color: #293241;
+  word-break: break-word;
+}
+
+.gap {
+  display: inline-block;
+  margin: 0 2px;
+  border-bottom: 2px solid #376B9A;
+  background: #EDF3F8;
+  border-radius: 3px 3px 0 0;
+}
+
+.right,
+.wrong {
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-weight: 700;
+}
+
+.right {
+  background: #d3f9d8;
+  color: #2b8a3e;
+}
+
+.wrong {
+  background: #ffe3e3;
+  color: #c92a2a;
+}
+
+.english {
+  padding: 4px 0 2px 12px;
+  border-left: 3px solid #B7C3CE;
+  color: #495057;
+}

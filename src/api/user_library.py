@@ -10,6 +10,10 @@ in each person's sidebar. This collection holds that link.
     user_library: { user_email, kind, item_id, saved_at }
     kind: "article" | "wol_search" | "sentence" | "conversation"
 
+The same collection also holds each person's phrase bank and practice cards
+(kinds "phrase" and "card", see ``src/api/learner.py``), which carry their own
+fields: the database cannot take another collection.
+
 When a second person asks for an article that is already analysed, the lookup
 endpoints hand them the stored document and add it to their library; nothing
 is fetched again. Removing an item from a library deletes the content only

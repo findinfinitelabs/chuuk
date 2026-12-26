@@ -213,3 +213,29 @@
 .contextToggle:hover {
   text-decoration: underline;
 }
+
+/* The results beyond the featured few, as one line each: where it is, a link
+   to it on wol.jw.org, and a way to open it in the list above. */
+.more {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.more > li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 0;
+  border-top: 1px solid #f1f3f5;
+}
+
+.moreTitle {
+  flex: 1;
+  min-width: 0;
+}
+
+.more > li > button {
+  margin-left: auto;
+  white-space: nowrap;
+}

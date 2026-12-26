@@ -127,15 +127,47 @@
   color: #293241;
 }
 
-/* How the translators use it: one block per repeated construction. */
+/* How the translators use it: a section of its own between the meaning and
+   the sentences, set apart by a heavy left rule and a large title. */
 .patterns {
-  margin-top: 12px;
+  border: 1px solid #B7C3CE;
+  border-left: 6px solid #376B9A;
+  background: #F7FAFC;
+}
+
+.patternsTitle {
+  font-size: 1.6rem;
+  line-height: 1.25;
+  font-weight: 800;
+  color: #293241;
+  margin-bottom: 2px;
+}
+
+.pattern {
+  padding: 12px 14px;
+  border: 1px solid #DCEAF5;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.stats {
+  margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid #EDF3F8;
+  border-top: 1px solid #DCEAF5;
+}
+
+.neighbour {
+  font-size: 0.95rem;
+  color: #293241;
+}
+
+.neighbourCount {
+  font-size: 0.75rem;
+  color: #6685A1;
 }
 
 .pattern + .pattern {
-  margin-top: 14px;
+  margin-top: 10px;
 }
 
 .patternChuukese {
