@@ -14,11 +14,11 @@ import { Fragment, useState, useRef, useEffect, useCallback, useMemo } from 'rea
 import type { ReactNode } from 'react'
 import {
   Container, Title, Text, TextInput, Button, Stack, Card, Group, Badge, Divider, Loader, Alert, Paper,
-  Anchor, Progress, Box, ScrollArea, ActionIcon, NavLink as MantineNavLink, Tooltip, HoverCard
+  Anchor, Progress, Box, ScrollArea, ActionIcon, NavLink as MantineNavLink, Tooltip, HoverCard, UnstyledButton,
 } from '@mantine/core'
 import {
   IconWorld, IconLanguage, IconAlertCircle, IconSearch, IconBookmark, IconExternalLink,
-  IconPencil, IconPlus, IconHistory, IconTrash, IconRefresh, IconSparkles, IconQuote, IconX,
+  IconPencil, IconPlus, IconHistory, IconTrash, IconRefresh, IconSparkles, IconQuote, IconX, IconChevronDown, IconChevronRight,
 } from '@tabler/icons-react'
 import axios from 'axios'
 import { useUser } from '../contexts/UserContext'
@@ -34,7 +34,7 @@ import { MyComments, useStudyComments } from '../components/analysis/MyComments'
 import styles from '../components/analysis/analysis.module.css'
 import AddToTalk from '../components/AddToTalk'
 import { suggestCounterpart } from './wolUrls'
-import { endRoles } from './articleEnd'
+import { layoutArticle } from './articleLayout'
 import { glossParts, glossPerWord } from './readingLine'
 import { buildLinks } from './alignLinks'
 import type { WordLink } from './alignLinks'
@@ -81,6 +81,8 @@ interface StreamedParagraph {
   sentence_count: number
   /** Every English sentence of the paired paragraph, in order. */
   english_sentences?: string[]
+  /** What the paragraph says, in a sentence or two (written by Claude). */
+  summary?: string
   /** Present on analyses made since the rebuild; older saved ones lack them. */
   dictionary?: Dictionary
   similar?: SimilarMap
@@ -233,28 +235,15 @@ function paragraphMaps(p: StreamedParagraph): { dictionary: Dictionary; similar:
 
 /** Paragraph number as printed in the article (leading digits of the text),
  *  or the running count of body paragraphs when the text has none. */
-function paragraphNumber(para: StreamedParagraph, fallback: number): number {
-  const m = /^\s*(\d{1,3})\b/.exec(para.raw_text || '')
-  return m ? parseInt(m[1], 10) : fallback
+/** The published English of a paragraph, as one text. */
+function paragraphEnglish(p: StreamedParagraph): string {
+  const parts = p.english_sentences?.length ? p.english_sentences : p.sentences.map((sn) => sn.english_text || '')
+  return parts.join(' ').replace(/\s+/g, ' ').trim()
 }
 
-/** What a streamed paragraph is. Analyses saved before `kind` existed are
- *  classified from the text: study questions open with "1." or "1-2.", and
- *  everything before the first question is introduction. */
-function paragraphKind(para: StreamedParagraph, seenBody: boolean): NonNullable<StreamedParagraph['kind']> {
-  if (para.is_heading) return 'heading'
-  if (para.kind) return para.kind
-  if (/^\s*\d{1,3}(\s*[-–]\s*\d{1,3})?\.\s/.test(para.raw_text || '')) return 'question'
-  // Captions carry no paragraph number and point back at one: "(Ppii parakraf 1)".
-  if (!/^\s*\d/.test(para.raw_text || '') && /\((Ppii|See) para[a-z]*\.? [^)]*\d[^)]*\)/i.test(para.raw_text || '')) return 'picture'
-  return seenBody ? 'paragraph' : 'intro'
-}
-
-/** Question number(s) as printed, e.g. "1-2" for "1-2. Atun…". */
-function questionLabel(para: StreamedParagraph, fallback: number): string {
-  const m = /^\s*(\d{1,3}(?:\s*[-–]\s*\d{1,3})?)\./.exec(para.raw_text || '')
-  return m ? m[1].replace(/\s+/g, '') : String(fallback)
-}
+/** How many paragraphs one summary request carries. */
+const SUMMARY_BATCH = 10
+const NONE_OPEN: ReadonlySet<number> = new Set()
 
 // ── Sentence ──────────────────────────────────────────────────────────────────
 
@@ -553,6 +542,76 @@ export default function ArticleAnalysis() {
     return () => { cancelled = true; setLiteralStatus(null) }
   }, [done, loading, metaUrl]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ── Layout, folding and summaries ──────────────────────────────────────
+  // A question and its paragraphs fold away together, folded to begin with:
+  // what stays on screen is the question and a summary of each paragraph.
+  const blocks = useMemo(() => layoutArticle(paragraphs), [paragraphs])
+  const blocksRef = useRef(blocks)
+  blocksRef.current = blocks
+  const groupHeads = useMemo(() => blocks.flatMap((b, pi) => (b && b.group === pi ? [pi] : [])), [blocks])
+  const groupMembers = useMemo(() => {
+    const members = new Map<number, number[]>()
+    blocks.forEach((b, pi) => {
+      if (!b || b.group === null) return
+      members.set(b.group, [...(members.get(b.group) || []), pi])
+    })
+    return members
+  }, [blocks])
+  // Which groups are open belongs to one article; another article starts folded.
+  const [openState, setOpenState] = useState<{ url: string; open: ReadonlySet<number> }>({ url: '', open: NONE_OPEN })
+  const openSet = openState.url === metaUrl ? openState.open : NONE_OPEN
+  const allOpen = groupHeads.length > 0 && groupHeads.every((g) => openSet.has(g))
+  const toggleGroup = (g: number) => setOpenState((prev) => {
+    const next = new Set(prev.url === metaUrl ? prev.open : [])
+    if (next.has(g)) next.delete(g)
+    else next.add(g)
+    return { url: metaUrl, open: next }
+  })
+  const toggleAll = () => setOpenState({ url: metaUrl, open: allOpen ? NONE_OPEN : new Set(groupHeads) })
+
+  // Once an analysis is complete, each paragraph gets a summary of a sentence
+  // or two, several paragraphs to a request, and the analysis is saved again
+  // with them so an article is summarized once.
+  const summaryTried = useRef('')
+  const [summarizing, setSummarizing] = useState(false)
+  const [summaryError, setSummaryError] = useState('')
+  useEffect(() => {
+    if (!done || loading || !meta || !metaUrl || summaryTried.current === metaUrl) return
+    const todo = paragraphsRef.current.filter((p, pi) => blocksRef.current[pi]?.kind === 'paragraph' && !p.summary && p.sentences.length > 0)
+    if (!todo.length) return
+    summaryTried.current = metaUrl
+    let cancelled = false
+    const results = new Map<number, string>()
+    const merge = (paras: StreamedParagraph[]) => paras.map((p) => (results.has(p.index) ? { ...p, summary: results.get(p.index) } : p))
+    ;(async () => {
+      setSummaryError('')
+      setSummarizing(true)
+      for (let i = 0; i < todo.length; i += SUMMARY_BATCH) {
+        if (cancelled) return
+        try {
+          const res = await axios.post('/api/article-analysis/summaries', {
+            paragraphs: todo.slice(i, i + SUMMARY_BATCH).map((p) => ({ index: p.index, chuukese: p.raw_text, english: paragraphEnglish(p) })),
+          })
+          if (cancelled) return
+          for (const item of (res.data?.summaries || []) as { index: number; summary: string }[]) {
+            if (typeof item?.summary === 'string' && item.summary.trim()) results.set(item.index, item.summary.trim())
+          }
+          setParagraphs(merge)
+        } catch (e) {
+          if (!cancelled) setSummaryError(errorMessage(e, 'Could not write the summaries'))
+          break
+        }
+      }
+      if (cancelled) return
+      setSummarizing(false)
+      if (results.size) {
+        const merged = merge(paragraphsRef.current)
+        await saveRef.current(meta, merged, merged.reduce((n, p) => n + (p.sentence_count || 0), 0))
+      }
+    })()
+    return () => { cancelled = true; setSummarizing(false) }
+  }, [done, loading, metaUrl]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // ── Saved analyses ──────────────────────────────────────────────────────
   const loadSaved = useCallback(async () => {
     setSidebarLoading(true)
@@ -588,11 +647,15 @@ export default function ArticleAnalysis() {
       setError(errorMessage(e, 'Could not save the analysis'))
     }
   }, [loadSaved])
-  saveRef.current = saveAnalysis
+  // The first save, the literal sentences and the summaries each save the
+  // whole analysis; one at a time, so two saves never interleave their rows.
+  const saveChain = useRef<Promise<void>>(Promise.resolve())
+  saveRef.current = (m, p, n) => (saveChain.current = saveChain.current.then(() => saveAnalysis(m, p, n)))
 
   /** Show a stored analysis document (from the sidebar or a lookup). */
   const applySavedDoc = (doc: any) => {
     literalTried.current = ''
+    summaryTried.current = ''
     setMeta({
       title: doc.chuukese_title,
       url: doc.url,
@@ -683,7 +746,7 @@ export default function ArticleAnalysis() {
     setParagraphs(next)
     if (meta) {
       const count = next.reduce((n, p) => n + (p.sentence_count ?? p.sentences.length), 0)
-      saveAnalysis(meta, next, count)
+      saveRef.current(meta, next, count)
     }
   }
 
@@ -707,6 +770,7 @@ export default function ArticleAnalysis() {
     if (!url.trim()) { setError('Enter the article URL first'); return }
     setLoading(true); setDone(false); setError('')
     literalTried.current = ''
+    summaryTried.current = ''
     setMeta(null); setParagraphs([]); setProgress(0); setActiveId(null); setSelection(null); setGloss(null)
     abortRef.current = new AbortController()
 
@@ -770,7 +834,7 @@ export default function ArticleAnalysis() {
           finalSentenceCount = Number(event.total_sentences) || finalSentenceCount
           setDone(true)
           setLoading(false)
-          if (finalMeta) await saveAnalysis(finalMeta, finalParas, finalSentenceCount)
+          if (finalMeta) await saveRef.current(finalMeta, finalParas, finalSentenceCount)
         } else if (event.type === 'error') {
           setError(String(event.message))
           setLoading(false)
@@ -954,110 +1018,139 @@ export default function ArticleAnalysis() {
           {literalError && (
             <Text size="xs" c="dimmed" mb="xs">Literal sentences not added: {literalError}</Text>
           )}
+          {summarizing && (
+            <Group gap="xs" mb="xs">
+              <Loader size="xs" />
+              <Text size="xs" c="dimmed">Writing a summary of each paragraph…</Text>
+            </Group>
+          )}
+          {summaryError && (
+            <Text size="xs" c="dimmed" mb="xs">Summaries not added: {summaryError}</Text>
+          )}
           {paragraphs.length > 0 && (
             <Stack gap="sm">
-              {(() => {
-                const { roles, drop } = endRoles(paragraphs)
-                let reviewCount = 0
-                let supplementShown = false
-                let supplementCount = 0
-                let bodyCount = 0
-                let questionCount = 0
-                let seenBody = false
-                let introShown = false
-                let lastQ = ''
-                let pictureCount = 0
-                return paragraphs.map((para, pi) => {
-                  if (drop[pi]) return null
-                  const role = roles[pi]
-                  if (role === 'review' && para.is_heading) {
-                    return (
-                      <Paper key={para.index} withBorder radius="md" p="sm" className={styles.heading} mt="md">
-                        <Group gap="xs">
-                          <Badge variant="filled" color="violet">Review</Badge>
-                          <Text fw={700} c="violet.9">{para.raw_text}</Text>
-                        </Group>
-                      </Paper>
-                    )
-                  }
-                  const kind = role === 'review' ? 'review' : role === 'supplementary' ? 'supplementary' : paragraphKind(para, seenBody)
-                  if (kind === 'heading') {
-                    return (
-                      <Paper key={para.index} withBorder radius="md" p="sm" className={styles.heading}>
-                        <Group gap="xs">
-                          <Text fw={700} c="violet.9">{para.raw_text}</Text>
-                          <Badge size="xs" variant="outline" color="violet" ml="auto">§{pi + 1}</Badge>
-                        </Group>
-                      </Paper>
-                    )
-                  }
-                  let marker: string
-                  let title: string
-                  let prefix: string
-                  let showMarker = true
-                  if (kind === 'review') {
-                    reviewCount += 1
-                    title = `Review ${reviewCount}`; marker = `R${reviewCount}`; prefix = `R${reviewCount}`
-                  } else if (kind === 'supplementary') {
-                    supplementCount += 1
-                    title = 'Supplementary'; marker = '+'; prefix = `+${supplementCount}`
-                    showMarker = !supplementShown
-                    supplementShown = true
-                  } else if (kind === 'intro') {
-                    title = 'Introduction'; marker = 'i'; prefix = 'i'
-                    showMarker = !introShown
-                    introShown = true
-                  } else if (kind === 'question') {
-                    seenBody = true
-                    questionCount += 1
-                    lastQ = questionLabel(para, questionCount)
-                    title = `Question ${lastQ}`; marker = `Q${lastQ}`; prefix = `Q${lastQ}`
-                  } else if (kind === 'picture') {
-                    pictureCount += 1
-                    title = `Picture ${pictureCount}`; marker = 'Pic'; prefix = `Pic${pictureCount}`
-                  } else {
-                    seenBody = true
-                    bodyCount += 1
-                    const pn = paragraphNumber(para, bodyCount)
-                    title = `Paragraph ${pn}`; marker = String(pn); prefix = String(pn)
-                  }
+              {groupHeads.length > 0 && (
+                <Group justify="space-between" gap="xs" wrap="nowrap">
+                  <Text size="xs" c="dimmed">Each question is folded with a summary of its paragraphs. Open one to read the paragraphs in full and sentence by sentence.</Text>
+                  <Button size="xs" variant="subtle" onClick={toggleAll} style={{ flexShrink: 0 }}>{allOpen ? 'Collapse all' : 'Expand all'}</Button>
+                </Group>
+              )}
+              {paragraphs.map((para, pi) => {
+                const block = blocks[pi]
+                if (!block) return null
+                if (block.kind === 'reviewHeading') {
                   return (
-                    <Fragment key={para.index}>
-                      {showMarker && (
-                        <Group gap="sm" align="center" wrap="nowrap" className={styles.paraMarker} mt={pi === 0 ? 0 : 'sm'}>
-                          <Text className={styles.paraNumber}>{marker}</Text>
-                          <Text size="sm" fw={600} c="violet.9" style={{ whiteSpace: 'nowrap' }}>
-                            {title}
-                          </Text>
-                          <Divider style={{ flex: 1 }} color="violet.2" />
-                          {kind !== 'intro' && kind !== 'supplementary' && (
-                            <Text size="xs" c="dimmed">{para.sentences.length} sentence{para.sentences.length === 1 ? '' : 's'}</Text>
-                          )}
-                        </Group>
-                      )}
-                      {para.sentences.map((s, si) => (
-                        <SentenceRow
-                          key={`${para.index}-${si}`}
-                          sentence={s}
-                          label={kind === 'intro' ? `i${pi + 1}.${si + 1}` : `${prefix}.${si + 1}`}
-                          maps={maps[pi]}
-                          onGloss={setGloss}
-                          onSelect={setSelection}
-                          selectedKey={selection?.sentence === s ? selection.key : null}
-                          articleRef={meta?.title || meta?.url || ''}
-                        />
-                      ))}
-                      {kind === 'question' && meta?.url && (
-                        <MyComments
-                          question={{ paragraph: para.index, chuukese: para.raw_text, english: para.sentences.map((s) => s.english_text || '').join(' ').trim() }}
-                          store={myComments}
-                          onGloss={setGloss}
-                        />
-                      )}
-                    </Fragment>
+                    <Paper key={para.index} withBorder radius="md" p="sm" className={styles.heading} mt="md">
+                      <Group gap="xs">
+                        <Badge variant="filled" color="violet">Review</Badge>
+                        <Text fw={700} c="violet.9">{para.raw_text}</Text>
+                      </Group>
+                    </Paper>
                   )
-                })
-              })()}
+                }
+                if (block.kind === 'heading') {
+                  return (
+                    <Paper key={para.index} withBorder radius="md" p="sm" className={styles.heading}>
+                      <Group gap="xs">
+                        <Text fw={700} c="violet.9">{para.raw_text}</Text>
+                        <Badge size="xs" variant="outline" color="violet" ml="auto">§{pi + 1}</Badge>
+                      </Group>
+                    </Paper>
+                  )
+                }
+                const { kind, title, marker, prefix, showMarker, group } = block
+                const head = group === pi
+                const isOpen = group === null || openSet.has(group)
+                if (!isOpen && !head) return null
+                const members = head ? (groupMembers.get(pi) || []) : []
+                const inGroup = members.filter((m) => blocks[m]?.kind === 'paragraph')
+                const sentencesIn = members.reduce((n, m) => n + paragraphs[m].sentences.length, 0)
+                const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+                const markerRow = (
+                  <Group gap="sm" align="center" wrap="nowrap" className={styles.paraMarker}>
+                    {head && (isOpen ? <IconChevronDown size={18} className={styles.foldChevron} /> : <IconChevronRight size={18} className={styles.foldChevron} />)}
+                    <Text className={styles.paraNumber}>{marker}</Text>
+                    <Text size="sm" fw={600} c="violet.9" style={{ whiteSpace: 'nowrap' }}>
+                      {title}
+                    </Text>
+                    <Divider style={{ flex: 1 }} color="violet.2" />
+                    {head ? (
+                      <Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
+                        {kind === 'question' ? `${plural(inGroup.length, 'paragraph')} · ` : ''}{plural(sentencesIn, 'sentence')}
+                      </Text>
+                    ) : kind !== 'intro' && kind !== 'supplementary' && (
+                      <Text size="xs" c="dimmed">{plural(para.sentences.length, 'sentence')}</Text>
+                    )}
+                  </Group>
+                )
+                return (
+                  <Fragment key={para.index}>
+                    {head ? (
+                      <UnstyledButton
+                        className={styles.foldHead}
+                        mt={pi === 0 ? 0 : 'sm'}
+                        onClick={() => toggleGroup(pi)}
+                        aria-expanded={isOpen}
+                        aria-label={`${isOpen ? 'Collapse' : 'Expand'} ${title}`}
+                      >
+                        {markerRow}
+                      </UnstyledButton>
+                    ) : showMarker && <Box mt={pi === 0 ? 0 : 'sm'}>{markerRow}</Box>}
+                    {head && (
+                      // Top to bottom: each paragraph in full (once the group is
+                      // open) with its summary under it, then the question.
+                      <Stack gap={8} className={styles.folded}>
+                        {inGroup.map((m) => (
+                          <Stack key={paragraphs[m].index} gap={4}>
+                            {isOpen && (
+                              <Text className={styles.fullParagraph}>
+                                <GlossedWords text={paragraphs[m].raw_text} dictionary={maps[m].dictionary} similar={maps[m].similar} phrases={maps[m].phrases} onGloss={setGloss} />
+                              </Text>
+                            )}
+                            <Group gap="xs" wrap="nowrap" align="flex-start" className={isOpen ? styles.summary : undefined}>
+                              {kind === 'question' && <Text size="sm" className={styles.summaryMark}>¶ {blocks[m]?.marker}</Text>}
+                              <Text size="sm" c={paragraphs[m].summary ? undefined : 'dimmed'}>
+                                {paragraphs[m].summary || (summarizing ? 'Writing the summary…' : 'No summary yet.')}
+                              </Text>
+                            </Group>
+                          </Stack>
+                        ))}
+                        {kind === 'question' && (
+                          <div>
+                            <Text fw={600} className={styles.foldedQuestion}>
+                              <GlossedWords text={para.raw_text} dictionary={maps[pi].dictionary} similar={maps[pi].similar} phrases={maps[pi].phrases} onGloss={setGloss} />
+                            </Text>
+                            {paragraphEnglish(para) && <Text size="sm" c="dimmed">{paragraphEnglish(para)}</Text>}
+                          </div>
+                        )}
+                      </Stack>
+                    )}
+                    {isOpen && (
+                      <>
+                        {para.sentences.map((s, si) => (
+                          <SentenceRow
+                            key={`${para.index}-${si}`}
+                            sentence={s}
+                            label={kind === 'intro' ? `i${pi + 1}.${si + 1}` : `${prefix}.${si + 1}`}
+                            maps={maps[pi]}
+                            onGloss={setGloss}
+                            onSelect={setSelection}
+                            selectedKey={selection?.sentence === s ? selection.key : null}
+                            articleRef={meta?.title || meta?.url || ''}
+                          />
+                        ))}
+                        {kind === 'question' && meta?.url && (
+                          <MyComments
+                            question={{ paragraph: para.index, chuukese: para.raw_text, english: para.sentences.map((s) => s.english_text || '').join(' ').trim() }}
+                            store={myComments}
+                            onGloss={setGloss}
+                          />
+                        )}
+                      </>
+                    )}
+                  </Fragment>
+                )
+              })}
             </Stack>
           )}
 
