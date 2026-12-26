@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import { AppShell, NavLink, Title, Group, MantineProvider, Burger, Menu, Button, Avatar, Text, Container, Alert } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { Notifications } from '@mantine/notifications'
-import { IconHome, IconSearch, IconBooks, IconDatabase, IconLanguage, IconPuzzle, IconMessages, IconPresentation, IconLogout, IconUser, IconLock, IconFileText, IconWorld, IconBrain, IconQuote, IconChecklist, IconAbc, IconBook, IconChartBar } from '@tabler/icons-react'
+import { IconHome, IconSearch, IconBooks, IconDatabase, IconLanguage, IconPuzzle, IconMessages, IconPresentation, IconLogout, IconUser, IconLock, IconFileText, IconWorld, IconBrain, IconQuote, IconChecklist, IconAbc, IconBook, IconChartBar, IconHelp } from '@tabler/icons-react'
 import axios from 'axios'
 import Home from './pages/Home'
 import Lookup from './pages/Lookup'
@@ -35,6 +35,8 @@ import WhatsNewOnUpdate from './components/WhatsNew'
 import Conversation from './pages/Conversation'
 import TalkBuilder from './pages/Talk'
 import Scripture from './pages/Scripture'
+import { PageTour } from './components/PageTour'
+import { TOURS } from './components/tours'
 import ReleaseNotes from './pages/ReleaseNotes'
 import { chuukTheme } from './theme'
 import { UserContext } from './contexts/UserContext'
@@ -177,6 +179,8 @@ function App() {
   }
   
   const hasPermission = (permission: string) => permissions.includes(permission)
+  // Asked for from the header: on which visit to a page, and how many times (each press opens it afresh).
+  const [guide, setGuide] = useState({ at: '', n: 0 })
   
   const handleLoginSuccess = ({ user: nextUser, permissions: nextPermissions }: LoginSuccessPayload) => {
     setIsAuthenticated(true)
@@ -252,7 +256,7 @@ function App() {
           navbar: 'app-navbar'
         }}
       >
-        <AppShell.Navbar p="md">
+        <AppShell.Navbar p="md" data-tour="nav">
           <AppShell.Section grow>
             {hasPermission('home') && (
               <NavLink
@@ -307,6 +311,19 @@ function App() {
                 onFocus={() => setShowHighlights(false)}
                 className={showHighlights ? 'highlight-element' : ''}
               />
+              {TOURS[location.pathname] && (
+                <Button
+                  data-tour="help"
+                  variant="subtle"
+                  color="gray"
+                  px="xs"
+                  aria-label="How to use this page"
+                  leftSection={<IconHelp size={20} color="white" />}
+                  onClick={() => setGuide((g) => ({ at: location.key, n: g.n + 1 }))}
+                >
+                  <Text size="sm" c="white" visibleFrom="lg">How to use this page</Text>
+                </Button>
+              )}
               <Menu shadow="md" width={200}>
                 <Menu.Target>
                   <Button variant="subtle" color="gray" px="xs" leftSection={<Avatar size="sm" color="blue"><IconUser size={16} /></Avatar>}>
@@ -329,6 +346,7 @@ function App() {
           </Group>
         </AppShell.Header>
 
+        <PageTour key={`${location.pathname}:${guide.n}`} path={location.pathname} start={guide.n > 0 && guide.at === location.key} />
         <AppShell.Main bg="gray.0">
           <UserContext.Provider value={{ email: user?.email || null, name: user?.name || null, role: user?.role || null }}>
             <Routes>

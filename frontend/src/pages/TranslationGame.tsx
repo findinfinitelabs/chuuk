@@ -102,7 +102,7 @@ function ArticleSidebar({
   onDelete: (id: string) => void
 }) {
   return (
-    <Box style={{ width: 250, flexShrink: 0 }}>
+    <Box style={{ width: 250, flexShrink: 0 }} data-tour="history">
       <Paper withBorder radius="md" p="sm" style={{ position: 'sticky', top: 16 }}>
         <Group gap={6} mb="sm">
           <IconHistory size={16} color="#7c55de" />
@@ -1113,7 +1113,7 @@ function TranslationGame() {
       />
       <Stack gap="lg" style={{ flex: 1, minWidth: 0 }}>
       {/* Header Card */}
-      <Card withBorder>
+      <Card withBorder data-tour="game-header">
         <Group justify="space-between">
           <div>
             <Title order={2} mb="xs">
@@ -1213,7 +1213,7 @@ function TranslationGame() {
 
       {/* URL Input Card */}
       {englishSentences.length === 0 && (
-        <Card withBorder>
+        <Card withBorder data-tour="game-url">
           <Stack gap="md">
             <Title order={4}>
               <IconWorld size={20} style={{ marginRight: '8px', verticalAlign: 'middle' }} />

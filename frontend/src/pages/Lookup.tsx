@@ -267,6 +267,7 @@ function Lookup() {
           <Autocomplete
             ref={searchInputRef}
             label="Search Dictionary"
+            data-tour="lookup-search"
             placeholder="Enter Chuukese word or English translation..."
             value={word}
             {...inputProps}
@@ -290,7 +291,7 @@ function Lookup() {
             ))}
           </Group>
 
-          <Group gap="md" align="center">
+          <Group gap="md" align="center" data-tour="lookup-actions">
             <Button type="submit" loading={loading} leftSection={<IconSearch size={16} />}>
               Search
             </Button>

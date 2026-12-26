@@ -2,6 +2,33 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version. Every new entry also has features: one per change a person can use, with page (its name in the menu), path (where it opens), title (what changed), how (how it works) and example (goal, then steps to try it). The What's new window shows them the first time the site opens after the release.",
   "releases": [
     {
+      "version": "1.0.0.38",
+      "date": "2026-12-26",
+      "title": "A guide on every page that shows how to use it",
+      "notes": [
+        "Each page you work on now has a short guide. The page darkens, one part of it stays lit, and a card beside that part says what it is for. Next and Back move through the steps, and Skip or the Escape key closes it.",
+        "A guide opens by itself the first time you visit a page in a browser, and never again on its own after that. To see it again, press How to use this page at the top right, beside your name (on a small screen it is the question-mark button).",
+        "There are guides for Home, Word Lookup, AI Translation, Scripture Lookup, Verb Lookup, Sentence Analysis, Article Analysis, Translation Game, Watchtower Library, Conversation Builder and Talk Builder. The Utilities pages do not have one."
+      ],
+      "features": [
+        {
+          "page": "Every page",
+          "path": "/",
+          "title": "Let the page show you how it works",
+          "how": "Open any page from the menu. The first time, its guide starts by itself: read the card, look at the lit part of the page, and press Next. The last step shows where the How to use this page button is. Press that button whenever you want the guide for the page you are on. While a guide is open the page underneath does not respond, so nothing is changed by accident.",
+          "example": {
+            "goal": "Learn the Watchtower Library page in a minute.",
+            "steps": [
+              "Open Watchtower Library from the Analysis section of the menu.",
+              "Follow the guide: the two kinds of search, the search box, what the meaning and translators sections show, your phrases and practice cards, and your saved searches.",
+              "Press Done, then search for a word.",
+              "To see the guide again, press How to use this page at the top right."
+            ]
+          }
+        }
+      ]
+    },
+    {
       "version": "1.0.0.37",
       "date": "2026-12-26",
       "title": "Article Analysis: questions fold away, with a summary of each paragraph",

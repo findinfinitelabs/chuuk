@@ -183,6 +183,7 @@ export default function Scripture() {
         <Group align="flex-end" gap="sm" mt="sm" wrap="wrap">
           <TextInput
             label="Citation"
+            data-tour="scripture-citation"
             placeholder="e.g. John 3:16, 17 · Ps 23 · 1 Pe 3:1, 2, 15 · Kölf. 37:29"
             value={input}
             onChange={(e) => setInput(e.currentTarget.value)}
@@ -191,7 +192,7 @@ export default function Scripture() {
             rightSection={input ? <ActionIcon variant="subtle" color="gray" aria-label="Clear" onClick={() => { setInput(''); setParams({}) }}><IconX size={14} /></ActionIcon> : undefined}
           />
           <Button onClick={() => go(input)} loading={loading} leftSection={<IconSearch size={16} />} disabled={!input.trim()}>Look up</Button>
-          <Button variant={picker ? 'filled' : 'light'} color="orange" leftSection={<IconBook size={16} />} onClick={() => { setPicker((o) => !o); setPickBook(null) }}>Books</Button>
+          <Button data-tour="scripture-books" variant={picker ? 'filled' : 'light'} color="orange" leftSection={<IconBook size={16} />} onClick={() => { setPicker((o) => !o); setPickBook(null) }}>Books</Button>
         </Group>
         {!q && (
           <Group gap={6} mt="sm" wrap="wrap">
