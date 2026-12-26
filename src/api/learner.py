@@ -376,7 +376,8 @@ def create_blueprint(get_db, login_required, cosmos_retry, now=lambda: datetime.
         if c is None or not email:
             return jsonify({"error": "Database unavailable"}), 503
         chuukese, english = _text(data, "chuukese", 200), _text(data, "english", 300)
-        found = {"chuukese": chuukese, "english": english, "source": "mine", "others": [], "typed": ""}
+        # A pair picked from the dictionary's own suggestions is the dictionary's, not the person's.
+        found = {"chuukese": chuukese, "english": english, "source": "dictionary" if data.get("from_dictionary") else "mine", "others": [], "typed": ""}
         if not (chuukese and english):
             text = _text(data, "text", 200)
             if not text:

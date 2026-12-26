@@ -12,11 +12,12 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ActionIcon, Alert, Badge, Button, Container, Group, Loader, Modal, Paper, Progress, SegmentedControl, Stack, Table, Text,
+  ActionIcon, Alert, Autocomplete, Badge, Button, Container, Group, Loader, Modal, Paper, Progress, SegmentedControl, Stack, Table, Text,
   TextInput, Textarea, Title, Tooltip,
 } from '@mantine/core'
 import { IconCards, IconCheck, IconFlame, IconMicrophone, IconPencil, IconPlus, IconTrash, IconUpload, IconX } from '@tabler/icons-react'
 import axios from 'axios'
+import { useSuggestions } from '../hooks/useSuggestions'
 import styles from './MyWords.module.css'
 
 interface Word {
@@ -172,14 +173,18 @@ export default function MyWords() {
 
   useEffect(() => { void load() }, [load])
 
-  const add = async (value: string, lang: string) => {
+  /** `english` comes with a word picked from the dictionary's suggestions: the pair is kept as the dictionary has it. */
+  const add = async (value: string, lang: string, english = '') => {
     const typed = value.trim()
     if (!typed || adding) return
     setAdding(true)
+    clearSuggestions()
     setError('')
     setAdded(null)
     try {
-      const res = await axios.post('/api/my-words', { text: typed, language: lang, day: localDay() })
+      const res = await axios.post('/api/my-words', english
+        ? { chuukese: typed, english, from_dictionary: true, day: localDay() }
+        : { text: typed, language: lang, day: localDay() })
       setAdded({ word: res.data.word, already: !!res.data.already })
       setText('')
       await load()
@@ -189,6 +194,12 @@ export default function MyWords() {
       setAdding(false)
     }
   }
+
+  // As a word is typed, the dictionary entries that match it are offered, so
+  // the person sees it is already there; picking one adds it as the dictionary has it.
+  const addRef = useRef(add)
+  addRef.current = add
+  const { inputProps, clear: clearSuggestions } = useSuggestions(setText, (word, english) => { setText(word); void addRef.current(word, 'chk', english) })
 
   const listen = () => {
     if (listening) { heard.current?.stop(); return }
@@ -291,12 +302,12 @@ export default function MyWords() {
       <Paper withBorder p="md" radius="md" mb="md" data-tour="mywords-add">
         <form onSubmit={(e) => { e.preventDefault(); void add(text, language) }}>
           <Group align="flex-end" gap="sm" wrap="wrap">
-            <TextInput
+            <Autocomplete
               label="Add a word or phrase"
-              description="In English or Chuukese. The other language is found for you."
+              description="In English or Chuukese. Words already in the dictionary appear as you type: pick one to add it as the dictionary has it."
               placeholder="e.g. love, thank you, kinisou"
               value={text}
-              onChange={(e) => setText(e.currentTarget.value)}
+              {...inputProps}
               style={{ flex: 1, minWidth: 240 }}
               rightSection={canListen ? (
                 <Tooltip label={listening ? 'Listening… press to stop' : 'Say an English word (browsers cannot recognise spoken Chuukese)'}>

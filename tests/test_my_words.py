@@ -149,3 +149,8 @@ def test_a_list_copied_from_a_flashcard_page_is_read_card_by_card():
     assert parse_list(text, chuukese_first=False) == [
         ("Ewer", "Yes"), ("Nessor Allim", "Good Morning"), ("Me: Ngang, You: En", "Pronouns in Chuukese"), ("Sipwap Chu", "See you later"),
     ]
+
+
+def test_a_pair_picked_from_the_dictionary_is_marked_as_the_dictionarys(site):
+    word = site.client("me@x.org").post("/api/my-words", json={"chuukese": "kinisou", "english": "thank you", "from_dictionary": True}).get_json()["word"]
+    assert word["source"] == "dictionary"

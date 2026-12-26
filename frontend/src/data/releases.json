@@ -7,10 +7,11 @@
       "title": "My Words: your own word list, flashcards and progress",
       "notes": [
         "A new page, My Words, in a new Learning section of the menu. Type a word or phrase in English or Chuukese and press Add: the other language is found for you and the pair goes into your own list. The dictionary answers first; when it does not have the word, Claude translates it and the word is marked translated · check it. When the dictionary has several Chuukese words for an English word, the others are offered so you can pick the one you want.",
+        "As you type, a list drops down showing the words and phrases already in the dictionary that match, each with its English, so you can see at once that the word is there. Pick one and it is added to your list exactly as the dictionary has it. Your list stays separate from the dictionary.",
         "You can also say a word: press the microphone and say an English word, and its Chuukese is found. Browsers cannot recognise spoken Chuukese, so the microphone takes English only, and it appears only in browsers that support it.",
         "Every word is a flashcard. Review shows the cards that are due, one side at a time, in both directions. A word you knew comes back after a longer wait each time (1, 2, 4, 8, 16, then 32 days); one you did not know comes back tomorrow.",
         "The page keeps your progress: how many words you have, how many you have learned (known three times running), how many are due, how many days in a row you have added or reviewed something, and a bar for each of the last 14 days. Practice cards answered on Watchtower Library count toward the same days.",
-        "Paste a list adds many words at once from a list of pairs, one pair a line, such as a flashcard set exported from another site. Those words go into your own list only, as written; they are not added to the shared dictionary.",
+        "Paste a list adds many words at once from a list of pairs, such as a flashcard set copied from another site: one pair a line, or one side a line with an empty line between cards. Those words go into your own list only, as written; they are not added to the shared dictionary.",
         "Your list, cards and progress are yours alone. The pencil corrects a word and the bin removes it."
       ],
       "features": [
@@ -18,7 +19,7 @@
           "page": "My Words",
           "path": "/my-words",
           "title": "Build your own word list and review it a little each day",
-          "how": "Open My Words under Learning in the menu. Type a word in either language and press Add, or press the microphone and say an English word. Check the pair that appears; if the dictionary offers other Chuukese words, press one to use it instead. When cards are due, press Review: say the answer to yourself, press Show the answer, then I knew it or Not yet. The tiles and bars show how you are doing.",
+          "how": "Open My Words under Learning in the menu. Start typing a word in either language: matching dictionary entries appear under the box, and picking one adds it. Or finish typing and press Add, or press the microphone and say an English word. Check the pair that appears; if the dictionary offers other Chuukese words, press one to use it instead. When cards are due, press Review: say the answer to yourself, press Show the answer, then I knew it or Not yet. The tiles and bars show how you are doing.",
           "example": {
             "goal": "Start a list and do your first review.",
             "steps": [
