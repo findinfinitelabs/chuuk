@@ -11,9 +11,9 @@ interface Suggestion {
 
 /** Dictionary words and phrases offered while someone types in a search box.
  *  Spread `inputProps` on an Autocomplete. `onText` gets typed text, `onPick` the
- *  word chosen. Waits for a short pause, and drops an answer that arrives after
+ *  word chosen and its English. Waits for a short pause, and drops an answer that arrives after
  *  newer typing or `clear`. `url` chooses what is offered (all entries, or verbs only). */
-export function useSuggestions(onText: (text: string) => void, onPick: (word: string) => void, url = '/api/database/suggest') {
+export function useSuggestions(onText: (text: string) => void, onPick: (word: string, english: string) => void, url = '/api/database/suggest') {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const timer = useRef<number | undefined>(undefined)
   const latest = useRef(0)
@@ -64,8 +64,9 @@ export function useSuggestions(onText: (text: string) => void, onPick: (word: st
     },
     onOptionSubmit: (word) => {
       picked.current = true
+      const english = suggestions.find(x => x.chuukese === word)?.english || ''
       clear()
-      onPick(word)
+      onPick(word, english)
     },
     renderOption: ({ option }) => {
       const s = suggestions.find(x => x.chuukese === option.value)

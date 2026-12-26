@@ -126,7 +126,9 @@ def test_a_card_waits_longer_each_time_it_is_right(site):
     due = me.get("/api/practice/due").get_json()
     assert due["due"] == 1 and due["cards"][0]["answer"] == "tongei"
     assert me.post("/api/practice/answer", json={**CARD, "correct": True}).get_json()["card"]["box"] == 1
-    assert len(site.db.db["user_library"].docs) == 1  # the same card, not a second one
+    kinds = [d["kind"] for d in site.db.db["user_library"].docs]
+    assert kinds.count("card") == 1  # the same card, not a second one
+    assert kinds.count("progress") == 1  # and the day's tally beside it
 
     site.clock.now += timedelta(days=1, minutes=1)
     assert me.get("/api/practice/due").get_json()["due"] == 0  # box 1 waits two days
