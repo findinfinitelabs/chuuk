@@ -90,20 +90,34 @@ MAX_IMPORT = 600
 _SPLIT = re.compile(r"\t+|\s+[-–—=]\s+|\s*[,;]\s+")
 
 
+def _sides(text: str) -> list[tuple[str, str]]:
+    """The two sides of each pair in a pasted list, in the order written.
+
+    Two layouts are read. One pair a line, divided by a tab when the line has
+    one, otherwise by the first " - ", " = " or comma. Or, as a flashcard page
+    copies: one side on a line, the other on the next, and an empty line
+    between cards."""
+    blocks = [[ln.strip() for ln in block.splitlines() if ln.strip() and not ln.strip().lower().startswith("image:")]
+              for block in re.split(r"\n\s*\n", text.replace("\r\n", "\n"))]
+    blocks = [b for b in blocks if b]
+    stacked = "\t" not in text and len(blocks) > 1 and sum(1 for b in blocks if len(b) >= 2) * 2 >= len(blocks)
+    if stacked:
+        return [(b[0], b[1]) for b in blocks if len(b) >= 2]
+    out = []
+    for line in text.splitlines():
+        line = line.strip()
+        parts = line.split("\t", 1) if "\t" in line else _SPLIT.split(line, maxsplit=1)
+        if len(parts) == 2:
+            out.append((parts[0], parts[1]))
+    return out
+
+
 def parse_list(text: str, chuukese_first: bool = True) -> list[tuple[str, str]]:
-    """(chuukese, english) for each line of a pasted list that has two sides.
-    A tab divides the sides when the line has one; otherwise the first " - ",
-    " = " or comma does."""
+    """(chuukese, english) for each pair of a pasted list, once each."""
     out: list[tuple[str, str]] = []
     seen: set[str] = set()
-    for line in text.splitlines()[: MAX_IMPORT * 2]:
-        line = line.strip()
-        if not line:
-            continue
-        parts = line.split("\t", 1) if "\t" in line else _SPLIT.split(line, maxsplit=1)
-        if len(parts) != 2:
-            continue
-        a, b = (" ".join(part.split())[:300] for part in parts)
+    for a, b in _sides(text)[: MAX_IMPORT * 2]:
+        a, b = " ".join(a.split())[:300], " ".join(b.split())[:300]
         if not a or not b:
             continue
         chuukese, english = (a, b) if chuukese_first else (b, a)
@@ -403,9 +417,9 @@ def create_blueprint(get_db, login_required, cosmos_retry, now=lambda: datetime.
     @bp.route("/api/my-words/import", methods=["POST"])
     @login_required
     def words_import():
-        """Add a pasted list to my words: one pair a line, the two sides
-        separated by a tab (how a flashcard set is exported), or by " - ",
-        " = " or a comma. "first" says which side comes first: "chk" or "en".
+        """Add a pasted list to my words: one pair a line (tab, " - ", " = "
+        or comma between the sides), or one side a line with an empty line
+        between cards. "first" says which side comes first: "chk" or "en".
         The pairs are kept as given, for this person only."""
         data = request.get_json(silent=True) or {}
         c, email = col(WORDS), _lib.current_email()
@@ -413,7 +427,7 @@ def create_blueprint(get_db, login_required, cosmos_retry, now=lambda: datetime.
             return jsonify({"error": "Database unavailable"}), 503
         pairs = parse_list(str(data.get("text") or ""), chuukese_first=data.get("first") != "en")
         if not pairs:
-            return jsonify({"error": "No pairs were found. Put one pair on each line, with a tab or “ - ” between the two languages."}), 400
+            return jsonify({"error": "No pairs were found. Put one pair on each line with a tab or “ - ” between the two languages, or each side on its own line with an empty line between cards."}), 400
         have = {d.get("item_id") for d in cosmos_retry(lambda: list(c.find({"user_email": email, "kind": WORDS})))}
         moment = now()
         added = skipped = 0

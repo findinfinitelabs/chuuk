@@ -419,10 +419,11 @@ export default function MyWords() {
       <Modal opened={importOpen} onClose={() => setImportOpen(false)} size="lg" title={<Text fw={700}>Paste a list of words</Text>}>
         <Stack gap="sm">
           <Text size="sm">
-            Paste one pair on each line, with a tab or “ - ” between the two languages. This is how a flashcard set is exported:
-            in Quizlet, open a set you may use, choose Export from its menu, copy the text and paste it here.
+            Paste a list of pairs. Either one pair on each line with a tab or “ - ” between the two languages, or the way a
+            flashcard page copies: one side on a line, the other on the next line, and an empty line between cards. For a
+            Quizlet set you may use, select its list of terms on the page, copy it, and paste it here.
           </Text>
-          <Text size="xs" c="dimmed">The words go into your own list only, exactly as written. They are not added to the shared dictionary.</Text>
+          <Text size="xs" c="dimmed">The words go into your own list only, exactly as written, so look them over afterwards and remove what you do not want. They are not added to the shared dictionary.</Text>
           <SegmentedControl value={importFirst} onChange={setImportFirst} data={[{ value: 'chk', label: 'Chuukese comes first on each line' }, { value: 'en', label: 'English comes first' }]} />
           <Textarea autosize minRows={8} maxRows={16} placeholder={'ran annim\thello\nkinisou\tthank you'} value={importText} onChange={(e) => setImportText(e.currentTarget.value)} aria-label="The list" />
           {importNote && <Alert color="blue" variant="light" py="xs">{importNote}</Alert>}

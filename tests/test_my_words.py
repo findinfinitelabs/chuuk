@@ -142,3 +142,10 @@ def test_importing_a_list_adds_what_is_new(site):
     listed = me.get("/api/my-words").get_json()
     assert listed["progress"]["total"] == 3 and {w["source"] for w in listed["words"]} == {"mine", "list"}
     assert me.post("/api/my-words/import", json={"text": "no pairs here"}).status_code == 400
+
+
+def test_a_list_copied_from_a_flashcard_page_is_read_card_by_card():
+    text = "Yes\nEwer\n\n\nGood Morning\nNessor Allim\n\n\nPronouns in Chuukese\nMe: Ngang, You: En\nImage: Pronouns in Chuukese\n\n\nlonely line\n\n\nSee you later\nSipwap Chu\n"
+    assert parse_list(text, chuukese_first=False) == [
+        ("Ewer", "Yes"), ("Nessor Allim", "Good Morning"), ("Me: Ngang, You: En", "Pronouns in Chuukese"), ("Sipwap Chu", "See you later"),
+    ]
