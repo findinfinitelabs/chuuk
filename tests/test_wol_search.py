@@ -409,3 +409,44 @@ class TestEnglishParagraphPairing:
 
         assert _english_paragraph(self.CHK, self.EN, "70") == (None, None)
         assert _english_paragraph(self.CHK, self.EN, "nope") == (None, None)
+
+
+class TestCountRecent:
+    """Newest-first pages are read until one reaches an older publication."""
+
+    def _search(self, monkeypatch, pages):
+        import datetime
+
+        from src.core import wol_search
+
+        search = wol_search.WOLSearch()
+        asked = []
+
+        def get(url, timeout):
+            asked.append(url)
+            return f"<p>Fán 1,234</p><i>{len(asked) - 1}</i>"
+
+        def parse(html, query):
+            n = int(html.split("<i>")[1].split("</i>")[0])
+            return [{"text": f"{n}-{k} " + "x" * 10, "reference": {"year": y}} for k, y in enumerate(pages[n])] if n < len(pages) else []
+
+        monkeypatch.setattr(search, "_get", get)
+        monkeypatch.setattr(search, "_parse", parse)
+        return search, asked, datetime.date.today().year
+
+    def test_stops_at_the_first_older_result(self, monkeypatch):
+        search, asked, year = self._search(monkeypatch, [[2090, None, 2090], [2090, 1990, 2090]])
+        got = search.count_recent("tong", years=5, max_pages=4, pause=0)
+        # Three on the first page (the undated one is listed among the new), one on the second.
+        assert got == {"query": "tong", "since": year - 4, "recent": 4, "complete": True, "total": 1234, "pages": 2}
+        assert "r=newest" in asked[0] and "pg=2" in asked[1]
+
+    def test_a_count_cut_short_is_a_floor(self, monkeypatch):
+        search, asked, _ = self._search(monkeypatch, [[2090, 2090], [2090], [2090]])
+        got = search.count_recent("tong", max_pages=2, pause=0)
+        assert got["recent"] == 3 and got["complete"] is False and len(asked) == 2
+
+    def test_the_end_of_the_list_is_complete(self, monkeypatch):
+        search, asked, _ = self._search(monkeypatch, [[2090, 2090]])
+        got = search.count_recent("tong", max_pages=5, pause=0)
+        assert got["recent"] == 2 and got["complete"] is True and len(asked) == 2

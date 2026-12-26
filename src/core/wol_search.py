@@ -678,6 +678,55 @@ class WOLSearch:
         years = [r["reference"].get("year") for r in self._parse(html, query) if (r.get("reference") or {}).get("year")]
         return {"query": query, "total": total, "recent": sum(1 for y in years if y >= cutoff), "sample": len(years), "since": cutoff + 1}
 
+    def count_recent(self, query: str, years: int = 5, max_pages: int = 3, pause: float = 1.5, timeout: int = 30) -> dict:
+        """In how many places `query` was used in the last `years` years.
+
+        wol.jw.org has no date filter, but it can list results newest first
+        (``r=newest``), so the pages are read from the top until one reaches a
+        publication older than the cutoff. That costs one request per ~30 recent
+        places, at most `max_pages`; when the cutoff is not reached by then the
+        count is a floor and ``complete`` is False. Places are paragraphs and
+        verses (``p=par``), not single occurrences: ``total`` is the site's own
+        all-time figure, which counts occurrences.
+
+        A result with no date that is listed before the first older one is
+        counted, since the list is in date order.
+        """
+        import datetime as _dt  # noqa: PLC0415
+        import time as _time  # noqa: PLC0415
+
+        cutoff = _dt.date.today().year - years + 1
+        base = WOL_SEARCH.format(lang=self.language) + f"?q={quote(query)}&p=par&r=newest"
+        seen: set[str] = set()
+        recent, total, pages, complete = 0, 0, 0, False
+        for page in range(1, max(1, max_pages) + 1):
+            if page > 1:
+                _time.sleep(pause)
+            html = self._get(base + (f"&pg={page}" if page > 1 else ""), timeout)
+            pages += 1
+            if page == 1:
+                soup = BeautifulSoup(html, "html.parser")
+                for span in soup.select("span.count"):
+                    span.decompose()
+                m = re.search(r"Fán\s+([\d,.]+)", _clean(soup.get_text(" ")))
+                total = int(re.sub(r"[^\d]", "", m.group(1))) if m else 0
+            fresh = 0
+            for item in self._parse(html, query):
+                fingerprint = item["text"][:160]
+                if fingerprint in seen:
+                    continue
+                seen.add(fingerprint)
+                fresh += 1
+                year = (item.get("reference") or {}).get("year")
+                if year and year < cutoff:
+                    complete = True
+                    break
+                recent += 1
+            if complete or not fresh:
+                complete = True  # an older result, or the end of the list
+                break
+        return {"query": query, "since": cutoff, "recent": recent, "complete": complete, "total": total, "pages": pages}
+
     def verb_examples(
         self,
         verb: str,

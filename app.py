@@ -6104,6 +6104,59 @@ def api_wol_meaning_add():
         return jsonify({"error": str(e)}), 500
 
 
+_RECENT_YEARS = 5
+_RECENT_TTL_DAYS = 30
+
+
+@app.route("/api/wol/recent-count", methods=["POST"])
+@login_required
+def api_wol_recent_count():
+    """In how many places a word or an exact phrase was used on wol.jw.org in
+    the last five years (see WOLSearch.count_recent).
+
+    Takes {"query", "phrase": bool}: a phrase is searched in quotes, so its
+    words count only side by side. Only ever called from a button. The answer
+    is kept on the word's row in wol_counts for a month, so the same count is
+    not asked of wol.jw.org twice; a count that stopped at its page limit
+    ("complete": false) is a floor.
+    """
+    try:
+        data = request.get_json(silent=True) or {}
+        text = " ".join(str(data.get("query") or "").replace('"', " ").split())
+        if not text:
+            return jsonify({"error": "query is required"}), 400
+        if len(text) > 80 or len(text.split()) > 6:
+            return jsonify({"error": "That is too long to count"}), 400
+        phrase = bool(data.get("phrase")) and " " in text
+        query = f'"{text}"' if phrase else text
+        key = {"query": query.lower(), "lang": "chk"}
+        col = dict_db.db["wol_counts"] if dict_db is not None and getattr(dict_db, "db", None) is not None else None
+        now = datetime.utcnow()
+        if col is not None:
+            try:
+                kept = (_cosmos_retry(lambda: col.find_one(key, {"recent5": 1})) or {}).get("recent5")
+                if kept and (now - (kept.get("at") or datetime.min)).days < _RECENT_TTL_DAYS:
+                    return jsonify({**{k: v for k, v in kept.items() if k != "at"}, "query": query, "cached": True})
+            except Exception as e:
+                app.logger.warning("wol recent count: cache read: %s", e)
+        # A lone word may be common, so it is read further than a phrase.
+        got = _get_wol_search().count_recent(query, years=_RECENT_YEARS, max_pages=3 if phrase else 6)
+        if col is not None:
+            try:
+                kept = {k: got[k] for k in ("since", "recent", "complete", "total", "pages")}
+                _cosmos_retry(lambda: col.update_one(key, {"$set": {"recent5": {**kept, "at": now}}}, upsert=True))
+            except Exception as e:
+                app.logger.warning("wol recent count: cache write: %s", e)
+        return jsonify({**got, "cached": False})
+    except requests.RequestException as e:
+        return jsonify({"error": f"Could not reach wol.jw.org: {e}"}), 502
+    except Exception as e:
+        import traceback
+
+        traceback.print_exc()
+        return jsonify({"error": str(e)}), 500
+
+
 # ---------------------------------------------------------------------------
 # Saved WOL searches
 # ---------------------------------------------------------------------------
