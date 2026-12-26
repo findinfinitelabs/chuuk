@@ -14,6 +14,8 @@ import type { Dictionary, SimilarMap, Gloss } from '../components/GlossedText'
 import type { PhraseMap } from '../components/glossUtils'
 import styles from './WolSearch.module.css'
 import AddToTalk from '../components/AddToTalk'
+import WordMeaning from '../components/WordMeaning'
+import type { MeaningState } from '../components/WordMeaning'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -121,6 +123,27 @@ function formatDate(ref: Reference): string {
 function errorMessage(e: unknown, fallback: string): string {
   if (axios.isAxiosError(e)) return e.response?.data?.error || fallback
   return fallback
+}
+
+type Mode = 'sentences' | 'verbs'
+
+/** The sentences that already have their English, numbered by their place in
+ *  the results, which is how the meaning names its examples. */
+function meaningItems(results: WolResult[]) {
+  return results
+    .map((r, id) => ({
+      id,
+      chuukese: r.text,
+      english: r.english?.text || '',
+      scope: r.english?.scope,
+      // The English paragraph, so the sentence is read in its context.
+      paragraph: r.english?.sentences?.join(' ') || '',
+      title: r.title || '',
+      // Which article it is from: patterns are counted article by article.
+      article: r.docId || r.title || r.citation || '',
+    }))
+    .filter((it) => it.english)
+    .slice(0, 40)
 }
 
 const SUBJECT_COLOR: Record<Subject['kind'], string> = {
@@ -413,6 +436,43 @@ function WolSearch() {
   // older result list is dropped instead of being merged into the new one.
   const englishRun = useRef(0)
 
+  // What the searched word means, per tab: from the sentences and from our
+  // dictionary. Asked for once the English is in, since that is the evidence.
+  const [meaning, setMeaning] = useState<Partial<Record<Mode, MeaningState>>>({})
+  const meaningRun = useRef(0)
+
+  const explain = useCallback(async (mode: Mode, term: string, results: WolResult[], fresh = false) => {
+    const run = ++meaningRun.current
+    setMeaning((m) => ({ ...m, [mode]: { status: 'loading' } }))
+    try {
+      const res = await axios.post('/api/wol/meaning', { query: term, mode, items: meaningItems(results), fresh })
+      if (run !== meaningRun.current) return
+      setMeaning((m) => ({ ...m, [mode]: { status: 'done', data: res.data } }))
+    } catch (e) {
+      if (run !== meaningRun.current) return
+      setMeaning((m) => ({ ...m, [mode]: { status: 'failed', error: errorMessage(e, 'Could not work out the meaning') } }))
+    }
+  }, [])
+
+  /** Bring a result into view and mark it for a moment. */
+  const showResult = (mode: Mode, n: number) => {
+    if (mode === 'verbs') setSubjectFilter(null)
+    // After the render that may have just restored a filtered-out card.
+    window.setTimeout(() => {
+      const el = document.getElementById(`wol-${mode}-${n}`)
+      if (!el) return
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      el.classList.remove('meaning-flash')
+      void el.offsetWidth
+      el.classList.add('meaning-flash')
+    }, 0)
+  }
+
+  const exampleFrom = (results: WolResult[] | undefined) => (n: number) => {
+    const r = results?.[n]
+    return r?.english ? { chuukese: r.text, english: r.english.text, citation: r.citation } : null
+  }
+
   /** Look up the English for every result still missing it, updating the cards
    *  batch by batch, then save the search again so a reopen has it too. */
   const fillEnglish = useCallback(async (
@@ -422,10 +482,11 @@ function WolSearch() {
     saved?: { sort: string; pages: number },
   ) => {
     const run = ++englishRun.current
+    meaningRun.current++
+    setMeaning((m) => ({ ...m, [mode]: { status: 'waiting' } }))
     const setter = mode === 'verbs' ? setVerbData : setData
     const results = [...payload.results]
     const todo = results.map((r, i) => (r.english === undefined ? i : -1)).filter((i) => i >= 0)
-    if (!todo.length) return
 
     const BATCH = 10
     for (let start = 0; start < todo.length; start += BATCH) {
@@ -444,8 +505,9 @@ function WolSearch() {
       indexes.forEach((idx, k) => { results[idx] = { ...results[idx], english: english[k] ?? null } })
       setter((prev) => (prev ? { ...prev, results: [...results] } : prev))
     }
-    persist(mode, { ...payload, results }, term, saved)
-  }, [persist])
+    if (todo.length) persist(mode, { ...payload, results }, term, saved)
+    explain(mode, term, results)
+  }, [persist, explain])
 
   /** Reopen a saved search from the database. */
   const openSaved = async (item: SavedSearch) => {
@@ -505,6 +567,8 @@ function WolSearch() {
     if (!query.trim()) return
     englishRun.current++
     setLoading(true); setError(''); setData(null)
+    meaningRun.current++
+    setMeaning((m) => ({ ...m, sentences: undefined }))
     try {
       if (await reuseSaved('sentences', query.trim())) return
       const res = await axios.post('/api/wol/search', {
@@ -531,6 +595,8 @@ function WolSearch() {
     if (!verb.trim()) return
     englishRun.current++
     setVerbLoading(true); setVerbError(''); setVerbData(null); setSubjectFilter(null)
+    meaningRun.current++
+    setMeaning((m) => ({ ...m, verbs: undefined }))
     try {
       if (await reuseSaved('verbs', verb.trim())) return
       const res = await axios.post('/api/wol/verb-examples', {
@@ -552,7 +618,9 @@ function WolSearch() {
     }
   }
 
-  const visibleVerbResults = (verbData?.results || []).filter((r) => {
+  // Each keeps its place in the full list, which is what the meaning's
+  // examples and the cards' ids go by.
+  const visibleVerbResults = (verbData?.results || []).map((r, n) => ({ r, n })).filter(({ r }) => {
     if (!subjectFilter) return true
     if (subjectFilter === 'unknown') return !r.subject
     return r.subject?.subject === subjectFilter
@@ -649,6 +717,14 @@ function WolSearch() {
                   <Text size="xs">Reopened from your saved searches — no request to wol.jw.org.</Text>
                 </Alert>
               )}
+              <WordMeaning
+                word={data.query || query}
+                state={meaning.sentences}
+                gloss={{ dictionary: data.dictionary || {}, similar: data.similar || {}, phrases: data.phrases || {}, onGloss: setGloss }}
+                example={exampleFrom(data.results)}
+                onShow={(n) => showResult('sentences', n)}
+                onRetry={() => explain('sentences', data.query || query, data.results, true)}
+              />
               <Text size="sm" c="dimmed" mb="sm">
                 {data.totalFound} sentence{data.totalFound === 1 ? '' : 's'} found
                 {data.pagesFetched > 0 && ` across ${data.pagesFetched} page${data.pagesFetched === 1 ? '' : 's'}`}
@@ -656,7 +732,7 @@ function WolSearch() {
               </Text>
               <Stack gap="sm">
                 {data.results.map((r, i) => (
-                  <Card key={i} withBorder padding="md" className={styles.result}>
+                  <Card key={i} id={`wol-sentences-${i}`} withBorder padding="md" className={styles.result}>
                     {r.title && (
                       <Text fw={600} size="sm" mb={6} className={styles.title}>{r.title}</Text>
                     )}
@@ -724,6 +800,14 @@ function WolSearch() {
                   <Text size="xs">Reopened from your saved searches — no request to wol.jw.org.</Text>
                 </Alert>
               )}
+              <WordMeaning
+                word={verbData.query || verb}
+                state={meaning.verbs}
+                gloss={{ dictionary: verbData.dictionary || {}, similar: verbData.similar || {}, phrases: verbData.phrases || {}, onGloss: setGloss }}
+                example={exampleFrom(verbData.results)}
+                onShow={(n) => showResult('verbs', n)}
+                onRetry={() => explain('verbs', verbData.query || verb, verbData.results, true)}
+              />
               {verbData.subjectCounts && verbData.subjectCounts.length > 0 && (
                 <Paper p="sm" withBorder mb="md">
                   <Text size="xs" fw={600} c="dimmed" mb={8}>
@@ -756,8 +840,8 @@ function WolSearch() {
               )}
 
               <Stack gap="sm">
-                {visibleVerbResults.map((r, i) => (
-                  <Card key={i} withBorder padding="md" className={styles.result}>
+                {visibleVerbResults.map(({ r, n }) => (
+                  <Card key={n} id={`wol-verbs-${n}`} withBorder padding="md" className={styles.result}>
                     <Group gap="xs" mb={8} wrap="wrap">
                       {r.subject ? (
                         <>
@@ -814,7 +898,8 @@ function WolSearch() {
       <Divider my="xl" />
       <Text size="xs" c="dimmed" ta="center">
         Results are fetched live from wol.jw.org and saved so you can reopen them here.
-        Word tints come from our Chuukese dictionary.
+        The meaning above the results is worked out by Claude from those sentences and their
+        published English; the dictionary side is our own Chuukese dictionary.
       </Text>
 
       {gloss && <GlossCard gloss={gloss} />}

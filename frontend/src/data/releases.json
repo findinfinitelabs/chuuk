@@ -2,6 +2,35 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version. Every new entry also has features: one per change a person can use, with page (its name in the menu), path (where it opens), title (what changed), how (how it works) and example (goal, then steps to try it). The What's new window shows them the first time the site opens after the release.",
   "releases": [
     {
+      "version": "1.0.0.32",
+      "date": "2026-12-26",
+      "title": "What a word means and how the translators use it",
+      "notes": [
+        "Watchtower Library: above the sentences for a word or phrase there is now a Meaning panel. One side shows what the word means in those sentences, worked out by Claude from the sentences and their published English: each sense as a short definition, the English words the publications used for it, and one sentence that shows it. The other side shows what our dictionary says. A line under both says whether the usage matches the dictionary, adds to it or differs from it.",
+        "Under that, How the translators use it: the constructions that repeat (for example kirekiréch ngeni … for treat … well), the English each one answers to, how the Chuukese is put together, why the English reads as it does, and how many sentences and articles each was seen in. A line above them says how steadily one English word answers the Chuukese across those articles. To find these, Claude reads each sentence with its word-by-word gloss from our dictionary and the English paragraph it comes from; the counts are done by the site, not by Claude.",
+        "Every Chuukese word in the panel (the constructions, the example sentences, the forms seen and the dictionary side) shows its dictionary gloss when you hover over it, as the sentences below do. A line separates the wol.jw.org side from our dictionary's side.",
+        "The panel works on both tabs (Sentence Search and Verb Examples), is kept with the saved search so reopening one does not ask Claude again, and always reads the dictionary side fresh. It makes no extra request to wol.jw.org and changes nothing in the dictionary."
+      ],
+      "features": [
+        {
+          "page": "Watchtower Library",
+          "path": "/wol-search",
+          "title": "See what a word means, beside our dictionary's entry",
+          "how": "Search for a word or phrase as before. Once the English for the sentences has arrived, a Meaning panel appears above them. On the left is the meaning read from wol.jw.org: a short definition for each sense, the English words used for it, and a sentence that shows it, with a link that jumps to that sentence in the list. On the right is our dictionary's entry, or the closest entries if we have none. Below both, How the translators use it lists each repeated construction with its English, how it is built, why, and how many sentences and articles show it. It takes about 20 seconds. Work it out again asks Claude afresh.",
+          "example": {
+            "goal": "Check whether our entry for kirekiréch covers the way the publications use it.",
+            "steps": [
+              "Open Watchtower Library and search for kirekiréch.",
+              "Wait about 20 seconds for the Meaning panel above the results.",
+              "Read the senses on the left and our entry on the right, then the line underneath that says what the dictionary lacks.",
+              "Under How the translators use it, read each construction, such as kirekiréch ngeni … or fán kirekiréch, with its English and the number of articles it appears in.",
+              "Press see it below under a sense to jump to the sentence that shows it."
+            ]
+          }
+        }
+      ]
+    },
+    {
       "version": "1.0.0.31",
       "date": "2026-12-21",
       "title": "Reset a person's access code by email",

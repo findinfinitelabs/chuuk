@@ -5877,6 +5877,132 @@ def api_wol_english():
         return jsonify({"error": str(e)}), 500
 
 
+def _dictionary_for_query(query: str) -> dict:
+    """What our dictionary holds for a searched word or phrase.
+
+    ``entry`` is the word's own entry (accent spellings folded together),
+    ``phrase`` the multi-word headword when the whole query is one, ``words``
+    each word of a phrase with its entry, and ``similar`` related headwords
+    when we hold nothing for a single word.
+    """
+    query = query.strip().strip("\"“”")
+    looked = _analyze_text(query)
+    found, similar, phrases = looked["dictionary"], looked["similar"], looked["phrases"]
+    tokens = [m.group(0) for m in _WOL_WORD_RE.finditer(query)]
+    out: dict = {"entry": None, "phrase": None, "words": [], "similar": []}
+    if len(tokens) == 1:
+        key = tokens[0].lower()
+        out["entry"] = found.get(key)
+        out["similar"] = [] if out["entry"] else similar.get(key, [])
+        return out
+    # A phrase is "the" entry only when it covers the whole query, not a part of it.
+    out["phrase"] = phrases.get(" ".join(_norm_word(t) for t in tokens))
+    out["words"] = [{"word": t, "entry": found.get(t.lower())} for t in tokens]
+    return out
+
+
+@app.route("/api/wol/meaning", methods=["POST"])
+@login_required
+def api_wol_meaning():
+    """What a searched word or phrase means: our dictionary's entry, and the
+    meaning Claude reads off the wol.jw.org sentences and their English.
+
+    Takes {"query", "mode", "items": [{"id", "chuukese", "english", "scope",
+    "paragraph", "title", "article"}, ...]}: the result sentences that already
+    have their English, "id" being each one's place in the results, which is how
+    the senses and patterns name their examples. Each sentence is glossed word
+    by word from the dictionary here, so Claude sees how it is put together. Contacts neither
+    wol.jw.org nor writes to the dictionary. Claude's answer is kept on the
+    saved search and reused ("fresh": true asks again); the dictionary half is
+    read new every time.
+
+    Returns {"query", "dictionary": {...}, "wol": {...} | null, "error"?}. The
+    dictionary half is returned even when Claude cannot be asked.
+    """
+    import anthropic
+
+    from src.core import word_meaning
+
+    data = request.get_json(silent=True) or {}
+    query = str(data.get("query") or "").strip()
+    mode = data.get("mode") if data.get("mode") in ("sentences", "verbs") else "sentences"
+    items = data.get("items") or []
+    if not query:
+        return jsonify({"error": "query is required"}), 400
+    if len(query) > 200:
+        return jsonify({"error": "Query is too long (200 characters max)"}), 400
+    if not isinstance(items, list):
+        return jsonify({"error": "items must be a list"}), 400
+
+    try:
+        dictionary = _dictionary_for_query(query)
+    except Exception as e:  # the usage half still stands without the dictionary
+        app.logger.warning("wol meaning: dictionary lookup failed: %s", e)
+        dictionary = {"entry": None, "phrase": None, "words": [], "similar": []}
+
+    out = {"query": query, "dictionary": dictionary, "wol": None}
+    main = dictionary.get("phrase") or dictionary.get("entry") or {}
+    has_entry = bool(main.get("english") or main.get("definition"))
+    col = None
+    try:
+        col = _get_wol_searches_collection()
+        if col is not None and not data.get("fresh"):
+            doc = col.find_one({"query_key": query.lower(), "mode": mode}, {"meaning": 1}) or {}
+            kept = doc.get("meaning") or {}
+            # Worked out before the dictionary gained or lost its entry: the
+            # comparison would be wrong, so ask again.
+            if (
+                kept.get("wol")
+                and kept.get("had_entry") == has_entry
+                and kept["wol"].get("version") == word_meaning.VERSION
+            ):
+                out["wol"] = kept["wol"]
+                return jsonify(out), 200
+    except Exception as e:
+        app.logger.warning("wol meaning: could not read the saved search: %s", e)
+
+    try:
+        pairs = word_meaning.usable_pairs(items[:60])
+        try:
+            known = _analyze_text("\n".join(p["chuukese"] for p in pairs))["dictionary"] if pairs else {}
+        except Exception as e:  # the sentences can still be read without glosses
+            app.logger.warning("wol meaning: gloss lookup failed: %s", e)
+            known = {}
+        for p in pairs:
+            p["id"] = p["index"]
+            p["glosses"] = [
+                [m.group(0), (known.get(m.group(0).lower()) or {}).get("english", "")]
+                for m in _WOL_WORD_RE.finditer(p["chuukese"])
+            ]
+        out["wol"] = word_meaning.meaning_from_usage(query.strip("\"“”"), pairs, dictionary)
+    except word_meaning.Unavailable:
+        out["error"] = "Claude is not set up on this server, so only the dictionary entry is shown"
+    except anthropic.AuthenticationError:
+        out["error"] = "The Anthropic API key was rejected"
+    except anthropic.RateLimitError:
+        out["error"] = "Claude is busy. Please try again in a moment."
+    except anthropic.APIStatusError as e:
+        app.logger.warning("wol meaning: %s", e)
+        out["error"] = f"Claude request failed ({e.status_code})"
+    except anthropic.APIConnectionError:
+        out["error"] = "Could not reach Claude"
+    except ValueError as e:
+        out["error"] = str(e)
+
+    if out["wol"]:
+        try:
+            if col is not None:
+                _cosmos_retry(
+                    lambda: col.update_one(
+                        {"query_key": query.lower(), "mode": mode},
+                        {"$set": {"meaning": {"wol": out["wol"], "had_entry": has_entry}}},
+                    )
+                )
+        except Exception as e:  # keeping it is a convenience
+            app.logger.warning("wol meaning: could not save: %s", e)
+    return jsonify(out), 200
+
+
 # ---------------------------------------------------------------------------
 # Saved WOL searches
 # ---------------------------------------------------------------------------
