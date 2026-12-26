@@ -11,6 +11,7 @@ outline resolves to the same verses.
 from __future__ import annotations
 
 import re
+import unicodedata
 
 BOOKS = [
     "Genesis", "Exodus", "Leviticus", "Numbers", "Deuteronomy", "Joshua", "Judges", "Ruth", "1 Samuel", "2 Samuel",
@@ -57,6 +58,38 @@ _ALIASES.update({
 })
 _ALIASES = {k.rstrip("."): v for k, v in _ALIASES.items()}
 
+# Chuukese book names: Genesis–Malachi as the Liebenzell Paipel titles them,
+# Matthew–Revelation as the Chuukese New World Translation does.
+CHK_NAMES = [
+    "Keneses", "Ekistos", "Lifitikos", "Numperis", "Tuteronomi", "Josua", "Soukapwúng", "Rut", "1 Samuel", "2 Samuel",
+    "1 King", "2 King", "1 Kronika", "2 Kronika", "Esra", "Nehemia", "Ester", "Hiop", "Kölfel", "Än Salomon Fos",
+    "Än Salomon Afalafal", "Än Salomon Köl", "Aisea", "Jeremaia", "Kölün Kechü", "Isikiel", "Taniel", "Osea", "Sowel", "Amos",
+    "Opataia", "Sona", "Mika", "Nahum", "Apakuk", "Sefanaia", "Akai", "Sekaraia", "Malakai",
+    "Mattu", "Mark", "Luk", "Jon", "Féffér", "Rom", "1 Korint", "2 Korint", "Kalesia", "Efisus", "Filipai",
+    "Kolose", "1 Tesalonika", "2 Tesalonika", "1 Timoty", "2 Timoty", "Taitos", "Filimon", "Ipru",
+    "Jemes", "1 Piter", "2 Piter", "1 Jon", "2 Jon", "3 Jon", "Juta", "Pwáraatá",
+]
+
+
+def _fold(text: str) -> str:
+    """Lowercase without accents or umlauts: ä and á are the same Chuukese
+    letter, and a pasted citation may carry either or neither."""
+    plain = unicodedata.normalize("NFD", text.replace("’", "'"))
+    return "".join(c for c in plain if not unicodedata.combining(c)).lower()
+
+
+# Every alias again with its marks folded away, then the full Chuukese names
+# ("Än Salomon Afalafal"), with and without the leading "Än". An exact alias
+# always wins over a folded one.
+_FOLDED: dict[str, str] = {}
+for _k, _v in _ALIASES.items():
+    _FOLDED.setdefault(_fold(_k), _v)
+for _chk, _b in zip(CHK_NAMES, BOOKS):
+    _name = _fold(_chk)
+    _FOLDED.setdefault(_name, _b)
+    if _name.startswith("an "):
+        _FOLDED.setdefault(_name[3:], _b)
+
 _PART = re.compile(r"^\s*([1-3]?\s?[^\d\s][^\d:]*?)\.?\s*(\d+)\s*:\s*(.+)$")
 _CHAPTER_ONLY = re.compile(r"^\s*(\d+)\s*:\s*(.+)$")
 
@@ -65,7 +98,7 @@ def canonical_book(name: str) -> str | None:
     key = re.sub(r"\s+", " ", name.strip().lower()).rstrip(".")
     # Outlines write "1Pe", "2Ti", "1Co" without the space.
     key = re.sub(r"^([1-3])(?=[a-z])", r"\1 ", key)
-    return _ALIASES.get(key)
+    return _ALIASES.get(key) or _FOLDED.get(_fold(key))
 
 
 def _verses(spec: str) -> list[int]:

@@ -32,7 +32,6 @@ def col():
     wol_store.configure(lambda: c)
     yield c
     wol_store.configure(None)
-    wol_store._get_collection = None
 
 
 def test_without_a_collection_nothing_is_held():
@@ -76,3 +75,66 @@ def test_a_failing_database_is_a_miss_not_an_error():
         assert wol_store.get(ARTICLE) is None and wol_store.put(ARTICLE, PAGE) is False
     finally:
         wol_store._get_collection = None
+
+
+def test_one_copy_per_article_however_it_was_linked(col):
+    wol_store.put("https://wol.jw.org/chk/wol/d/r303/lp-te/2024001", PAGE)
+    for other in (
+        "https://wol.jw.org/chk/wol/d/r303/lp-te/2024001?q=tong&p=par",
+        "http://wol.jw.org/chk/wol/d/r1/lp-te/2024001#h=12",
+        "https://WOL.JW.ORG/chk/wol/d/r303/lp-te/2024001/",
+    ):
+        assert wol_store.get(other) == PAGE
+    assert wol_store.get("https://wol.jw.org/en/wol/d/r1/lp-e/2024001") is None  # the English is its own page
+    assert wol_store.canonical("https://wol.jw.org/chk/wol/b/r303/lp-te/nwt/40/5#study=discover") == "bible:chk:nwt:40:5"
+    assert len(col.docs) == 1
+
+
+def test_searches_are_kept_by_their_whole_address(col):
+    wol_store.put(SEARCH, PAGE)
+    assert wol_store.get(SEARCH + "&pg=2") is None and wol_store.get(SEARCH) == PAGE
+
+
+def test_through_fetches_once_and_then_reads_the_copy(col):
+    calls = []
+
+    def fetch():
+        calls.append(1)
+        return PAGE
+
+    assert wol_store.through(ARTICLE, fetch) == PAGE
+    assert wol_store.through(ARTICLE + "#h=2", fetch) == PAGE
+    assert len(calls) == 1
+
+
+def test_through_passes_on_a_failure_and_keeps_nothing(col):
+    assert wol_store.through(ARTICLE, lambda: None) is None
+    with pytest.raises(RuntimeError):
+        wol_store.through(ARTICLE, lambda: (_ for _ in ()).throw(RuntimeError("down")))
+    assert col.docs == {}
+
+
+def test_callers_wanting_the_same_page_at_once_share_one_request(col):
+    import threading
+    import time
+
+    calls = []
+
+    def fetch():
+        calls.append(1)
+        time.sleep(0.05)
+        return PAGE
+
+    got = []
+    threads = [threading.Thread(target=lambda: got.append(wol_store.through(ARTICLE, fetch))) for _ in range(6)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert got == [PAGE] * 6 and len(calls) == 1
+
+
+def test_a_recent_page_is_read_from_memory(col):
+    wol_store.put(ARTICLE, PAGE)
+    col.find_one = lambda q: (_ for _ in ()).throw(AssertionError("the database was asked"))
+    assert wol_store.get(ARTICLE) == PAGE

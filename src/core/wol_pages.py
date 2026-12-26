@@ -40,9 +40,11 @@ class PageFetcher:
         self.session.headers.update({"User-Agent": _UA, "Accept-Language": "en-US,en;q=0.9"})
 
     def get(self, url: str) -> str | None:
-        held = wol_store.get(url)
-        if held is not None:
-            return held
+        """The page, from the shared store when it is there; fetched once and
+        kept otherwise."""
+        return wol_store.through(url, lambda: self._request(url))
+
+    def _request(self, url: str) -> str | None:
         index_page = "/wol/d/" not in url and "/wol/b/" not in url
         if self.col is not None:
             try:
@@ -78,5 +80,4 @@ class PageFetcher:
             return None
         wol_health.record_success()
         log.info("wol.jw.org page fetched: %s (%s bytes)", url, len(r.text))
-        wol_store.put(url, r.text)
         return r.text

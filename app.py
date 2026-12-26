@@ -4040,11 +4040,12 @@ def api_fetch_article():
             return jsonify({"error": "Only wol.jw.org URLs are supported"}), 400
 
         def fetch_content(target_url):
+            """The article, from the shared page store when it was read before."""
             from src.core import wol_store
 
-            held = wol_store.get(target_url)
-            if held is not None:  # read before: wol.jw.org is not asked again
-                return held
+            return wol_store.through(target_url, lambda: request_content(target_url))
+
+        def request_content(target_url):
             headers = {
                 "User-Agent": _WOL_USER_AGENT,
                 "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -4053,7 +4054,6 @@ def api_fetch_article():
             }
             response = requests.get(target_url, headers=headers, timeout=60)
             response.raise_for_status()
-            wol_store.put(target_url, response.text)
             return response.text
 
         def find_chuukese_url(html):
@@ -4336,7 +4336,11 @@ def _game_article_matches(article_id: str) -> list[dict]:
     if not article_id or dict_db is None or dict_db.db is None:
         return []
     matches = []
-    for m in dict_db.db["brochure_matches"].find({"article_id": article_id}, {"_id": 0}).sort("timestamp", 1):
+    # Sorted here, not by the database: Cosmos refuses to order by a field
+    # that has no index, which failed the whole article fetch.
+    found = _cosmos_retry(lambda: list(dict_db.db["brochure_matches"].find({"article_id": article_id}, {"_id": 0})))
+    found.sort(key=lambda m: str(m.get("timestamp") or ""))
+    for m in found:
         matches.append(
             {
                 "english_id": m.get("english_id"),
@@ -6761,11 +6765,22 @@ def analyze_article_url():
         }
 
         def safe_fetch(target_url):
-            from src.core import wol_health, wol_store
+            """(html, None), or (None, why not). The article comes from the
+            shared page store when it was read before, by anyone, on any page."""
+            from src.core import wol_store
 
-            held = wol_store.get(target_url)
-            if held is not None:  # read before: wol.jw.org is not asked again
-                return held, None
+            why = {}
+
+            def fetch():
+                html, why["not"] = request_page(target_url)
+                return html
+
+            html = wol_store.through(target_url, fetch)
+            return html, (None if html is not None else why.get("not") or "Could not read the article")
+
+        def request_page(target_url):
+            from src.core import wol_health
+
             if not wol_health.available():
                 return None, "wol.jw.org has been declining this app's requests; waiting a few minutes before trying again"
             try:
@@ -6776,7 +6791,6 @@ def analyze_article_url():
                     wol_health.record_failure()
                     return None, f"wol.jw.org declined this request (HTTP {r.status_code}, {len(r.text)} bytes): it is refusing automated access right now, not a problem with the article"
                 wol_health.record_success()
-                wol_store.put(target_url, r.text)
                 return r.text, None
             except requests.exceptions.Timeout:
                 return None, "Request timed out"

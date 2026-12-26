@@ -396,9 +396,12 @@ class WOLSearch:
         requests instead of spending the timeout. A fetched page is kept."""
         from src.core import wol_health, wol_store  # noqa: PLC0415
 
-        held = wol_store.get(url)
-        if held is not None:
-            return held
+        return wol_store.through(url, lambda: self._request(url, timeout))
+
+    def _request(self, url: str, timeout: int) -> str:
+        """One request to wol.jw.org, bypassing the page store."""
+        from src.core import wol_health  # noqa: PLC0415
+
         if not wol_health.available():
             raise requests.RequestException("wol.jw.org is declining automated requests at the moment")
         try:
@@ -411,7 +414,6 @@ class WOLSearch:
             wol_health.record_failure()
             raise requests.RequestException(f"wol.jw.org answered {resp.status_code} with {len(resp.text)} bytes")
         wol_health.record_success()
-        wol_store.put(url, resp.text)
         return resp.text
 
     def _fetch(self, query: str, page: int, timeout: int) -> str:

@@ -4,38 +4,31 @@
     {
       "version": "1.0.0.35",
       "date": "2026-12-26",
-      "title": "Every page from wol.jw.org is fetched once and kept",
+      "title": "Chuukese book names in Scripture Lookup, five-year counts, and pages from wol.jw.org kept once",
       "notes": [
+        "Scripture Lookup now reads the full Chuukese book names, so a citation pasted from a Chuukese publication such as Än Salomon Afalafal 4:9-12 opens the verses. Before, only the short forms (SalAf., Kölf., Mat.) and the English names were understood, and a full Chuukese name answered that the citation could not be read. Accents and umlauts do not matter, and neither does the leading Än.",
+        "Watchtower Library: under Words it travels with, a Count uses since 2022 on wol.jw.org button counts the searched word, and the word together with each of its five closest neighbours on either side, across all of wol.jw.org for the last five years. Each neighbour then shows both numbers, for example fán ×13 here · 97 since 2022, and a line gives the word's own count with its total for all years.",
+        "The count is gentle on wol.jw.org: it runs only when the button is pressed, sends one request at a time, reads the newest results first and stops as soon as it reaches 2021, and is capped (a number shown with + is at least that many). Each count is kept for a month, so the same one is not asked for twice. It counts paragraphs and verses in which the words stand side by side, spelled as shown.",
         "The site now keeps every page it reads from wol.jw.org in one shared store, so a page is asked of wol.jw.org once and then reused by everyone. Articles and Bible chapters are kept for good; search results and listing pages are kept for a week, since new publications appear in them.",
         "This closes four places where the site went back to wol.jw.org for something it had already read: the article pages behind the English on Watchtower Library (kept only until the next restart before), Article Analysis and Re-analyze, the Translation Game's article fetch, and the pages behind Talk Builder references (which were not being kept in production at all).",
-        "The examples drawer on Article Analysis and Sentence Analysis now takes its sentences, with their English, from a search someone already ran on the Watchtower Library page when there is one, instead of searching wol.jw.org again."
+        "The examples drawer on Article Analysis and Sentence Analysis now takes its sentences, with their English, from a search someone already ran on the Watchtower Library page when there is one, instead of searching wol.jw.org again.",
+        "Translation Game: fetching an article was failing with an error because of the way saved matches were put in order in the database. That is fixed, and the article and its saved matches load again."
       ],
       "features": [
         {
-          "page": "Watchtower Library",
-          "path": "/wol-search",
-          "title": "Faster repeats, and fewer requests to wol.jw.org",
-          "how": "Nothing changes in how you use the pages. The first time any article is read from wol.jw.org it is kept, and after that every page that needs it (Watchtower Library, Article Analysis, Translation Game, Talk Builder) reads the kept copy. The English under search results arrives faster for articles that have been seen before, and a word you open in the examples drawer is not searched again if it was already searched.",
+          "page": "Scripture Lookup",
+          "path": "/scripture",
+          "title": "Type or paste a citation with the Chuukese book name",
+          "how": "Open Scripture Lookup and type or paste the citation as a Chuukese publication writes it, with the full book name. Every book of the Bible is understood by its Chuukese name as well as its English name and the short forms. Marks over the letters can be typed either way or left out (Än, Án or An), and Än Salomon Fos can also be written Salomon Fos.",
           "example": {
-            "goal": "See the difference on a word that shares articles with an earlier search.",
+            "goal": "Read Ecclesiastes 4:9-12 from its Chuukese citation.",
             "steps": [
-              "Open Watchtower Library and search for a word, then wait for the English to fill in.",
-              "Search for a related word that appears in the same articles.",
-              "The English for those articles fills in almost at once, because the articles were kept from the first search."
+              "Open Scripture Lookup.",
+              "Paste Än Salomon Afalafal 4:9-12 and press Look up.",
+              "The four verses appear in Chuukese and English."
             ]
           }
-        }
-      ]
-    },
-    {
-      "version": "1.0.0.34",
-      "date": "2026-12-26",
-      "title": "How often a word and its neighbours were used in the last five years",
-      "notes": [
-        "Watchtower Library: under Words it travels with, a Count uses since 2022 on wol.jw.org button counts the searched word, and the word together with each of its five closest neighbours on either side, across all of wol.jw.org for the last five years. Each neighbour then shows both numbers, for example fán ×13 here · 97 since 2022, and a line gives the word's own count with its total for all years.",
-        "The count is gentle on wol.jw.org: it runs only when the button is pressed, sends one request at a time, reads the newest results first and stops as soon as it reaches 2021, and is capped (a number shown with + is at least that many). Each count is kept for a month, so the same one is not asked for twice. It counts paragraphs and verses in which the words stand side by side, spelled as shown."
-      ],
-      "features": [
+        },
         {
           "page": "Watchtower Library",
           "path": "/wol-search",
@@ -47,6 +40,20 @@
               "Open Watchtower Library and search for kirekiréch.",
               "Under Words it travels with, press Count uses since 2022 on wol.jw.org and wait while it counts.",
               "Read the number beside fán: the count here, then the count since 2022."
+            ]
+          }
+        },
+        {
+          "page": "Watchtower Library",
+          "path": "/wol-search",
+          "title": "Faster repeats, and fewer requests to wol.jw.org",
+          "how": "Nothing changes in how you use the pages. The first time any article is read from wol.jw.org it is kept, and after that every page that needs it (Watchtower Library, Article Analysis, Translation Game, Talk Builder) reads the kept copy. The English under search results arrives faster for articles that have been seen before, and a word you open in the examples drawer is not searched again if it was already searched.",
+          "example": {
+            "goal": "See the difference on a word that shares articles with an earlier search.",
+            "steps": [
+              "Open Watchtower Library and search for a word, then wait for the English to fill in.",
+              "Search for a related word that appears in the same articles.",
+              "The English for those articles fills in almost at once, because the articles were kept from the first search."
             ]
           }
         }
