@@ -5,7 +5,7 @@
  * publications used for it, how often, and one sentence that shows it; "see
  * it" scrolls to that sentence in the results below.
  *
- * Under both: how the translators use the word. The constructions that repeat,
+ * Below the panel, as a section of its own: how the translators use the word. The constructions that repeat,
  * the English each answers to, how the Chuukese is put together and why, each
  * with the number of sentences and articles it was seen in, and a line on how
  * steadily one English word answers the Chuukese across those articles.
@@ -13,14 +13,22 @@
  * Every Chuukese word in the panel carries the same hover gloss as the
  * sentences below it (GlossedWords), from the dictionary maps of the results.
  *
+ * That section also lists the words the term travels with and the years it
+ * appears in (counted from the results, see wolStats), and each construction
+ * can be saved to the person's phrase bank or added to a talk. A Practice
+ * button on the panel opens fill-in-the-blank cards made from the sentences.
+ *
  * A pattern our dictionary does not hold is written up as an entry (headword,
  * translation, definition) with an Add to dictionary button; one it holds
  * says so. Adding never changes an existing entry.
  *
  * The page does the fetching (POST /api/wol/meaning) and hands the state in.
  */
-import { Alert, Badge, Box, Button, Group, Loader, Paper, SimpleGrid, Text } from '@mantine/core'
-import { IconAlertCircle, IconBook2, IconBooks, IconCheck, IconPlus } from '@tabler/icons-react'
+import { Alert, Badge, Box, Button, Group, Loader, Paper, SimpleGrid, Text, Title } from '@mantine/core'
+import { IconAlertCircle, IconBook2, IconBooks, IconCards, IconCheck, IconPlus } from '@tabler/icons-react'
+import AddToTalk from './AddToTalk'
+import { SavePhrase } from './PhraseBank'
+import type { WolStats } from './wolStats'
 import { createContext, useContext, useMemo, useState } from 'react'
 import axios from 'axios'
 import { GlossedWords } from './GlossedText'
@@ -225,20 +233,42 @@ function PatternEntry({
   )
 }
 
+/** Words that stand beside the term, each glossed on hover. */
+function Neighbours({ label, words, id }: { label: string; words: WolStats['before']; id: string }) {
+  if (!words.length) return null
+  return (
+    <Group gap={6} wrap="wrap" align="baseline">
+      <Text size="xs" c="dimmed" w={64}>{label}</Text>
+      {words.map((w) => (
+        <span key={w.word} className={styles.neighbour}>
+          <Chk text={w.word} id={`${id}-${w.word}`} /><span className={styles.neighbourCount}> ×{w.count}</span>
+        </span>
+      ))}
+    </Group>
+  )
+}
+
 function Patterns({
-  wol, example, onShow, onAdded,
+  word, wol, stats, example, onShow, onAdded,
 }: {
+  word: string
   wol: WolMeaning
+  stats?: WolStats
   example: (n: number) => MeaningExample | null
   onShow: (n: number) => void
   onAdded: () => void
 }) {
   const steady = consistency(wol)
-  if (!wol.patterns.length && !steady) return null
+  const travels = !!stats && (stats.before.length > 0 || stats.after.length > 0)
+  if (!wol.patterns.length && !steady && !travels) return null
   return (
-    <Box className={styles.patterns}>
-      <Text className={styles.heading} mb={6}>How the translators use it</Text>
-      {steady && <Text size="sm" mb={wol.patterns.length ? 10 : 0}>{steady}</Text>}
+    <Paper radius="md" p="md" mb="md" className={styles.patterns}>
+      <Title order={3} className={styles.patternsTitle}>How the translators use it</Title>
+      <Text size="sm" c="dimmed" mb="sm">
+        The constructions the publications build with <span className={styles.chuukese}>{word}</span>, the English each
+        one answers to, and why. Each is a wording you can reuse.
+      </Text>
+      {steady && <Text size="sm" mb={wol.patterns.length ? 12 : 0}>{steady}</Text>}
       {wol.patterns.map((p, i) => {
         const shown = p.examples.map((n) => ({ n, ex: example(n) })).find((e) => e.ex)
         return (
@@ -265,11 +295,53 @@ function Patterns({
                 </Group>
               </Box>
             )}
+            <Group gap="xs" mt={6} wrap="wrap">
+              <SavePhrase
+                phrase={{
+                  chuukese: p.entry?.headword || p.chuukese,
+                  english: p.entry?.gloss || p.english,
+                  note: p.structure,
+                  word,
+                  example: shown?.ex?.chuukese || '',
+                  example_english: shown?.ex?.english || '',
+                  citation: shown?.ex?.citation || '',
+                }}
+              />
+              {shown?.ex && (
+                <AddToTalk
+                  chk={shown.ex.chuukese} en={shown.ex.english} source="watchtower library"
+                  reference={shown.ex.citation || ''} size="xs" variant="button"
+                />
+              )}
+            </Group>
             <PatternEntry key={p.entry?.headword || i} pattern={p} shown={shown?.ex || null} onAdded={onAdded} />
           </Box>
         )
       })}
-    </Box>
+      {stats && (travels || stats.years.length > 0) && (
+        <Box className={styles.stats}>
+          {travels && (
+            <>
+              <Text className={styles.heading} mb={4}>Words it travels with</Text>
+              <Neighbours label="before it" words={stats.before} id="nb" />
+              <Neighbours label="after it" words={stats.after} id="na" />
+            </>
+          )}
+          {stats.years.length > 0 && (
+            <>
+              <Text className={styles.heading} mt={travels ? 10 : 0} mb={4}>Where these sentences come from</Text>
+              <Text size="sm">
+                {plural(stats.scriptures, 'scripture')} and {plural(stats.publications, 'paragraph')} from publications
+                {' · '}
+                {stats.years.slice(0, 8).map((y) => `${y.year} ×${y.count}`).join(', ')}
+                {stats.years.length > 8 ? ', and earlier' : ''}
+              </Text>
+            </>
+          )}
+          <Text size="xs" c="dimmed" mt={6}>Counted from the sentences listed below, not from all of wol.jw.org.</Text>
+        </Box>
+      )}
+    </Paper>
   )
 }
 
@@ -405,8 +477,13 @@ function WolSide({
 }
 
 export default function WordMeaning({
-  word, state, example, onShow, onRetry, onAdded, gloss,
+  word, state, example, onShow, onRetry, onAdded, gloss, stats, practiceCount = 0, onPractice,
 }: {
+  /** Neighbouring words and years, counted from the results. */
+  stats?: WolStats
+  /** How many of the sentences can be practised; the button hides at none. */
+  practiceCount?: number
+  onPractice?: () => void
   /** An entry was added: read the dictionary again (without asking Claude). */
   onAdded: () => void
   word: string
@@ -455,6 +532,14 @@ export default function WordMeaning({
             {COMPARISON[state.data.wol.comparison].label}
           </Badge>
         )}
+        {onPractice && practiceCount > 0 && (
+          <Button
+            size="compact-sm" variant="light" ml="auto" onClick={onPractice}
+            leftSection={<IconCards size={15} />}
+          >
+            Practise with {practiceCount} sentence{practiceCount === 1 ? '' : 's'}
+          </Button>
+        )}
       </Group>
 
       {(state.status === 'waiting' || state.status === 'loading') && (
@@ -486,9 +571,7 @@ export default function WordMeaning({
           {state.data.wol && state.data.wol.senses.length > 0 && state.data.wol.comparison_note && (
             <Text size="sm" mt="sm" className={styles.note}>{state.data.wol.comparison_note}</Text>
           )}
-          {state.data.wol && state.data.wol.senses.length > 0 && (
-            <Patterns wol={state.data.wol} example={example} onShow={onShow} onAdded={onAdded} />
-          )}
+
           <Group justify="flex-end" mt={4}>
             <Button size="compact-xs" variant="subtle" color="gray" onClick={onRetry}>
               {state.data.wol ? 'Work it out again' : 'Try again'}
@@ -497,6 +580,9 @@ export default function WordMeaning({
         </>
       )}
     </Paper>
+    {state.status === 'done' && state.data.wol && state.data.wol.senses.length > 0 && (
+      <Patterns word={clean} wol={state.data.wol} stats={stats} example={example} onShow={onShow} onAdded={onAdded} />
+    )}
     </GlossContext.Provider>
   )
 }

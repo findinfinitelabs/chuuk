@@ -4,24 +4,70 @@
     {
       "version": "1.0.0.33",
       "date": "2026-12-26",
-      "title": "Add the translators' constructions to the dictionary",
+      "title": "Learn from how the translators use a word",
       "notes": [
-        "Watchtower Library: each construction under How the translators use it is now written up as a dictionary entry: the headword (for example fán kirekiréch), its English translation, a one-line definition and its part of speech. If our dictionary does not have it, an Add to dictionary button adds it as written, with the example sentence. If we already have it, the panel shows our entry instead.",
-        "An entry added this way is marked as not yet confirmed and names wol.jw.org usage as its source, so it can be told from entries a person wrote. Adding never changes an entry we already hold. A construction the sentences do not define clearly enough gets no entry and no button."
+        "Watchtower Library: How the translators use it is now a section of its own, with a large heading, between the meaning and the sentences. Each construction can be saved to My phrases or added to a talk.",
+        "Each construction is written up as a dictionary entry: the headword (for example fán kirekiréch), its English translation, a one-line definition and its part of speech. If our dictionary does not have it, an Add to dictionary button adds it as written, with the example sentence. If we already have it, the panel shows our entry instead. An entry added this way is marked as not yet confirmed and names wol.jw.org usage as its source. Adding never changes an entry we already hold.",
+        "Words it travels with: under the constructions, the words that most often stand directly before and after the searched word in these sentences, each with its count and its dictionary gloss on hover. A line beside it says how many of the sentences are scriptures, how many are paragraphs from publications, and which years they come from.",
+        "Practise: a button on the Meaning panel opens fill-in-the-blank cards made from the real sentences. The English is the clue and you type the missing Chuukese word; accents and umlauts are not needed. Each card comes back for review, the next day if it was missed and after a longer wait each time it is right. Review cards due, at the top of the page, opens the ones whose wait is over.",
+        "My phrases: your own bank of saved constructions, opened from the top of the page. Each keeps its English, how it is built and a real sentence, can be searched, and can be added to a talk. It is private to you.",
+        "Sentence Search is shorter: a couple of scriptures and a couple of paragraphs are shown in full, and the other places the word is used are listed as links to wol.jw.org, each with show here to open it in the page. The Verb Examples tab has the same Meaning panel and translators section as Sentence Search."
       ],
       "features": [
         {
           "page": "Watchtower Library",
           "path": "/wol-search",
-          "title": "Add a construction to the dictionary from the Meaning panel",
-          "how": "Search for a word. Under How the translators use it, each construction that is not in our dictionary shows a dashed box with the entry it would become: headword, translation and definition. Press Add to dictionary to add it. The box then reads Added, and the phrase is underlined and glossed in the sentences like any other dictionary phrase. Constructions we already hold show our entry instead of a button.",
+          "title": "How the translators use it, as its own section",
+          "how": "Search for a word. Under the Meaning panel, a section with a large heading lists each construction the publications build with the word, the English it answers to, how it is built and why, with a real sentence. Save to my phrases keeps it for later; Add to talk puts the sentence in one of your talks. If the construction is not in our dictionary, a dashed box shows the entry it would become and Add to dictionary adds it.",
           "example": {
-            "goal": "Our entry for kirekiréch is only a noun, and the publications also use kirekiréch ngeni and fán kirekiréch.",
+            "goal": "Find other ways to say kind and kindly for a talk.",
             "steps": [
               "Open Watchtower Library and search for kirekiréch.",
-              "Wait for the Meaning panel and scroll to How the translators use it.",
-              "Read the proposed entry under kirekiréch ngeni … (be kind to, treat well) and press Add to dictionary.",
-              "Do the same for fán kirekiréch (kindly), then hover over the phrase in a sentence below to see the new gloss."
+              "Wait about 20 seconds, then read How the translators use it.",
+              "On fán kirekiréch (kindly), press Save to my phrases, or Add to talk to use its sentence.",
+              "On kirekiréch ngeni … press Add to dictionary if you agree with the entry shown."
+            ]
+          }
+        },
+        {
+          "page": "Watchtower Library",
+          "path": "/wol-search",
+          "title": "Practise a word with real sentences",
+          "how": "On the Meaning panel, press Practise with N sentences. Each card shows a sentence from wol.jw.org with the word left out and its English underneath. Type the missing word and press Check; accents are not needed. Cards you answer are kept: a missed one comes back the next day, a right one after two days, then four, and so on. Review cards due, at the top of the page, opens the ones that are ready.",
+          "example": {
+            "goal": "Remember the forms of tongei.",
+            "steps": [
+              "Search for tongei and wait for the Meaning panel.",
+              "Press Practise with N sentences and work through the cards.",
+              "Come back tomorrow and press Review cards due at the top of the page."
+            ]
+          }
+        },
+        {
+          "page": "Watchtower Library",
+          "path": "/wol-search",
+          "title": "My phrases",
+          "how": "My phrases, at the top of the page, opens your own list of saved constructions, newest first. Type in the box to find one in Chuukese or English. Each has a button to add it to a talk and one to remove it. Nobody else sees your list.",
+          "example": {
+            "goal": "Reuse a construction you saved last week.",
+            "steps": [
+              "Open Watchtower Library and press My phrases.",
+              "Type kind in the box.",
+              "Press the Add to a talk button beside fán kirekiréch and choose the talk and point."
+            ]
+          }
+        },
+        {
+          "page": "Watchtower Library",
+          "path": "/wol-search",
+          "title": "A shorter list of sentences, and the words a term travels with",
+          "how": "Sentence Search now shows two scriptures and two paragraphs in full. The other places are listed underneath as links to wol.jw.org; show here opens one in the page and Show them all here opens every one. Under How the translators use it, Words it travels with lists the words most often found directly before and after the word in these sentences.",
+          "example": {
+            "goal": "See what usually follows kirekiréch.",
+            "steps": [
+              "Search for kirekiréch.",
+              "Under How the translators use it, read Words it travels with: after it, ngeni.",
+              "Scroll to the list of more places it is used and press show here on one to read it."
             ]
           }
         }
