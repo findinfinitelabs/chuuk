@@ -2,6 +2,48 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version. Every new entry also has features: one per change a person can use, with page (its name in the menu), path (where it opens), title (what changed), how (how it works) and example (goal, then steps to try it). The What's new window shows them the first time the site opens after the release.",
   "releases": [
     {
+      "version": "1.0.0.41",
+      "date": "2026-12-26",
+      "title": "The Translation Game counts your verified words toward rewards",
+      "notes": [
+        "The Translation Game now keeps a count for each person. Every Chuukese word you link to its English in a confirmed match is yours, once, however many times you link it again.",
+        "A word counts as verified when the person who linked it is marked as a translator or native speaker, or when such a person has made the same link. Until then it waits, and the game shows how many of yours are waiting.",
+        "The count leads to rewards: to begin with, a $10 gift card at 500 verified words and a $25 gift card at 1,000. The game shows how far you are from the next one. When you reach it, the site's admin sees it and sends the card; the game then shows it as sent.",
+        "On the Users page an admin can mark a person as a translator or native speaker, change the rewards and the number of words each needs, see everyone's count, and mark a reward as sent.",
+        "Counting starts with this release. Matches made before it were saved without the name of the person who made them, so they cannot be counted."
+      ],
+      "features": [
+        {
+          "page": "Translation Game",
+          "path": "/game",
+          "title": "See your verified words and the next reward",
+          "how": "A panel under the game's title shows your verified words, the ones still waiting for a translator, and a bar toward the next reward. It moves each time you confirm a match with linked words.",
+          "example": {
+            "goal": "Add words to your count.",
+            "steps": [
+              "Open the Translation Game and load an article.",
+              "Pair an English sentence with its Chuukese, and in the window that opens link the words that mean the same.",
+              "Confirm the match and watch the count under the title."
+            ]
+          }
+        },
+        {
+          "page": "Users",
+          "path": "/admin/users",
+          "title": "Mark translators and send rewards",
+          "how": "Each person in the Users table has a Translator / native speaker switch. Under the table, Translation Game rewards lists the rewards, who has reached one, and a Mark as sent button for each.",
+          "example": {
+            "goal": "Let a native speaker's words count without a second person.",
+            "steps": [
+              "Open Users and find the person.",
+              "Turn on Translator / native speaker in their row.",
+              "Look under the table: their waiting words have moved to verified."
+            ]
+          }
+        }
+      ]
+    },
+    {
       "version": "1.0.0.40",
       "date": "2026-12-26",
       "title": "The site is now Chuuk Compass, and My Words shows the dictionary's definitions",

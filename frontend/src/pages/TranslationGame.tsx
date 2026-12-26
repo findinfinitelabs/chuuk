@@ -5,6 +5,7 @@ import MarkdownIt from 'markdown-it'
 import { notifications } from '@mantine/notifications'
 import axios from 'axios'
 import './TranslationGame.css'
+import GameRewards from '../components/GameRewards'
 import { GlossedWords, GlossCard, GlossLegend } from '../components/GlossedText'
 import { findPhraseSpans, glossStatus, GLOSS_COLOR, phraseGloss, spanIndex } from '../components/glossUtils'
 import type { PhraseMap } from '../components/glossUtils'
@@ -460,6 +461,7 @@ function TranslationGame() {
   const [selEnTokens, setSelEnTokens] = useState<number[]>([])
   const [selChkTokens, setSelChkTokens] = useState<number[]>([])
   const [wordPairs, setWordPairs] = useState<WordPair[]>([])
+  const [rewardsVersion, setRewardsVersion] = useState(0)
   const [wordSuggestions, setWordSuggestions] = useState<Record<string, WordSuggestion>>({})
   const [loadingSuggestions, setLoadingSuggestions] = useState(false)
   const [showEditTexts, setShowEditTexts] = useState(false)
@@ -899,6 +901,7 @@ function TranslationGame() {
             chuukese_text: Object.values(editedChuukeseTexts).join(' '),
           })
           mergeGloss(res.data?.dictionary, undefined, res.data?.phrases)
+          setRewardsVersion((n) => n + 1) // the saved words changed the count
         } catch {
           notifications.show({ title: 'Word pairs not saved', message: 'The sentence match was saved, but the dictionary update failed', color: 'orange' })
         }
@@ -1135,6 +1138,8 @@ function TranslationGame() {
           )}
         </Group>
       </Card>
+
+      <GameRewards version={rewardsVersion} />
 
       {/* URL Display Card - shown when article is loaded */}
       {englishSentences.length > 0 && (
