@@ -176,12 +176,12 @@ def send_magic_link_email(email: str, magic_token: str, base_url: str) -> bool:
     magic_url = f"{base_url}/auth/magic/{magic_token}"
 
     msg = MIMEMultipart("alternative")
-    msg["Subject"] = "Chuuk Dictionary - Login Link"
+    msg["Subject"] = "Chuuk Compass - Login Link"
     msg["From"] = from_email
     msg["To"] = email
 
     text_content = f"""
-Chuuk Dictionary Login
+Chuuk Compass Login
 
 Click the link below to sign in to your account:
 
@@ -206,7 +206,7 @@ If you didn't request this link, you can safely ignore this email.
 </head>
 <body>
     <div class="container">
-        <h2>Chuuk Dictionary Login</h2>
+        <h2>Chuuk Compass Login</h2>
         <p>Click the button below to sign in to your account:</p>
         <a href="{magic_url}" class="button">Sign In</a>
         <p class="footer">This link expires in {MAGIC_LINK_EXPIRY_MINUTES} minutes.<br>
@@ -1037,7 +1037,7 @@ def send_access_reset_email(email: str, name: str, reset_url: str) -> bool:
     greeting = f"Hello {name}," if name else "Hello,"
     text = (
         f"{greeting}\n\n"
-        "An administrator of the Chuuk Dictionary asked for a new access code for your account.\n\n"
+        "An administrator of Chuuk Compass asked for a new access code for your account.\n\n"
         f"Open this link to create it:\n{reset_url}\n\n"
         f"The link works once and stops working after {ACCESS_RESET_EXPIRY_HOURS} hours. "
         "Your current access code keeps working until you use the link.\n\n"
@@ -1046,7 +1046,7 @@ def send_access_reset_email(email: str, name: str, reset_url: str) -> bool:
     html = (
         '<div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; color: #222;">'
         f"<p>{html_lib.escape(greeting)}</p>"
-        "<p>An administrator of the Chuuk Dictionary asked for a new access code for your account.</p>"
+        "<p>An administrator of Chuuk Compass asked for a new access code for your account.</p>"
         f'<p><a href="{html_lib.escape(reset_url, quote=True)}" style="display: inline-block; padding: 12px 22px; '
         'background: #1c7ed6; color: #ffffff; text-decoration: none; border-radius: 6px;">Create my new access code</a></p>'
         f"<p>The link works once and stops working after {ACCESS_RESET_EXPIRY_HOURS} hours. "
@@ -1059,9 +1059,9 @@ def send_access_reset_email(email: str, name: str, reset_url: str) -> bool:
             "https://api.resend.com/emails",
             headers={"Authorization": f"Bearer {api_key}"},
             json={
-                "from": os.getenv("RESEND_FROM", "Chuuk Dictionary <no-reply@findinfinite.com>"),
+                "from": os.getenv("RESEND_FROM", "Chuuk Compass <no-reply@findinfinite.com>"),
                 "to": [email],
-                "subject": "Your new Chuuk Dictionary access code",
+                "subject": "Your new Chuuk Compass access code",
                 "text": text,
                 "html": html,
             },
@@ -7629,6 +7629,22 @@ def _my_word_counterpart(text: str, language: str = "auto") -> dict | None:
         return None
     pair = (text, other) if language == "chk" else (other, text)
     return {"chuukese": pair[0], "english": pair[1], "source": "claude", "typed": language, "others": []}
+
+
+@app.route("/api/my-words/definition", methods=["GET"])
+@login_required
+def api_my_word_definition():
+    """What the dictionary says about one of a person's own words: its entry
+    (or the phrase's entry), and for a phrase each word's entry. Read from
+    the dictionary now, so it is never the copy kept in the person's list."""
+    word = " ".join((request.args.get("word") or "").split())[:200]
+    if not word:
+        return jsonify({"error": "No word given"}), 400
+    try:
+        return jsonify({"word": word, **_dictionary_for_query(word)})
+    except Exception as e:
+        app.logger.warning("my words: definition lookup failed: %s", e)
+        return jsonify({"error": "The dictionary is busy. Please try again in a moment."}), 503
 
 
 app.register_blueprint(_learner_blueprint(lambda: dict_db, login_required, _cosmos_retry, counterpart=_my_word_counterpart))

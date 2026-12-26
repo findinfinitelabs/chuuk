@@ -113,7 +113,7 @@ export const TOURS: Record<string, Tour> = {
       { target: 'mywords-review', title: 'Review what is due', body: 'Each word is a flashcard. Say the answer to yourself, show it, and say whether you knew it. A word you knew comes back after a longer wait each time; one you did not comes back tomorrow.' },
       { target: 'mywords-progress', title: 'Your progress', body: 'How many words you have, how many you have learned, how many are due, and how many days in a row you have added or reviewed something.' },
       { target: 'mywords-import', title: 'Bring in a list', body: 'Paste a list of pairs, such as a flashcard set you exported, to add many words at once.' },
-      { target: 'mywords-list', title: 'Your list', body: 'Every word with how well you know it and when it comes back. Use the pencil to correct a word and the bin to remove it.' },
+      { target: 'mywords-list', title: 'Your list', body: 'Every word with how well you know it and when it comes back. Press the ⓘ beside a word to see what the dictionary says about it. Use the pencil to correct a word and the bin to remove it.' },
       HELP,
     ],
   },

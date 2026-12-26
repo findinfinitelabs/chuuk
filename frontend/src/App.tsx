@@ -310,8 +310,7 @@ function App() {
                 color="white"
                 className={showHighlights ? 'highlight-burger' : ''}
               />
-              <Title order={1} className="app-title" visibleFrom="sm">Chuuk Dictionary AI Copilot</Title>
-              <Title order={1} className="app-title" hiddenFrom="sm">Chuuk AI</Title>
+              <Title order={1} className="app-title">Chuuk Compass</Title>
             </Group>
             <Group wrap="nowrap" gap="sm">
               <HeaderSearch
