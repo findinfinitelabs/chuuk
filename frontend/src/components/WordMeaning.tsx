@@ -233,19 +233,76 @@ function PatternEntry({
   )
 }
 
+/** In how many places something was used on wol.jw.org in the last five years. */
+interface RecentCount { recent: number; complete: boolean; since: number; total: number }
+
+/** How many neighbours on each side are counted on wol.jw.org. */
+const COUNTED_EACH = 5
+
+/** "97", or "120+" when the count stopped at its page limit. */
+const recentText = (c: RecentCount) => `${c.recent}${c.complete ? '' : '+'}`
+
 /** Words that stand beside the term, each glossed on hover. */
-function Neighbours({ label, words, id }: { label: string; words: WolStats['before']; id: string }) {
+function Neighbours({
+  label, words, id, recent,
+}: {
+  label: string
+  words: WolStats['before']
+  id: string
+  /** Counts on wol.jw.org, by neighbour word, once asked for. */
+  recent: Record<string, RecentCount>
+}) {
   if (!words.length) return null
   return (
-    <Group gap={6} wrap="wrap" align="baseline">
+    <Group gap={10} wrap="wrap" align="baseline">
       <Text size="xs" c="dimmed" w={64}>{label}</Text>
       {words.map((w) => (
         <span key={w.word} className={styles.neighbour}>
-          <Chk text={w.word} id={`${id}-${w.word}`} /><span className={styles.neighbourCount}> ×{w.count}</span>
+          <Chk text={w.word} id={`${id}-${w.word}`} />
+          <span className={styles.neighbourCount}>
+            {' '}×{w.count}{recent[w.word] ? ` here · ${recentText(recent[w.word])} since ${recent[w.word].since}` : ''}
+          </span>
         </span>
       ))}
     </Group>
   )
+}
+
+/** Counts the word, and the word with each of its closest neighbours, on
+ *  wol.jw.org: one request at a time, only when the button is pressed. */
+function useRecentCounts(word: string, stats?: WolStats) {
+  const [counts, setCounts] = useState<Record<string, RecentCount>>({})
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+  const [done, setDone] = useState(false)
+
+  const run = async () => {
+    if (!stats || busy) return
+    setError(''); setDone(false)
+    const jobs = [
+      { key: 'word', query: word, label: word },
+      ...stats.before.slice(0, COUNTED_EACH).map((n) => ({ key: `b:${n.word}`, query: `${n.word} ${word}`, label: `${n.word} ${word}` })),
+      ...stats.after.slice(0, COUNTED_EACH).map((n) => ({ key: `a:${n.word}`, query: `${word} ${n.word}`, label: `${word} ${n.word}` })),
+    ]
+    for (const job of jobs) {
+      setBusy(job.label)
+      try {
+        const res = await axios.post('/api/wol/recent-count', { query: job.query, phrase: true })
+        setCounts((c) => ({ ...c, [job.key]: res.data }))
+      } catch (e) {
+        // wol.jw.org is not answering: stop, do not keep asking.
+        setError((axios.isAxiosError(e) && e.response?.data?.error) || 'Could not reach wol.jw.org')
+        setBusy('')
+        return
+      }
+    }
+    setBusy(''); setDone(true)
+  }
+
+  const side = (prefix: string) => Object.fromEntries(
+    Object.entries(counts).filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), v]),
+  )
+  return { run, busy, error, done, word: counts.word as RecentCount | undefined, before: side('b:'), after: side('a:') }
 }
 
 function Patterns({
@@ -259,6 +316,8 @@ function Patterns({
   onAdded: () => void
 }) {
   const steady = consistency(wol)
+  const recent = useRecentCounts(word, stats)
+  const since = new Date().getFullYear() - 4
   const travels = !!stats && (stats.before.length > 0 || stats.after.length > 0)
   if (!wol.patterns.length && !steady && !travels) return null
   return (
@@ -323,10 +382,32 @@ function Patterns({
           {travels && (
             <>
               <Text className={styles.heading} mb={4}>Words it travels with</Text>
-              <Neighbours label="before it" words={stats.before} id="nb" />
-              <Neighbours label="after it" words={stats.after} id="na" />
+              <Neighbours label="before it" words={stats.before} id="nb" recent={recent.before} />
+              <Neighbours label="after it" words={stats.after} id="na" recent={recent.after} />
             </>
           )}
+          <Box mt={10}>
+            {recent.word && (
+              <Text size="sm" mb={4}>
+                <span className={styles.chuukese}>{word}</span>: in {recentText(recent.word)} place{recent.word.recent === 1 ? '' : 's'} on
+                wol.jw.org since {recent.word.since}
+                {recent.word.total > 0 ? `, and ${recent.word.total.toLocaleString()} times in all years` : ''}.
+              </Text>
+            )}
+            {!recent.done && (
+              <Button size="compact-xs" variant="light" loading={!!recent.busy} onClick={recent.run}>
+                Count uses since {since} on wol.jw.org
+              </Button>
+            )}
+            {recent.busy && <Text size="xs" c="dimmed" mt={4}>Counting {recent.busy}… one request at a time.</Text>}
+            {recent.error && <Text size="xs" c="red" mt={4}>{recent.error}</Text>}
+            {recent.done && (
+              <Text size="xs" c="dimmed">
+                Counted on wol.jw.org: paragraphs and verses dated {since} or later that contain the words side by side,
+                spelled as shown. A number with + stopped at its limit and is at least that many.
+              </Text>
+            )}
+          </Box>
           {stats.years.length > 0 && (
             <>
               <Text className={styles.heading} mt={travels ? 10 : 0} mb={4}>Where these sentences come from</Text>

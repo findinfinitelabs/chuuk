@@ -2,6 +2,31 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version. Every new entry also has features: one per change a person can use, with page (its name in the menu), path (where it opens), title (what changed), how (how it works) and example (goal, then steps to try it). The What's new window shows them the first time the site opens after the release.",
   "releases": [
     {
+      "version": "1.0.0.34",
+      "date": "2026-12-26",
+      "title": "How often a word and its neighbours were used in the last five years",
+      "notes": [
+        "Watchtower Library: under Words it travels with, a Count uses since 2022 on wol.jw.org button counts the searched word, and the word together with each of its five closest neighbours on either side, across all of wol.jw.org for the last five years. Each neighbour then shows both numbers, for example fán ×13 here · 97 since 2022, and a line gives the word's own count with its total for all years.",
+        "The count is gentle on wol.jw.org: it runs only when the button is pressed, sends one request at a time, reads the newest results first and stops as soon as it reaches 2021, and is capped (a number shown with + is at least that many). Each count is kept for a month, so the same one is not asked for twice. It counts paragraphs and verses in which the words stand side by side, spelled as shown."
+      ],
+      "features": [
+        {
+          "page": "Watchtower Library",
+          "path": "/wol-search",
+          "title": "Count a word and its neighbours over the last five years",
+          "how": "Search for a word. Under How the translators use it, find Words it travels with and press Count uses since 2022 on wol.jw.org. The numbers fill in one at a time: beside each neighbouring word, how many paragraphs and verses since 2022 have the two words side by side, and above the button the searched word's own count. The numbers marked here are from the sentences on the page; the ones marked since 2022 are from all of wol.jw.org.",
+          "example": {
+            "goal": "See whether fán kirekiréch is really common or only looks so in this sample.",
+            "steps": [
+              "Open Watchtower Library and search for kirekiréch.",
+              "Under Words it travels with, press Count uses since 2022 on wol.jw.org and wait while it counts.",
+              "Read the number beside fán: the count here, then the count since 2022."
+            ]
+          }
+        }
+      ]
+    },
+    {
       "version": "1.0.0.33",
       "date": "2026-12-26",
       "title": "Learn from how the translators use a word",
