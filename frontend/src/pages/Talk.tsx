@@ -866,7 +866,7 @@ export default function TalkBuilder() {
         <Group gap="xs">
           {talk && <GlossLegend />}
           <Switch label="English" checked={showEnglish} onChange={(e) => setShowEnglish(e.currentTarget.checked)} />
-          <Button variant="default" leftSection={<IconUpload size={16} />} onClick={() => setImportOpen(true)}>New talk from outline</Button>
+          <Button data-tour="talk-new" variant="default" leftSection={<IconUpload size={16} />} onClick={() => setImportOpen(true)}>New talk from outline</Button>
           {talk && <Button variant="light" leftSection={<IconPrinter size={16} />} onClick={() => printTalk(talk)}>Print</Button>}
           {talk && <Button color="violet" leftSection={<IconPresentation size={16} />} onClick={() => setDelivering(true)}>Deliver</Button>}
           {talk && <Button leftSection={<IconDeviceFloppy size={16} />} onClick={save} loading={saving} disabled={!dirty}>{dirty ? 'Save' : 'Saved'}</Button>}
@@ -875,7 +875,7 @@ export default function TalkBuilder() {
       {error && <Alert color="red" mb="md" withCloseButton onClose={() => setError('')}>{error}</Alert>}
 
       <div className={styles.layout}>
-        <Card withBorder radius="md" p="sm" className={styles.side}>
+        <Card withBorder radius="md" p="sm" className={styles.side} data-tour="talk-list">
           <Text fw={700} size="sm" mb={6}>My talks</Text>
           {talks.length === 0 && <Text size="xs" c="dimmed">No talks yet. Start with an outline.</Text>}
           <Stack gap={2}>

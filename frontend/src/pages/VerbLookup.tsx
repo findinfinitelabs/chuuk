@@ -268,13 +268,13 @@ export default function VerbLookup() {
         <Text c="dimmed" size="sm">Type a verb in Chuukese or English to see it with every subject pronoun and tense marker, every object suffix, and examples from the stored library.</Text>
       </div>
       <form onSubmit={(e) => { e.preventDefault(); void lookup(q) }}>
-        <Group align="flex-end" gap="xs">
+        <Group align="flex-end" gap="xs" data-tour="verb-search">
           <Autocomplete label="Verb" placeholder="Chuukese or English, e.g. álisi, tongei, need, help" value={q} {...inputProps} style={{ flex: 1, maxWidth: 420 }} />
           <Button type="submit" leftSection={<IconSearch size={16} />} loading={loading}>Look up</Button>
         </Group>
       </form>
       {common.length > 0 && (
-        <Card withBorder radius="md" p="sm">
+        <Card withBorder radius="md" p="sm" data-tour="verb-common">
           <Group justify="space-between" gap="xs" mb={8}>
             <Text size="sm" fw={700}>Common verbs <Text span size="xs" fw={400} c="dimmed">· the {common.length} used most in the stored sentences. Click one to see its prefixes and suffixes.</Text></Text>
             <SegmentedControl size="xs" value={order} onChange={(v) => setOrder(v as 'az' | 'used')} data={[{ value: 'az', label: 'A to Z' }, { value: 'used', label: 'Most used first' }]} />

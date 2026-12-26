@@ -155,7 +155,7 @@ function HistorySidebar({
   onDelete: (id: string) => void
 }) {
   return (
-    <Box style={{ width: 250, flexShrink: 0 }}>
+    <Box style={{ width: 250, flexShrink: 0 }} data-tour="history">
       <Paper withBorder radius="md" p="sm" style={{ position: 'sticky', top: 16 }}>
         <Group gap={6} mb="sm">
           <IconHistory size={16} color="#7c55de" />
@@ -508,7 +508,7 @@ function Sentences() {
         />
 
         <Box style={{ flex: 1, minWidth: 0 }}>
-          <Paper p="md" withBorder mb="md">
+          <Paper p="md" withBorder mb="md" data-tour="sentence-input">
             <Textarea
               label="Chuukese sentence"
               placeholder="e.g. Jiowa a tongei aramas meinisin."

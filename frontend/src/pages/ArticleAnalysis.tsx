@@ -364,7 +364,7 @@ function HistorySidebar({
   error: string
 }) {
   return (
-    <Box style={{ width: 250, flexShrink: 0 }}>
+    <Box style={{ width: 250, flexShrink: 0 }} data-tour="history">
       <Paper withBorder radius="md" p="sm" style={{ position: 'sticky', top: 16 }}>
         <Group gap={6} mb="sm">
           <IconHistory size={16} color="#7c55de" />
@@ -884,7 +884,7 @@ export default function ArticleAnalysis() {
         />
 
         <Box style={{ flex: 1, minWidth: 0 }}>
-          <Paper p="md" withBorder mb="md">
+          <Paper p="md" withBorder mb="md" data-tour="article-url">
             <Stack gap="sm">
               <TextInput
                 label="Chuukese article"
@@ -1030,7 +1030,7 @@ export default function ArticleAnalysis() {
           {paragraphs.length > 0 && (
             <Stack gap="sm">
               {groupHeads.length > 0 && (
-                <Group justify="space-between" gap="xs" wrap="nowrap">
+                <Group justify="space-between" gap="xs" wrap="nowrap" data-tour="article-fold">
                   <Text size="xs" c="dimmed">Each question is folded with a summary of its paragraphs. Open one to read the paragraphs in full and sentence by sentence.</Text>
                   <Button size="xs" variant="subtle" onClick={toggleAll} style={{ flexShrink: 0 }}>{allOpen ? 'Collapse all' : 'Expand all'}</Button>
                 </Group>

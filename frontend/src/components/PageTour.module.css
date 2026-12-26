@@ -1,0 +1,70 @@
+/* The guide over a page: a dark layer with one lit part and a card beside it. */
+
+.shield {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+}
+
+/* No part to light: the whole page darkens. */
+.dim {
+  position: fixed;
+  inset: 0;
+  z-index: 3001;
+  background: rgba(41, 50, 65, 0.62);
+  pointer-events: none;
+}
+
+/* The lit part: a clear box whose shadow darkens everything around it. */
+.spot {
+  position: fixed;
+  z-index: 3001;
+  border-radius: 10px;
+  box-shadow: 0 0 0 3px #DCEAF5, 0 0 0 200vmax rgba(41, 50, 65, 0.62);
+  pointer-events: none;
+  transition: top 0.2s ease, left 0.2s ease, width 0.2s ease, height 0.2s ease;
+}
+
+.card {
+  position: fixed;
+  z-index: 3002;
+  width: min(360px, calc(100vw - 24px));
+  padding: 16px 18px 14px;
+  border-radius: 12px;
+  background: #fff;
+  color: #293241;
+  box-shadow: 0 12px 40px rgba(41, 50, 65, 0.35);
+  transition: top 0.2s ease, left 0.2s ease;
+}
+
+.card:focus {
+  outline: none;
+}
+
+.count {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6685A1;
+}
+
+.title {
+  margin-top: 4px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.body {
+  margin-top: 6px;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spot,
+  .card {
+    transition: none;
+  }
+}

@@ -316,7 +316,7 @@ function Translate() {
       </Card>
 
       {/* Translation Direction */}
-      <Card withBorder>
+      <Card withBorder data-tour="translate-direction">
         <Title order={3} mb="md">Translation Direction</Title>
         <Radio.Group value={direction} onChange={(val) => setDirection(val as any)}>
           <Stack gap="sm">
@@ -336,6 +336,7 @@ function Translate() {
             <Autocomplete
               ref={textInputRef}
               placeholder="Enter text to translate..."
+              data-tour="translate-input"
               value={text}
               onChange={setText}
               data={suggestions}

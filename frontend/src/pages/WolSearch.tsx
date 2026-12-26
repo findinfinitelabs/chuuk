@@ -315,7 +315,7 @@ function HistorySidebar({
   onDelete: (id: string) => void
 }) {
   return (
-    <Box style={{ width: 250, flexShrink: 0 }}>
+    <Box style={{ width: 250, flexShrink: 0 }} data-tour="history">
       <Paper withBorder radius="md" p="sm" style={{ position: 'sticky', top: 16 }}>
         <Group gap={6} mb="sm">
           <IconHistory size={16} color="#7c55de" />
@@ -693,7 +693,7 @@ function WolSearch() {
     <Container size="xl" py="md">
       <Group justify="space-between" align="flex-start" wrap="wrap" gap="xs">
         <Title order={2} mb={4}>Watchtower Library Search</Title>
-        <Group gap="xs">
+        <Group gap="xs" data-tour="wol-learner">
           <Button
             size="xs" variant={due > 0 ? 'light' : 'default'} onClick={reviewDue} disabled={due === 0}
             leftSection={<IconCards size={15} />}
@@ -721,7 +721,7 @@ function WolSearch() {
 
         <Box style={{ flex: 1, minWidth: 0 }}>
       <Tabs value={tab} onChange={setTab}>
-        <Tabs.List mb="md">
+        <Tabs.List mb="md" data-tour="wol-tabs">
           <Tabs.Tab value="sentences" leftSection={<IconQuote size={16} />}>
             Sentence Search
           </Tabs.Tab>
@@ -732,7 +732,7 @@ function WolSearch() {
 
         {/* ── Sentence search ───────────────────────────────────────────── */}
         <Tabs.Panel value="sentences">
-          <Paper p="md" withBorder mb="md">
+          <Paper p="md" withBorder mb="md" data-tour="wol-search">
             <Group align="flex-end" gap="sm" wrap="wrap">
               <TextInput
                 label="Word or phrase"

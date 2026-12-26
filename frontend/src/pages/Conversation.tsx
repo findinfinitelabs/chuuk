@@ -569,7 +569,7 @@ export default function Conversation() {
   const mode = asked === 'own' || asked === 'practice' ? asked : 'guided'
   return (
     <>
-      <SegmentedControl mb="md" className={styles.modes} value={mode} onChange={(v) => setParams(v === 'guided' ? {} : { mode: v }, { replace: true })}
+      <SegmentedControl mb="md" className={styles.modes} data-tour="conversation-modes" value={mode} onChange={(v) => setParams(v === 'guided' ? {} : { mode: v }, { replace: true })}
         data={[{ value: 'guided', label: 'Guided steps' }, { value: 'own', label: 'My own conversation' }, { value: 'practice', label: 'Practice a visit' }]} />
       {mode === 'own' ? <OwnConversation /> : mode === 'practice' ? <PracticeVisit /> : <GuidedConversation />}
     </>

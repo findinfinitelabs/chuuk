@@ -24,7 +24,7 @@ function Home() {
             </div>
           </Group>
 
-          <Group gap="md" mt="xl">
+          <Group gap="md" mt="xl" data-tour="home-start">
             <Button 
               size="md" 
               component={Link} 
