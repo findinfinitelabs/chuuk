@@ -163,6 +163,48 @@
   color: #6685A1;
 }
 
+/* The pattern as a dictionary entry: ours, or the one that can be added. */
+.entryLine {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  color: #495057;
+}
+
+.entryIcon {
+  margin-right: 4px;
+  vertical-align: -2px;
+  color: #2b8a3e;
+}
+
+.entryBox {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px dashed #B7C3CE;
+  border-radius: 6px;
+}
+
+.entryLabel {
+  font-size: 0.72rem;
+  color: #6685A1;
+}
+
+.entryText {
+  font-size: 0.95rem;
+  color: #293241;
+}
+
+.entryGrammar {
+  font-size: 0.78rem;
+  font-style: italic;
+  color: #6685A1;
+}
+
+.entryDefinition {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #293241;
+}
+
 /* The result a "see it below" link pointed at. */
 :global(.meaning-flash) {
   animation: meaningFlash 1.6s ease-out;

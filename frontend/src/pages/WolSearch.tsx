@@ -441,15 +441,16 @@ function WolSearch() {
   const [meaning, setMeaning] = useState<Partial<Record<Mode, MeaningState>>>({})
   const meaningRun = useRef(0)
 
-  const explain = useCallback(async (mode: Mode, term: string, results: WolResult[], fresh = false) => {
+  const explain = useCallback(async (mode: Mode, term: string, results: WolResult[], fresh = false, quiet = false) => {
     const run = ++meaningRun.current
-    setMeaning((m) => ({ ...m, [mode]: { status: 'loading' } }))
+    // Quiet: a re-read after an entry was added keeps the panel on screen.
+    if (!quiet) setMeaning((m) => ({ ...m, [mode]: { status: 'loading' } }))
     try {
       const res = await axios.post('/api/wol/meaning', { query: term, mode, items: meaningItems(results), fresh })
       if (run !== meaningRun.current) return
       setMeaning((m) => ({ ...m, [mode]: { status: 'done', data: res.data } }))
     } catch (e) {
-      if (run !== meaningRun.current) return
+      if (run !== meaningRun.current || quiet) return
       setMeaning((m) => ({ ...m, [mode]: { status: 'failed', error: errorMessage(e, 'Could not work out the meaning') } }))
     }
   }, [])
@@ -724,6 +725,7 @@ function WolSearch() {
                 example={exampleFrom(data.results)}
                 onShow={(n) => showResult('sentences', n)}
                 onRetry={() => explain('sentences', data.query || query, data.results, true)}
+                onAdded={() => explain('sentences', data.query || query, data.results, false, true)}
               />
               <Text size="sm" c="dimmed" mb="sm">
                 {data.totalFound} sentence{data.totalFound === 1 ? '' : 's'} found
@@ -807,6 +809,7 @@ function WolSearch() {
                 example={exampleFrom(verbData.results)}
                 onShow={(n) => showResult('verbs', n)}
                 onRetry={() => explain('verbs', verbData.query || verb, verbData.results, true)}
+                onAdded={() => explain('verbs', verbData.query || verb, verbData.results, false, true)}
               />
               {verbData.subjectCounts && verbData.subjectCounts.length > 0 && (
                 <Paper p="sm" withBorder mb="md">

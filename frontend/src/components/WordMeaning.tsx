@@ -13,11 +13,16 @@
  * Every Chuukese word in the panel carries the same hover gloss as the
  * sentences below it (GlossedWords), from the dictionary maps of the results.
  *
+ * A pattern our dictionary does not hold is written up as an entry (headword,
+ * translation, definition) with an Add to dictionary button; one it holds
+ * says so. Adding never changes an existing entry.
+ *
  * The page does the fetching (POST /api/wol/meaning) and hands the state in.
  */
 import { Alert, Badge, Box, Button, Group, Loader, Paper, SimpleGrid, Text } from '@mantine/core'
-import { IconAlertCircle, IconBook2, IconBooks } from '@tabler/icons-react'
-import { createContext, useContext, useMemo } from 'react'
+import { IconAlertCircle, IconBook2, IconBooks, IconCheck, IconPlus } from '@tabler/icons-react'
+import { createContext, useContext, useMemo, useState } from 'react'
+import axios from 'axios'
 import { GlossedWords } from './GlossedText'
 import type { DictEntry, Dictionary, Gloss, SimilarMap, SimilarWord } from './GlossedText'
 import type { PhraseEntry, PhraseMap } from './glossUtils'
@@ -46,6 +51,10 @@ export interface MeaningPattern {
   structure: string
   /** Why the English reads as it does. */
   reason: string
+  /** The pattern written up as a dictionary entry; null when it could not be defined. */
+  entry: { headword: string; gloss: string; definition: string; grammar: string } | null
+  /** Our dictionary's entry for that headword, when we already have one. */
+  held?: { text: string; english: string } | null
   examples: number[]
   count: number
   articles: number
@@ -144,12 +153,85 @@ function consistency(wol: WolMeaning): string {
   return `${lead} “${top.english}”: ${top.count} of ${total} sentences, across ${plural(top.articles, 'article')}. Also ${others}${rest.length > 3 ? ' and others' : ''}.`
 }
 
+/** The pattern as a dictionary entry: ours if we hold it, else the proposed
+ *  one with a button that adds it. */
+function PatternEntry({
+  pattern, shown, onAdded,
+}: {
+  pattern: MeaningPattern
+  shown: MeaningExample | null
+  onAdded: () => void
+}) {
+  const [busy, setBusy] = useState(false)
+  const [added, setAdded] = useState(false)
+  const [error, setError] = useState('')
+  const entry = pattern.entry
+  if (!entry) return null
+
+  if (pattern.held && !added) {
+    return (
+      <Text className={styles.entryLine}>
+        <IconCheck size={13} className={styles.entryIcon} />
+        In our dictionary as <strong><Chk text={pattern.held.text} id={`held-${entry.headword}`} /></strong>
+        {pattern.held.english ? `: ${pattern.held.english}` : ', with no English yet'}
+      </Text>
+    )
+  }
+
+  const add = async () => {
+    setBusy(true); setError('')
+    try {
+      await axios.post('/api/wol/meaning/add', {
+        headword: entry.headword,
+        gloss: entry.gloss,
+        definition: entry.definition,
+        grammar: entry.grammar,
+        example: shown?.chuukese || '',
+        example_english: shown?.english || '',
+        citation: shown?.citation || '',
+      })
+      setAdded(true)
+      onAdded()
+    } catch (e) {
+      // Someone added it in the meantime: that is the outcome wanted.
+      if (axios.isAxiosError(e) && e.response?.status === 409) { setAdded(true); onAdded() }
+      else setError((axios.isAxiosError(e) && e.response?.data?.error) || 'Could not add it to the dictionary')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Box className={styles.entryBox}>
+      <Text className={styles.entryLabel}>{added ? 'Added to our dictionary' : 'Not in our dictionary — as an entry it would read'}</Text>
+      <Text className={styles.entryText}>
+        <strong>{entry.headword}</strong>
+        {entry.grammar && <span className={styles.entryGrammar}> {entry.grammar}</span>}
+        {' — '}{entry.gloss}
+      </Text>
+      <Text className={styles.entryDefinition}>{entry.definition}</Text>
+      {error && <Text size="xs" c="red" mt={2}>{error}</Text>}
+      {added ? (
+        <Group gap={4} mt={4}>
+          <IconCheck size={14} color="#2b8a3e" />
+          <Text size="xs" c="dimmed">Added, marked as not yet confirmed.</Text>
+        </Group>
+      ) : (
+        <Button size="compact-xs" variant="light" mt={6} loading={busy} onClick={add} leftSection={<IconPlus size={13} />}>
+          Add to dictionary
+        </Button>
+      )}
+    </Box>
+  )
+}
+
 function Patterns({
-  wol, example, onShow,
+  wol, example, onShow, onAdded,
 }: {
   wol: WolMeaning
   example: (n: number) => MeaningExample | null
   onShow: (n: number) => void
+  onAdded: () => void
 }) {
   const steady = consistency(wol)
   if (!wol.patterns.length && !steady) return null
@@ -183,6 +265,7 @@ function Patterns({
                 </Group>
               </Box>
             )}
+            <PatternEntry key={p.entry?.headword || i} pattern={p} shown={shown?.ex || null} onAdded={onAdded} />
           </Box>
         )
       })}
@@ -322,8 +405,10 @@ function WolSide({
 }
 
 export default function WordMeaning({
-  word, state, example, onShow, onRetry, gloss,
+  word, state, example, onShow, onRetry, onAdded, gloss,
 }: {
+  /** An entry was added: read the dictionary again (without asking Claude). */
+  onAdded: () => void
   word: string
   /** The results' dictionary maps, so every Chuukese word here glosses on hover. */
   gloss?: GlossSource
@@ -402,7 +487,7 @@ export default function WordMeaning({
             <Text size="sm" mt="sm" className={styles.note}>{state.data.wol.comparison_note}</Text>
           )}
           {state.data.wol && state.data.wol.senses.length > 0 && (
-            <Patterns wol={state.data.wol} example={example} onShow={onShow} />
+            <Patterns wol={state.data.wol} example={example} onShow={onShow} onAdded={onAdded} />
           )}
           <Group justify="flex-end" mt={4}>
             <Button size="compact-xs" variant="subtle" color="gray" onClick={onRetry}>
