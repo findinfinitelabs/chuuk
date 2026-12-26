@@ -2,8 +2,13 @@
  * WordMeaning — what a searched word or phrase means, side by side: the meaning
  * read off the wol.jw.org sentences and their English (worked out by Claude),
  * and what our own dictionary says. Each sense shows the English words the
- * publications used for it and one sentence that shows it; "see it" scrolls to
- * that sentence in the results below.
+ * publications used for it, how often, and one sentence that shows it; "see
+ * it" scrolls to that sentence in the results below.
+ *
+ * Under both: how the translators use the word. The constructions that repeat,
+ * the English each answers to, how the Chuukese is put together and why, each
+ * with the number of sentences and articles it was seen in, and a line on how
+ * steadily one English word answers the Chuukese across those articles.
  *
  * The page does the fetching (POST /api/wol/meaning) and hands the state in.
  */
@@ -13,18 +18,44 @@ import type { DictEntry, SimilarWord } from './GlossedText'
 import type { PhraseEntry } from './glossUtils'
 import styles from './WordMeaning.module.css'
 
+/** An English wording, with how many sentences and articles use it. */
+export interface Rendering { english: string; count: number; articles: number }
+
 export interface MeaningSense {
   definition: string
   /** The English words the published English used for the word. */
-  renderings: string[]
+  renderings: Rendering[]
   /** Result numbers (places in the result list) that show this sense. */
   examples: number[]
+  count: number
+  articles: number
+}
+
+/** Something the translators do repeatedly with the word. */
+export interface MeaningPattern {
+  /** The construction, with … for a slot: "kirekiréch ngeni …". */
+  chuukese: string
+  /** The English it answers to: "treat … kindly". */
+  english: string
+  /** How the Chuukese is put together. */
+  structure: string
+  /** Why the English reads as it does. */
+  reason: string
+  examples: number[]
+  count: number
+  articles: number
 }
 
 export interface WolMeaning {
   part_of_speech: string
   forms: string[]
   senses: MeaningSense[]
+  patterns: MeaningPattern[]
+  /** Across every sense, most frequent first. */
+  renderings: Rendering[]
+  /** Sentences in which the word's role could be told. */
+  sentences_used: number
+  articles_read: number
   comparison: 'agrees' | 'adds' | 'differs' | 'no_entry'
   comparison_note: string
   confidence_pct: number
@@ -64,6 +95,68 @@ function confidence(pct: number): string {
   if (pct >= 85) return 'several sentences agree'
   if (pct >= 50) return 'rests on a few sentences'
   return 'uncertain'
+}
+
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
+
+/** "5 sentences in 4 articles" */
+const spread = (count: number, articles: number) => `${plural(count, 'sentence')} in ${plural(articles, 'article')}`
+
+/** How steadily one English word answers the Chuukese. */
+function consistency(wol: WolMeaning): string {
+  const [top, ...rest] = wol.renderings
+  const total = wol.renderings.reduce((n, r) => n + r.count, 0)
+  if (!top || total < 2) return ''
+  if (!rest.length) return `Always “${top.english}”: all ${total} sentences, across ${plural(top.articles, 'article')}.`
+  const others = rest.slice(0, 3).map((r) => `“${r.english}” (${r.count})`).join(', ')
+  const lead = top.count * 2 > total ? 'Usually' : 'Most often'
+  return `${lead} “${top.english}”: ${top.count} of ${total} sentences, across ${plural(top.articles, 'article')}. Also ${others}${rest.length > 3 ? ' and others' : ''}.`
+}
+
+function Patterns({
+  wol, example, onShow,
+}: {
+  wol: WolMeaning
+  example: (n: number) => MeaningExample | null
+  onShow: (n: number) => void
+}) {
+  const steady = consistency(wol)
+  if (!wol.patterns.length && !steady) return null
+  return (
+    <Box className={styles.patterns}>
+      <Text className={styles.heading} mb={6}>How the translators use it</Text>
+      {steady && <Text size="sm" mb={wol.patterns.length ? 10 : 0}>{steady}</Text>}
+      {wol.patterns.map((p, i) => {
+        const shown = p.examples.map((n) => ({ n, ex: example(n) })).find((e) => e.ex)
+        return (
+          <Box key={i} className={styles.pattern}>
+            <Group gap={8} wrap="wrap" align="baseline">
+              <Text className={styles.patternChuukese}>{p.chuukese}</Text>
+              <Text c="dimmed" aria-hidden>→</Text>
+              <Text className={styles.patternEnglish}>{p.english}</Text>
+              <Text size="xs" c="dimmed">{spread(p.count, p.articles)}</Text>
+            </Group>
+            {p.structure && <Text className={styles.patternNote}><strong>How it is built:</strong> {p.structure}</Text>}
+            {p.reason && <Text className={styles.patternNote}><strong>Why:</strong> {p.reason}</Text>}
+            {shown?.ex && (
+              <Box className={styles.example}>
+                <Text className={styles.chuukese}>{shown.ex.chuukese}</Text>
+                <Text className={styles.exampleEnglish}>{shown.ex.english}</Text>
+                <Group gap={8} mt={2}>
+                  {shown.ex.citation && <Text className={styles.citation}>{shown.ex.citation}</Text>}
+                  {p.examples.filter((n) => example(n)).slice(0, 6).map((n, k) => (
+                    <button key={n} type="button" className={styles.link} onClick={() => onShow(n)}>
+                      {k === 0 ? 'see it below' : k + 1}
+                    </button>
+                  ))}
+                </Group>
+              </Box>
+            )}
+          </Box>
+        )
+      })}
+    </Box>
+  )
 }
 
 function DictionarySide({ word, dictionary }: { word: string; dictionary: DictionaryForQuery }) {
@@ -154,7 +247,10 @@ function WolSide({
                     <Group gap={4} mt={4} wrap="wrap">
                       <Text size="xs" c="dimmed">English used:</Text>
                       {sense.renderings.map((r) => (
-                        <Badge key={r} size="sm" variant="light" color="blue" tt="none" fw={500}>{r}</Badge>
+                        <Badge key={r.english} size="sm" variant="light" color="blue" tt="none" fw={500}
+                          title={spread(r.count, r.articles)}>
+                          {r.english}{r.count > 1 ? ` ×${r.count}` : ''}
+                        </Badge>
                       ))}
                     </Group>
                   )}
@@ -185,7 +281,7 @@ function WolSide({
             </Text>
           )}
           <Text size="xs" c="dimmed" mt={6}>
-            Worked out by Claude from {wol.sentences_read} sentence{wol.sentences_read === 1 ? '' : 's'} and
+            Worked out by Claude from {plural(wol.sentences_read, 'sentence')} in {plural(wol.articles_read, 'article')} and
             their published English — {confidence(wol.confidence_pct)}.
           </Text>
         </>
@@ -225,7 +321,7 @@ export default function WordMeaning({
           <Text size="sm" c="dimmed">
             {state.status === 'waiting'
               ? 'Waiting for the English of these sentences…'
-              : 'Reading the sentences to work out the meaning…'}
+              : 'Reading the sentences for the meaning and the translators’ patterns (about 20 seconds)…'}
           </Text>
         </Group>
       )}
@@ -247,6 +343,9 @@ export default function WordMeaning({
           </SimpleGrid>
           {state.data.wol && state.data.wol.senses.length > 0 && state.data.wol.comparison_note && (
             <Text size="sm" mt="sm" className={styles.note}>{state.data.wol.comparison_note}</Text>
+          )}
+          {state.data.wol && state.data.wol.senses.length > 0 && (
+            <Patterns wol={state.data.wol} example={example} onShow={onShow} />
           )}
           <Group justify="flex-end" mt={4}>
             <Button size="compact-xs" variant="subtle" color="gray" onClick={onRetry}>

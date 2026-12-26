@@ -131,7 +131,17 @@ type Mode = 'sentences' | 'verbs'
  *  the results, which is how the meaning names its examples. */
 function meaningItems(results: WolResult[]) {
   return results
-    .map((r, id) => ({ id, chuukese: r.text, english: r.english?.text || '', scope: r.english?.scope }))
+    .map((r, id) => ({
+      id,
+      chuukese: r.text,
+      english: r.english?.text || '',
+      scope: r.english?.scope,
+      // The English paragraph, so the sentence is read in its context.
+      paragraph: r.english?.sentences?.join(' ') || '',
+      title: r.title || '',
+      // Which article it is from: patterns are counted article by article.
+      article: r.docId || r.title || r.citation || '',
+    }))
     .filter((it) => it.english)
     .slice(0, 40)
 }

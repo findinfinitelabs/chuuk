@@ -110,6 +110,42 @@
   color: #293241;
 }
 
+/* How the translators use it: one block per repeated construction. */
+.patterns {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #EDF3F8;
+}
+
+.pattern + .pattern {
+  margin-top: 14px;
+}
+
+.patternChuukese {
+  font-family: Georgia, serif;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #293241;
+}
+
+.patternEnglish {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #376B9A;
+}
+
+.patternNote {
+  margin-top: 3px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #293241;
+}
+
+.patternNote strong {
+  font-weight: 600;
+  color: #6685A1;
+}
+
 /* The result a "see it below" link pointed at. */
 :global(.meaning-flash) {
   animation: meaningFlash 1.6s ease-out;

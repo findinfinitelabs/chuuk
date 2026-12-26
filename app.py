@@ -5907,9 +5907,11 @@ def api_wol_meaning():
     """What a searched word or phrase means: our dictionary's entry, and the
     meaning Claude reads off the wol.jw.org sentences and their English.
 
-    Takes {"query", "mode", "items": [{"id", "chuukese", "english", "scope"}, ...]}:
-    the result sentences that already have their English, "id" being each one's
-    place in the results, which is how the senses name their examples. Contacts neither
+    Takes {"query", "mode", "items": [{"id", "chuukese", "english", "scope",
+    "paragraph", "title", "article"}, ...]}: the result sentences that already
+    have their English, "id" being each one's place in the results, which is how
+    the senses and patterns name their examples. Each sentence is glossed word
+    by word from the dictionary here, so Claude sees how it is put together. Contacts neither
     wol.jw.org nor writes to the dictionary. Claude's answer is kept on the
     saved search and reused ("fresh": true asks again); the dictionary half is
     read new every time.
@@ -5949,14 +5951,30 @@ def api_wol_meaning():
             kept = doc.get("meaning") or {}
             # Worked out before the dictionary gained or lost its entry: the
             # comparison would be wrong, so ask again.
-            if kept.get("wol") and kept.get("had_entry") == has_entry:
+            if (
+                kept.get("wol")
+                and kept.get("had_entry") == has_entry
+                and kept["wol"].get("version") == word_meaning.VERSION
+            ):
                 out["wol"] = kept["wol"]
                 return jsonify(out), 200
     except Exception as e:
         app.logger.warning("wol meaning: could not read the saved search: %s", e)
 
     try:
-        out["wol"] = word_meaning.meaning_from_usage(query.strip("\"“”"), items[:60], dictionary)
+        pairs = word_meaning.usable_pairs(items[:60])
+        try:
+            known = _analyze_text("\n".join(p["chuukese"] for p in pairs))["dictionary"] if pairs else {}
+        except Exception as e:  # the sentences can still be read without glosses
+            app.logger.warning("wol meaning: gloss lookup failed: %s", e)
+            known = {}
+        for p in pairs:
+            p["id"] = p["index"]
+            p["glosses"] = [
+                [m.group(0), (known.get(m.group(0).lower()) or {}).get("english", "")]
+                for m in _WOL_WORD_RE.finditer(p["chuukese"])
+            ]
+        out["wol"] = word_meaning.meaning_from_usage(query.strip("\"“”"), pairs, dictionary)
     except word_meaning.Unavailable:
         out["error"] = "Claude is not set up on this server, so only the dictionary entry is shown"
     except anthropic.AuthenticationError:
