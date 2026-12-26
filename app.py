@@ -7555,7 +7555,83 @@ app.register_blueprint(_article_comments_blueprint(lambda: dict_db, login_requir
     _claude_error, _analyze_text, _comment_readings, _comment_examples))
 from src.api.learner import create_blueprint as _learner_blueprint  # noqa: E402
 
-app.register_blueprint(_learner_blueprint(lambda: dict_db, login_required, _cosmos_retry))
+def _my_word_counterpart(text: str, language: str = "auto") -> dict | None:
+    """The other language for a word or phrase someone adds to their own list.
+
+    The dictionary answers first: as a Chuukese headword (marks over letters
+    aside), then as an English meaning, which can have several Chuukese words
+    ("others"). What the dictionary does not hold is translated by Claude and
+    marked as such, so the person knows to check it. ``language`` ("en",
+    "chk" or "auto") says which language the text is in; "auto" tries
+    Chuukese first.
+    """
+    from src.core.entry_browser import chuukese as _row_chk
+    from src.core.entry_browser import english as _row_en
+    from src.core.word_links import fold as _fold_word
+
+    text = " ".join((text or "").split()).strip(" .?!\"“”")
+    if not text:
+        return None
+    known = _translation_help()
+
+    def as_chuukese(exact: bool):
+        rows = (known.words.get(_fold_word(text)) or []) if known is not None else []
+        if exact:
+            rows = [r for r in rows if _row_chk(r).strip().lower() == text.lower()]
+        if rows:
+            return {"chuukese": _row_chk(rows[0]).strip(), "english": _row_en(rows[0]).strip(), "source": "dictionary", "typed": "chk", "others": []}
+        return None
+
+    def as_english():
+        if known is None:
+            return None
+        meaning = re.sub(r"^(to|a|an|the) ", "", text.lower())
+        rows = known.meanings.get(meaning) or known.meanings.get(re.sub(r"(ing|ed|es|s)$", "", meaning)) or []
+        words = list(dict.fromkeys(_row_chk(r).strip() for r in rows if _row_chk(r).strip()))
+        if words:
+            return {"chuukese": words[0], "english": text, "source": "dictionary", "typed": "en", "others": words[1:6]}
+        return None
+
+    def as_phrase():
+        if " " not in text:
+            return None
+        try:  # a phrase the dictionary holds as one entry
+            held = _dictionary_for_query(text)
+            entry = held.get("phrase") or held.get("entry")
+            if entry and entry.get("english"):
+                return {"chuukese": text, "english": str(entry["english"]).strip(), "source": "dictionary", "typed": "chk", "others": []}
+        except Exception as e:  # the phrase can still be translated
+            app.logger.warning("my words: phrase lookup failed: %s", e)
+        return None
+
+    # "me" is English before it is Chuukese mé: a headword spelled exactly as
+    # typed wins, then an English meaning, then a headword with its marks left off.
+    if language == "chk":
+        steps = [lambda: as_chuukese(False), as_phrase]
+    elif language == "en":
+        steps = [as_english]
+    else:
+        steps = [lambda: as_chuukese(True), as_english, lambda: as_chuukese(False), as_phrase]
+    for step in steps:
+        found = step()
+        if found:
+            return found
+    # Not in the dictionary: translate it.
+    try:
+        if language == "auto":
+            language, other = claude_translator.counterpart(text, known)
+        else:
+            other = claude_translator.translate(text, "chk_to_en" if language == "chk" else "en_to_chk", known).strip()
+    except Exception as e:
+        _claude_error(e)
+        return None
+    if not other or len(other) > 300 or _fold_word(other) == _fold_word(text):
+        return None
+    pair = (text, other) if language == "chk" else (other, text)
+    return {"chuukese": pair[0], "english": pair[1], "source": "claude", "typed": language, "others": []}
+
+
+app.register_blueprint(_learner_blueprint(lambda: dict_db, login_required, _cosmos_retry, counterpart=_my_word_counterpart))
 from src.api.talks import create_blueprint as _talks_blueprint  # noqa: E402
 from src.api.verbs import create_blueprint as _verbs_blueprint  # noqa: E402
 

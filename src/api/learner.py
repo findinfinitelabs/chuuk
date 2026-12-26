@@ -11,7 +11,13 @@ Practice cards: a real sentence with one word left out. Answering a card moves
 it between boxes (Leitner): right, and it comes back after a longer wait;
 wrong, and it comes back tomorrow. Nothing here contacts wol.jw.org or Claude.
 
-Both are kept in the ``user_library`` collection, as kinds "phrase" and "card"
+My words: a person's own word list. They type (or say) a word in either
+language, the other language is found for them, and each word becomes a
+flashcard on the same boxes. A day-by-day tally of what they added and
+reviewed gives their progress and streak.
+
+All are kept in the ``user_library`` collection, as kinds "phrase", "card",
+"word" and "progress"
 beside the links to saved searches and analyses: the shared-throughput
 database is at its limit of 25 collections and refuses new ones. ``item_id``
 is a hash of the folded text, so the collection's unique index on (user_email,
@@ -21,6 +27,7 @@ kind, item_id) keeps one of each per person.
 from __future__ import annotations
 
 import hashlib
+import re
 from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, jsonify, request
@@ -30,6 +37,14 @@ from src.core.word_evidence import plain
 
 PHRASES = "phrase"
 CARDS = "card"
+WORDS = "word"
+PROGRESS = "progress"
+MAX_WORDS = 2000
+# A word counts as learned once it has been right this many times in a row.
+LEARNED_BOX = 3
+DAYS_KEPT = 120
+DAYS_SHOWN = 14
+_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MAX_PHRASES = 500
 MAX_CARDS = 2000
 DUE_BATCH = 20
@@ -54,7 +69,58 @@ def _text(data: dict, key: str, limit: int) -> str:
     return " ".join(str(data.get(key) or "").split())[:limit]
 
 
-def create_blueprint(get_db, login_required, cosmos_retry, now=lambda: datetime.now(timezone.utc)):
+def streak(days: dict, today: str) -> int:
+    """Days in a row, up to today, on which something was added or reviewed.
+    A day not yet touched today does not break a streak that reached yesterday."""
+    def active(day: str) -> bool:
+        d = days.get(day) or {}
+        return bool(d.get("reviews") or d.get("added"))
+
+    at = datetime.strptime(today, "%Y-%m-%d")
+    if not active(today):
+        at -= timedelta(days=1)
+    count = 0
+    while active(at.strftime("%Y-%m-%d")):
+        count += 1
+        at -= timedelta(days=1)
+    return count
+
+
+MAX_IMPORT = 600
+_SPLIT = re.compile(r"\t+|\s+[-–—=]\s+|\s*[,;]\s+")
+
+
+def parse_list(text: str, chuukese_first: bool = True) -> list[tuple[str, str]]:
+    """(chuukese, english) for each line of a pasted list that has two sides.
+    A tab divides the sides when the line has one; otherwise the first " - ",
+    " = " or comma does."""
+    out: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for line in text.splitlines()[: MAX_IMPORT * 2]:
+        line = line.strip()
+        if not line:
+            continue
+        parts = line.split("\t", 1) if "\t" in line else _SPLIT.split(line, maxsplit=1)
+        if len(parts) != 2:
+            continue
+        a, b = (" ".join(part.split())[:300] for part in parts)
+        if not a or not b:
+            continue
+        chuukese, english = (a, b) if chuukese_first else (b, a)
+        chuukese = chuukese[:200]
+        if fold(chuukese) in seen:
+            continue
+        seen.add(fold(chuukese))
+        out.append((chuukese, english))
+        if len(out) >= MAX_IMPORT:
+            break
+    return out
+
+
+def create_blueprint(get_db, login_required, cosmos_retry, now=lambda: datetime.now(timezone.utc), counterpart=None):
+    """``counterpart(text, language)`` finds the other language for a word a
+    person adds to their list: {"chuukese", "english", "source", "others"} or
+    None when nothing was found. ``language`` is "auto", "en" or "chk"."""
     bp = Blueprint("learner", __name__)
 
     def col(kind: str):
@@ -178,6 +244,7 @@ def create_blueprint(get_db, login_required, cosmos_retry, now=lambda: datetime.
             }
             cosmos_retry(lambda: c.update_one({"_id": held["_id"], "user_email": email}, {"$set": change}))
             held.update(change)
+            tally(c, email, today(data), reviews=1, right=1 if correct else 0)
             return jsonify({"card": card(held)})
         if cosmos_retry(lambda: c.count_documents({"user_email": email, "kind": CARDS})) >= MAX_CARDS:
             return jsonify({"error": f"You have {MAX_CARDS} practice cards, which is the most that are kept."}), 400
@@ -199,6 +266,234 @@ def create_blueprint(get_db, login_required, cosmos_retry, now=lambda: datetime.
             "updated_at": moment,
         }
         doc["_id"] = cosmos_retry(lambda: c.insert_one(doc)).inserted_id
+        tally(c, email, today(data), reviews=1, right=1 if correct else 0)
         return jsonify({"card": card(doc)}), 201
+
+    # ── Progress ─────────────────────────────────────────────────────────────
+
+    def today(data) -> str:
+        """The person's own date when they send a believable one (their day is
+        not the server's), else today in UTC."""
+        moment = now()
+        asked = str((data or {}).get("day") or "")
+        if _DAY.match(asked):
+            try:
+                given = datetime.strptime(asked, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+                if abs((given - moment).total_seconds()) <= 36 * 3600:
+                    return asked
+            except ValueError:
+                pass
+        return moment.strftime("%Y-%m-%d")
+
+    def days_of(c, email) -> dict:
+        doc = cosmos_retry(lambda: c.find_one({"user_email": email, "kind": PROGRESS, "item_id": "days"}))
+        return dict((doc or {}).get("days") or {})
+
+    def tally(c, email, day: str, reviews: int = 0, right: int = 0, added: int = 0) -> None:
+        """Count something done on a day. Progress is a nicety: failing to
+        count never fails the answer or the word being saved."""
+        try:
+            days = days_of(c, email)
+            entry = dict(days.get(day) or {})
+            for key, more in (("reviews", reviews), ("right", right), ("added", added)):
+                entry[key] = int(entry.get(key) or 0) + more
+            days[day] = entry
+            for old in sorted(days)[:-DAYS_KEPT]:
+                del days[old]
+            query = {"user_email": email, "kind": PROGRESS, "item_id": "days"}
+            if cosmos_retry(lambda: c.find_one(query)):
+                cosmos_retry(lambda: c.update_one(query, {"$set": {"days": days, "updated_at": now()}}))
+            else:
+                cosmos_retry(lambda: c.insert_one({**query, "days": days, "created_at": now(), "updated_at": now()}))
+        except Exception:  # noqa: BLE001
+            pass
+
+    def progress(c, email, docs: list[dict], day: str) -> dict:
+        days = days_of(c, email)
+        moment = now()
+        at = datetime.strptime(day, "%Y-%m-%d")
+        shown = [(at - timedelta(days=n)).strftime("%Y-%m-%d") for n in range(DAYS_SHOWN - 1, -1, -1)]
+        return {
+            "total": len(docs),
+            "learned": sum(1 for d in docs if int(d.get("box") or 0) >= LEARNED_BOX),
+            "due": sum(1 for d in docs if (aware(d.get("due")) or moment) <= moment),
+            "streak": streak(days, day),
+            "reviews": sum(int(v.get("reviews") or 0) for v in days.values()),
+            "days": [{"day": d, **{k: int((days.get(d) or {}).get(k) or 0) for k in ("reviews", "right", "added")}} for d in shown],
+        }
+
+    # ── My words ─────────────────────────────────────────────────────────────
+
+    def word(doc: dict) -> dict:
+        out = {k: doc.get(k, "") for k in ("chuukese", "english", "source", "typed")}
+        return {
+            "id": str(doc["_id"]),
+            **out,
+            "others": list(doc.get("others") or []),
+            "box": int(doc.get("box") or 0),
+            "seen": int(doc.get("seen") or 0),
+            "right": int(doc.get("right") or 0),
+            "due": iso(aware(doc.get("due"))),
+            "created_at": iso(aware(doc.get("created_at"))),
+        }
+
+    def my_words(c, email) -> list[dict]:
+        docs = cosmos_retry(lambda: list(c.find({"user_email": email, "kind": WORDS})))
+        docs.sort(key=lambda d: aware(d.get("created_at")) or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
+        return docs
+
+    @bp.route("/api/my-words", methods=["GET"])
+    @login_required
+    def words_list():
+        c, email = col(WORDS), _lib.current_email()
+        if c is None or not email:
+            return jsonify({"words": [], "progress": None})
+        docs = my_words(c, email)
+        return jsonify({"words": [word(d) for d in docs], "progress": progress(c, email, docs, today(request.args))})
+
+    @bp.route("/api/my-words", methods=["POST"])
+    @login_required
+    def words_add():
+        """Add a word to my list. With only "text", the other language is
+        found (dictionary first, then a translation); with "chuukese" and
+        "english" both given, they are kept as they are."""
+        data = request.get_json(silent=True) or {}
+        c, email = col(WORDS), _lib.current_email()
+        if c is None or not email:
+            return jsonify({"error": "Database unavailable"}), 503
+        chuukese, english = _text(data, "chuukese", 200), _text(data, "english", 300)
+        found = {"chuukese": chuukese, "english": english, "source": "mine", "others": [], "typed": ""}
+        if not (chuukese and english):
+            text = _text(data, "text", 200)
+            if not text:
+                return jsonify({"error": "Type a word or phrase in English or Chuukese"}), 400
+            language = data.get("language") if data.get("language") in ("en", "chk") else "auto"
+            if counterpart is None:
+                return jsonify({"error": "Words cannot be looked up on this server"}), 503
+            found = counterpart(text, language)
+            if not found or not found.get("chuukese") or not found.get("english"):
+                return jsonify({"error": f"Nothing was found for “{text}”. Try another spelling, or say which language it is."}), 404
+        key = item_id(fold(found["chuukese"]))
+        held = cosmos_retry(lambda: c.find_one({"user_email": email, "kind": WORDS, "item_id": key}))
+        if held:
+            return jsonify({"word": word(held), "already": True})
+        if cosmos_retry(lambda: c.count_documents({"user_email": email, "kind": WORDS})) >= MAX_WORDS:
+            return jsonify({"error": f"Your list holds {MAX_WORDS} words. Remove one to add another."}), 400
+        moment = now()
+        doc = {
+            "user_email": email,
+            "kind": WORDS,
+            "item_id": key,
+            "chuukese": str(found["chuukese"])[:200],
+            "english": str(found["english"])[:300],
+            "source": str(found.get("source") or "mine")[:40],
+            "typed": str(found.get("typed") or "")[:10],
+            "others": [str(o)[:200] for o in (found.get("others") or [])][:6],
+            "box": 0,
+            "due": moment,  # a new word is ready to practise straight away
+            "seen": 0,
+            "right": 0,
+            "created_at": moment,
+            "updated_at": moment,
+        }
+        doc["_id"] = cosmos_retry(lambda: c.insert_one(doc)).inserted_id
+        tally(c, email, today(data), added=1)
+        return jsonify({"word": word(doc)}), 201
+
+    @bp.route("/api/my-words/import", methods=["POST"])
+    @login_required
+    def words_import():
+        """Add a pasted list to my words: one pair a line, the two sides
+        separated by a tab (how a flashcard set is exported), or by " - ",
+        " = " or a comma. "first" says which side comes first: "chk" or "en".
+        The pairs are kept as given, for this person only."""
+        data = request.get_json(silent=True) or {}
+        c, email = col(WORDS), _lib.current_email()
+        if c is None or not email:
+            return jsonify({"error": "Database unavailable"}), 503
+        pairs = parse_list(str(data.get("text") or ""), chuukese_first=data.get("first") != "en")
+        if not pairs:
+            return jsonify({"error": "No pairs were found. Put one pair on each line, with a tab or “ - ” between the two languages."}), 400
+        have = {d.get("item_id") for d in cosmos_retry(lambda: list(c.find({"user_email": email, "kind": WORDS})))}
+        moment = now()
+        added = skipped = 0
+        for chuukese, english in pairs:
+            key = item_id(fold(chuukese))
+            if key in have:
+                skipped += 1
+                continue
+            if len(have) >= MAX_WORDS:
+                break
+            doc = {
+                "user_email": email, "kind": WORDS, "item_id": key, "chuukese": chuukese, "english": english,
+                "source": "list", "typed": "", "others": [], "box": 0, "due": moment, "seen": 0, "right": 0,
+                "created_at": moment, "updated_at": moment,
+            }
+            cosmos_retry(lambda doc=doc: c.insert_one(doc))
+            have.add(key)
+            added += 1
+        if added:
+            tally(c, email, today(data), added=added)
+        return jsonify({"added": added, "already": skipped, "left_out": len(pairs) - added - skipped})
+
+    @bp.route("/api/my-words/<word_id>", methods=["PATCH"])
+    @login_required
+    def words_edit(word_id):
+        """Correct either side of one of my words."""
+        data = request.get_json(silent=True) or {}
+        oid, c, email = object_id(word_id), col(WORDS), _lib.current_email()
+        if not oid or c is None or not email:
+            return jsonify({"error": "Not found"}), 404
+        held = cosmos_retry(lambda: c.find_one({"_id": oid, "user_email": email, "kind": WORDS}))
+        if not held:
+            return jsonify({"error": "Not found"}), 404
+        chuukese = _text(data, "chuukese", 200) or held.get("chuukese", "")
+        english = _text(data, "english", 300) or held.get("english", "")
+        key = item_id(fold(chuukese))
+        if key != held.get("item_id"):
+            clash = cosmos_retry(lambda: c.find_one({"user_email": email, "kind": WORDS, "item_id": key}))
+            if clash:
+                return jsonify({"error": f"“{chuukese}” is already in your list"}), 409
+        change = {"chuukese": chuukese, "english": english, "item_id": key, "updated_at": now()}
+        if chuukese != held.get("chuukese") or english != held.get("english"):
+            change["source"] = "mine"
+        cosmos_retry(lambda: c.update_one({"_id": oid, "user_email": email}, {"$set": change}))
+        held.update(change)
+        return jsonify({"word": word(held)})
+
+    @bp.route("/api/my-words/<word_id>", methods=["DELETE"])
+    @login_required
+    def words_delete(word_id):
+        oid, c, email = object_id(word_id), col(WORDS), _lib.current_email()
+        if not oid or c is None or not email:
+            return jsonify({"error": "Not found"}), 404
+        gone = cosmos_retry(lambda: c.delete_one({"_id": oid, "user_email": email, "kind": WORDS})).deleted_count
+        return (jsonify({"success": True}), 200) if gone else (jsonify({"error": "Not found"}), 404)
+
+    @bp.route("/api/my-words/<word_id>/answer", methods=["POST"])
+    @login_required
+    def words_answer(word_id):
+        """Record whether I knew a word; it moves between the same boxes as the cards."""
+        data = request.get_json(silent=True) or {}
+        oid, c, email = object_id(word_id), col(WORDS), _lib.current_email()
+        if not oid or c is None or not email:
+            return jsonify({"error": "Not found"}), 404
+        held = cosmos_retry(lambda: c.find_one({"_id": oid, "user_email": email, "kind": WORDS}))
+        if not held:
+            return jsonify({"error": "Not found"}), 404
+        correct = bool(data.get("correct"))
+        moment = now()
+        box = next_box(int(held.get("box") or 0), correct)
+        change = {
+            "box": box,
+            "due": moment + timedelta(days=INTERVALS[box]),
+            "seen": int(held.get("seen") or 0) + 1,
+            "right": int(held.get("right") or 0) + (1 if correct else 0),
+            "updated_at": moment,
+        }
+        cosmos_retry(lambda: c.update_one({"_id": oid, "user_email": email}, {"$set": change}))
+        held.update(change)
+        tally(c, email, today(data), reviews=1, right=1 if correct else 0)
+        return jsonify({"word": word(held)})
 
     return bp

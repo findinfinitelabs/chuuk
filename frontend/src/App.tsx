@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import { AppShell, NavLink, Title, Group, MantineProvider, Burger, Menu, Button, Avatar, Text, Container, Alert } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { Notifications } from '@mantine/notifications'
-import { IconHome, IconSearch, IconBooks, IconDatabase, IconLanguage, IconPuzzle, IconMessages, IconPresentation, IconLogout, IconUser, IconLock, IconFileText, IconWorld, IconBrain, IconQuote, IconChecklist, IconAbc, IconBook, IconChartBar, IconHelp } from '@tabler/icons-react'
+import { IconHome, IconSearch, IconBooks, IconDatabase, IconLanguage, IconPuzzle, IconMessages, IconPresentation, IconLogout, IconUser, IconLock, IconFileText, IconWorld, IconBrain, IconQuote, IconChecklist, IconAbc, IconBook, IconChartBar, IconHelp, IconCards } from '@tabler/icons-react'
 import axios from 'axios'
 import Home from './pages/Home'
 import Lookup from './pages/Lookup'
@@ -35,6 +35,7 @@ import WhatsNewOnUpdate from './components/WhatsNew'
 import Conversation from './pages/Conversation'
 import TalkBuilder from './pages/Talk'
 import Scripture from './pages/Scripture'
+import MyWords from './pages/MyWords'
 import { PageTour } from './components/PageTour'
 import { TOURS } from './components/tours'
 import ReleaseNotes from './pages/ReleaseNotes'
@@ -65,6 +66,12 @@ const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
       { label: 'Sentence Analysis', to: '/sentences', permission: 'sentences', Icon: IconFileText },
       { label: 'Translation Game', to: '/game', permission: 'game', Icon: IconPuzzle },
       { label: 'Watchtower Library', to: '/wol-search', permission: 'lookup', Icon: IconQuote },
+    ],
+  },
+  {
+    title: 'Learning',
+    items: [
+      { label: 'My Words', to: '/my-words', permission: 'lookup', Icon: IconCards },
     ],
   },
   {
@@ -356,6 +363,7 @@ function App() {
               <Route path="/article-analysis" element={hasPermission('sentences') ? <ArticleAnalysis /> : <AccessDenied />} />
               <Route path="/verbs" element={hasPermission('sentences') ? <Verbs /> : <AccessDenied />} />
               <Route path="/verb-lookup" element={hasPermission('sentences') ? <VerbLookup /> : <AccessDenied />} />
+              <Route path="/my-words" element={hasPermission('lookup') ? <MyWords /> : <AccessDenied />} />
               <Route path="/scripture" element={hasPermission('lookup') ? <Scripture /> : <AccessDenied />} />
               <Route path="/wol-search" element={hasPermission('lookup') ? <WolSearch /> : <AccessDenied />} />
               <Route path="/translate" element={hasPermission('translate') ? <Translate /> : <AccessDenied />} />

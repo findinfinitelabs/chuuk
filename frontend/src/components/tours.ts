@@ -25,7 +25,7 @@ export const TOURS: Record<string, Tour> = {
     page: 'Home',
     steps: [
       { title: 'Welcome', body: 'This site helps you read, study and speak Chuukese. Each page has a short guide like this one that points at the parts of the page and says what they do.' },
-      { target: 'nav', title: 'The menu', body: 'Pages are grouped by what they are for. Analysis is for studying text, Ministry for preparing conversations and talks, and Search for looking something up or translating it.' },
+      { target: 'nav', title: 'The menu', body: 'Pages are grouped by what they are for. Analysis is for studying text, Learning for your own word list and flashcards, Ministry for preparing conversations and talks, and Search for looking something up or translating it.' },
       { target: 'home-start', title: 'Two quick ways in', body: 'Go straight to the translator, or look up a word or phrase in the dictionary.' },
       HELP,
     ],
@@ -103,6 +103,17 @@ export const TOURS: Record<string, Tour> = {
       { title: 'Meaning, and how the translators use it', body: 'Above the results you see what the word means from how it is used, beside what our dictionary says. How the translators use it lists the constructions it appears in, with alternatives you can use in a talk. The results then show a few scriptures and paragraphs in full, with links to the rest.' },
       { target: 'wol-learner', title: 'Keep and practise', body: 'My phrases holds the phrases you saved. Review cards due opens fill-in-the-blank practice on sentences you have studied.' },
       { target: 'history', title: 'Saved searches', body: 'Earlier searches are kept here and open without contacting wol.jw.org.' },
+      HELP,
+    ],
+  },
+  '/my-words': {
+    page: 'My Words',
+    steps: [
+      { target: 'mywords-add', title: 'Add a word you want to learn', body: 'Type a word or phrase in English or Chuukese and press Add. The other language is found in the dictionary, or translated when the dictionary does not have it. The microphone takes a spoken English word.' },
+      { target: 'mywords-review', title: 'Review what is due', body: 'Each word is a flashcard. Say the answer to yourself, show it, and say whether you knew it. A word you knew comes back after a longer wait each time; one you did not comes back tomorrow.' },
+      { target: 'mywords-progress', title: 'Your progress', body: 'How many words you have, how many you have learned, how many are due, and how many days in a row you have added or reviewed something.' },
+      { target: 'mywords-import', title: 'Bring in a list', body: 'Paste a list of pairs, such as a flashcard set you exported, to add many words at once.' },
+      { target: 'mywords-list', title: 'Your list', body: 'Every word with how well you know it and when it comes back. Use the pencil to correct a word and the bin to remove it.' },
       HELP,
     ],
   },
