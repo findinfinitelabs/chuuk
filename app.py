@@ -7077,6 +7077,53 @@ def article_literal_sentences():
         return jsonify({"error": str(e)}), 502
 
 
+@app.route("/api/article-analysis/summaries", methods=["POST"])
+@login_required
+def article_paragraph_summaries():
+    """What each paragraph says, in a sentence or two, written by Claude (see
+    paragraph_summary). The page keeps them with the saved analysis, so an
+    article is summarized once.
+
+    Body: {"paragraphs": [{"index", "chuukese", "english"}]}
+    Returns: {"summaries": [{"index", "summary"}]} in the same order.
+    """
+    import anthropic
+
+    from src.core import paragraph_summary
+
+    data = request.get_json(silent=True) or {}
+    items = []
+    for raw in (data.get("paragraphs") or [])[: paragraph_summary.MAX_PARAGRAPHS]:
+        chuukese = str((raw or {}).get("chuukese") or "").strip()
+        if not chuukese:
+            return jsonify({"error": "Every paragraph needs its Chuukese text"}), 400
+        items.append(
+            {
+                "index": raw.get("index"),
+                "chuukese": chuukese[: paragraph_summary.MAX_CHARS],
+                "english": str(raw.get("english") or "").strip()[: paragraph_summary.MAX_CHARS],
+            }
+        )
+    if not items:
+        return jsonify({"summaries": []})
+    try:
+        summaries = paragraph_summary.summarize(items)
+        return jsonify({"summaries": [{"index": item["index"], "summary": text} for item, text in zip(items, summaries)]})
+    except paragraph_summary.Unavailable:
+        return jsonify({"error": "Summaries need ANTHROPIC_API_KEY to be set on the server"}), 503
+    except anthropic.AuthenticationError:
+        return jsonify({"error": "The Anthropic API key was rejected"}), 503
+    except anthropic.RateLimitError:
+        return jsonify({"error": "Claude is rate limited; try again shortly"}), 429
+    except anthropic.APIStatusError as e:
+        app.logger.warning("paragraph summaries: %s", e)
+        return jsonify({"error": f"Claude request failed ({e.status_code})"}), 502
+    except anthropic.APIConnectionError:
+        return jsonify({"error": "Could not reach Claude"}), 502
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 502
+
+
 def _freshen_definitions(blocks: list[dict]) -> None:
     """Today's definitions for a saved analysis, from memory; left as saved while the rows load."""
     try:

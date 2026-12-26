@@ -216,3 +216,64 @@
     margin-left: 8px;
   }
 }
+
+/* Article Analysis: a question and its paragraphs fold away behind this row */
+.foldHead {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+}
+
+.foldHead:hover {
+  background: #EDF3F8;
+}
+
+.foldHead:focus-visible {
+  outline: 2px solid #376B9A;
+  outline-offset: 2px;
+}
+
+.foldChevron {
+  flex-shrink: 0;
+  color: #6685A1;
+}
+
+/* What is left of a folded group: the question and a summary of each paragraph */
+.folded {
+  margin-left: 26px;
+  padding: 2px 0 6px 14px;
+  border-left: 3px solid #B7C3CE;
+}
+
+.foldedQuestion {
+  color: #293241;
+  line-height: 1.5;
+}
+
+.summaryMark {
+  flex-shrink: 0;
+  min-width: 2.6rem;
+  font-weight: 700;
+  color: #376B9A;
+  white-space: nowrap;
+}
+
+/* An open group shows each paragraph as the publication prints it */
+.fullParagraph {
+  color: #293241;
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+/* …with its summary set off underneath */
+.summary {
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: #EDF3F8;
+}
+
+@media (max-width: 600px) {
+  .folded {
+    margin-left: 8px;
+  }
+}

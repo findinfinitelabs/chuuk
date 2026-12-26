@@ -2,6 +2,34 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version. Every new entry also has features: one per change a person can use, with page (its name in the menu), path (where it opens), title (what changed), how (how it works) and example (goal, then steps to try it). The What's new window shows them the first time the site opens after the release.",
   "releases": [
     {
+      "version": "1.0.0.37",
+      "date": "2026-12-26",
+      "title": "Article Analysis: questions fold away, with a summary of each paragraph",
+      "notes": [
+        "Article Analysis now opens an article folded. Each study question is one row, Question 1, Question 2 and so on, and under it you see a short summary of each of its paragraphs and then the question itself. Press the row to open it, and again to fold it. Expand all and Collapse all are at the top of the article.",
+        "An open question shows, from the top: each paragraph in full, exactly as the Chuukese publication prints it, with a meaning on every word as you hover; the paragraph's summary under it; the question; and then everything that was there before, sentence by sentence with the word-by-word line, the reading, the English from wol.jw.org, and your comments.",
+        "The summaries are one sentence a paragraph, two at the most, and only report what the paragraph says. They are written by Claude from the paragraph and its published English after an article is analyzed, and kept with the saved analysis, so an article is summarized once. An article saved before today gets its summaries the first time it is opened; this takes a few seconds and does not contact wol.jw.org.",
+        "A paragraph that has no study question folds on its own, with its summary showing. Headings, the introduction, review questions and the supplementary section are not folded."
+      ],
+      "features": [
+        {
+          "page": "Article Analysis",
+          "path": "/article-analysis",
+          "title": "Read an article by its questions and summaries, and open what you want to study",
+          "how": "Open an article from the list on the left, or analyze a new one. The article appears folded: each question row shows the summary of its paragraphs and the question. Read down the page to follow the whole article in a minute or two. Press a question row to open it; the paragraphs appear in full at the top, with a meaning on each word as you hover, then the sentence-by-sentence study below. Press the row again to fold it, or use Expand all and Collapse all.",
+          "example": {
+            "goal": "Review the first study question of an article and read its paragraph in Chuukese.",
+            "steps": [
+              "Open Article Analysis and choose a saved Watchtower study article.",
+              "Under Question 1, read the summary of the paragraph and the question beneath it.",
+              "Press the Question 1 row. The paragraph appears in full; hover a word to see its meaning.",
+              "Scroll down in the open question for each sentence word by word, then press the row again to fold it."
+            ]
+          }
+        }
+      ]
+    },
+    {
       "version": "1.0.0.36",
       "date": "2026-12-26",
       "title": "The left menu is grouped into sections",
