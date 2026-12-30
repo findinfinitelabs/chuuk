@@ -2,6 +2,33 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version. Every new entry also has features: one per change a person can use, with page (its name in the menu), path (where it opens), title (what changed), how (how it works) and example (goal, then steps to try it). The What's new window shows them the first time the site opens after the release.",
   "releases": [
     {
+      "version": "1.0.0.44",
+      "date": "2026-12-30",
+      "title": "Translation Game: add a word the dictionary does not hold, with a suggested definition",
+      "notes": [
+        "In the Match Words window, the words of the sentence that the dictionary does not hold are listed under the Chuukese words. Press one to add it: its English, grammar and definition.",
+        "A suggestion is worked out from the two sentences you are matching, so the English and the definition are filled in for you to check. Nothing is saved until you press Add to dictionary; Suggest again asks for another.",
+        "Words that are in the dictionary without a definition are listed too, so a word added earlier with only its English can be given one."
+      ],
+      "features": [
+        {
+          "page": "Translation Game",
+          "path": "/game",
+          "title": "Add a missing word while matching",
+          "how": "In the Match Words window, look under the Chuukese words for Not in the dictionary. Press a word: its English, grammar and a definition are suggested from the two sentences. Correct them and press Add to dictionary. The word is saved at once and shows as known from then on.",
+          "example": {
+            "goal": "Give a word of the sentence a definition without leaving the game.",
+            "steps": [
+              "Open an article in the Translation Game and match an English sentence to its Chuukese.",
+              "In the Match Words window, press a word listed under Not in the dictionary.",
+              "Read the suggested English and definition and change what is wrong.",
+              "Press Add to dictionary, then finish matching the sentence."
+            ]
+          }
+        }
+      ]
+    },
+    {
       "version": "1.0.0.43",
       "date": "2026-12-30",
       "title": "Article Analysis knows the words the dictionary holds, and adds the missing ones after you confirm",

@@ -5228,6 +5228,31 @@ def api_save_word_pairs():
         return jsonify({"error": str(e)}), 500
 
 
+@app.route("/api/dictionary/suggest-definition", methods=["POST"])
+@login_required
+def api_suggest_definition():
+    """A proposed English, grammar and definition for a word the dictionary
+    does not define, worked out by Claude from the sentence it is used in and
+    that sentence's English. Nothing is saved: the person confirms it.
+
+    Body: {"word", "chuukese_sentence", "english_sentence", "english"?}
+    """
+    data = request.get_json(silent=True) or {}
+    word = _clean_headword(str(data.get("word") or ""))[:200]
+    if not word:
+        return jsonify({"error": "No word given"}), 400
+    try:
+        return jsonify({"word": word, **claude_translator.define_word(
+            word,
+            str(data.get("chuukese_sentence") or "")[:2000],
+            str(data.get("english_sentence") or "")[:2000],
+            str(data.get("english") or "")[:200],
+            _translation_help(),
+        )})
+    except Exception as e:
+        return jsonify({"error": _claude_error(e).replace("translate this", "suggest a definition")}), 502
+
+
 @app.route("/api/brochures/stats", methods=["GET"])
 def api_get_brochure_stats():
     """API: Get user statistics for the translation game"""

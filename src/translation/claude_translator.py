@@ -188,6 +188,43 @@ def word_glosses(words: list[str], sentence: str = "", english_sentence: str = "
     return [g.strip() for g in got]
 
 
+GRAMMAR = ("verb", "noun", "adjective", "adverb", "pronoun", "preposition", "conjunction", "particle", "auxiliary", "classifier", "demonstrative", "interrogative", "phrase")
+
+DEFINE_SYSTEM = f"""You help build a Chuukese-English dictionary. You are given a Chuukese word or phrase that the dictionary does not define, the Chuukese sentence it is used in and the published English of that sentence, and sometimes dictionary entries of the other words and the English a person already chose for it.
+
+Say what the word means as it is used here, working it out from the English sentence and the words around it:
+- "english": its English translation, one to three short equivalents separated by commas, the way a dictionary lists them. When a person already chose the English, keep to it unless it is plainly wrong.
+- "grammar": one of {", ".join(GRAMMAR)}.
+- "definition": one plain line that defines the word the way a learner's dictionary would. It must stand by itself: do not mention the sentence, the article or the people in it, and use no quote marks and no "/". A name of a person or place is defined as that ("A man's name in the Bible.").
+
+Use only what the sentence, its English and the entries show. Leave a field empty ("") when you cannot tell."""
+
+
+class _Definition(BaseModel):
+    english: str
+    grammar: str
+    definition: str
+
+
+def define_word(word: str, sentence: str = "", english_sentence: str = "", english: str = "", known: Knowledge | None = None) -> dict:
+    """A proposed entry for ``word`` from the sentence it is used in: ``{"english", "grammar", "definition"}``.
+    Nothing is saved; a person confirms it."""
+    help_ = context(sentence or word, 0, known) if known else ""
+    content = "\n\n".join(filter(None, [
+        help_, f"Word: {word}", sentence and f"Chuukese sentence: {sentence}", english_sentence and f"Its English: {english_sentence}",
+        english and f"English a person chose for the word: {english}",
+    ]))
+    reply = _client().messages.parse(
+        model=MODEL, max_tokens=2000, system=DEFINE_SYSTEM,
+        messages=[{"role": "user", "content": content}], output_format=_Definition,
+    )
+    got = reply.parsed_output
+    if got is None:
+        raise ValueError("Claude returned no definition")
+    grammar = got.grammar.strip().lower()
+    return {"english": got.english.strip(), "grammar": grammar if grammar in GRAMMAR else "", "definition": got.definition.strip()}
+
+
 class _Line(BaseModel):
     number: int
     chuukese: str
