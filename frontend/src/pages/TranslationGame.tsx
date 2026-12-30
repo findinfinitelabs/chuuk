@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { Card, Title, Text, Button, Group, Stack, Badge, Alert, ScrollArea, Paper, Textarea, Modal, TextInput, ActionIcon, CopyButton, Tooltip, Divider, Loader, Tabs, Switch, Box, NavLink as MantineNavLink } from '@mantine/core'
-import { IconTrophy, IconTarget, IconRefresh, IconCheck, IconX, IconWorld, IconCopy, IconLink, IconUnlink, IconPencil, IconEye, IconEdit, IconHistory, IconTrash } from '@tabler/icons-react'
+import { IconTrophy, IconTarget, IconRefresh, IconCheck, IconX, IconWorld, IconCopy, IconLink, IconUnlink, IconPencil, IconEye, IconEdit, IconHistory, IconTrash, IconPlus } from '@tabler/icons-react'
 import MarkdownIt from 'markdown-it'
 import { notifications } from '@mantine/notifications'
 import axios from 'axios'
 import './TranslationGame.css'
 import GameRewards from '../components/GameRewards'
+import AddGameWordModal from '../components/AddGameWordModal'
+import type { AddedWord, WordToAdd } from '../components/AddGameWordModal'
 import { GlossedWords, GlossCard, GlossLegend } from '../components/GlossedText'
 import { findPhraseSpans, glossStatus, GLOSS_COLOR, phraseGloss, spanIndex } from '../components/glossUtils'
 import type { PhraseMap } from '../components/glossUtils'
@@ -465,6 +467,8 @@ function TranslationGame() {
   const [wordSuggestions, setWordSuggestions] = useState<Record<string, WordSuggestion>>({})
   const [loadingSuggestions, setLoadingSuggestions] = useState(false)
   const [showEditTexts, setShowEditTexts] = useState(false)
+  /** The word being added to the dictionary from the Match Words window. */
+  const [addWord, setAddWord] = useState<WordToAdd | null>(null)
   /** Set once the user links or unlinks a pair, so a late lookup result does
    *  not overwrite their work with fresh proposals. */
   const pairsTouched = useRef(false)
@@ -918,6 +922,42 @@ function TranslationGame() {
     }
   }
 
+  /** Open the Add window for a word the dictionary does not hold, starting
+   *  from the English it is linked to here, or the model's gloss. */
+  const openAddWord = (word: string) => {
+    const key = word.toLowerCase()
+    const pair = wordPairs.find(p => p.chuukeseWords.length === 1 && tokenKey(p.chuukeseWords[0]) === key)
+    const sugg = wordSuggestions[key]
+    const entry = dictionary[key]
+    setAddWord({
+      word,
+      known: !!entry,
+      english: entry?.english || (pair ? pair.englishWords.join(' ') : sugg?.suggested_translation || ''),
+      grammar: entry?.grammar || pair?.grammar || sugg?.grammar_suggestion || 'noun',
+    })
+  }
+
+  /** Save the confirmed word now, so it is in the dictionary whether or not
+   *  the sentence match is confirmed afterwards. */
+  const saveAddedWord = async (entry: AddedWord) => {
+    const res = await axios.post('/api/brochures/match/words', {
+      word_pairs: [{ chuukese: entry.word, english: entry.english, grammar: entry.grammar, description: entry.definition }],
+      source_sentence_id: `${editingEnglishId}_${pendingChuukeseIds.join('_')}`,
+      article_id: articleId,
+      article_title: articleTitle,
+      article_url: chuukeseUrl,
+      english_text: editedText,
+      chuukese_text: Object.values(editedChuukeseTexts).join(' '),
+    })
+    mergeGloss(res.data?.dictionary, undefined, res.data?.phrases)
+    const key = entry.word.toLowerCase()
+    setWordPairs(prev => prev.map(p => (p.chuukeseWords.length === 1 && tokenKey(p.chuukeseWords[0]) === key
+      ? { ...p, inDatabase: true, grammar: entry.grammar, description: p.description || entry.definition }
+      : p)))
+    setRewardsVersion((n) => n + 1)
+    notifications.show({ title: 'Saved in the dictionary', message: `${entry.word}: ${entry.english}`, color: 'teal' })
+  }
+
   const toggleEnToken = (idx: number) => {
     setSelEnTokens(prev =>
       prev.includes(idx) ? prev.filter(i => i !== idx) : [...prev, idx]
@@ -1093,6 +1133,14 @@ function TranslationGame() {
   // Dictionary phrases among the modal's Chuukese chips, so hovering one word
   // of "ewe Kot" shows the phrase and both words.
   const modalPhraseSpans = spanIndex(chkPhraseSpans(chuukeseTokens, phrases))
+  // Words of this sentence the dictionary does not hold, or holds without a
+  // definition, each once, in order.
+  const missingWords = editModalOpen ? Array.from(new Map(
+    chuukeseTokens
+      .map((token, idx) => ({ word: stripToken(token), idx }))
+      .filter(({ word, idx }) => word && !isNumber(word) && !(dictionary[word.toLowerCase()]?.definition || '').trim() && !modalPhraseSpans.get(idx))
+      .map(({ word }) => [word.toLowerCase(), word] as const),
+  ).values()) : []
 
   // The clue for the selected English sentence, if the server could pair its paragraph.
   const activeHint: Hint | undefined =
@@ -1570,6 +1618,22 @@ function TranslationGame() {
             )}
           </Stack>
 
+          {/* Words the dictionary does not hold: add each with a definition */}
+          {missingWords.length > 0 && (
+            <Stack gap={4}>
+              <Text size="xs" fw={600} tt="uppercase" c="dimmed">Not in the dictionary, or without a definition — press a word to add it</Text>
+              <Group gap={6} wrap="wrap">
+                {missingWords.map(word => (
+                  <Button key={word} size="compact-sm" variant="default" leftSection={<IconPlus size={12} />}
+                    title={dictionary[word.toLowerCase()] ? 'In the dictionary without a definition' : 'Not in the dictionary'}
+                    className="chuukese-text-style" onClick={() => openAddWord(word)}>
+                    {word}
+                  </Button>
+                ))}
+              </Group>
+            </Stack>
+          )}
+
           {/* Link button */}
           <Group>
             <Button
@@ -1693,6 +1757,14 @@ function TranslationGame() {
           </Group>
         </Stack>
       </Modal>
+
+      <AddGameWordModal
+        target={addWord}
+        chuukeseSentence={Object.values(editedChuukeseTexts).join(' ')}
+        englishSentence={editedText}
+        onClose={() => setAddWord(null)}
+        onSave={saveAddedWord}
+      />
 
       {/* Description Editor Modal */}
       <Modal
