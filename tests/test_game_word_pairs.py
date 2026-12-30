@@ -283,14 +283,16 @@ class TestSavedMatchesComeBackOnFetch:
             def find(self, query, projection=None):
                 assert query == {"article_id": "art1"}
                 return iter([
-                    {"english_id": 7, "chuukese_ids": [8], "english_text": "Later", "was_edited": True, "word_pairs": [], "timestamp": "2026-02-01"},
+                    {"english_id": 7, "english_ids": [7, 8], "chuukese_ids": [8], "english_text": "Later", "was_edited": True, "word_pairs": [], "timestamp": "2026-02-01"},
                     {"english_id": 3, "chuukese_ids": [4, 5], "english_text": "Hi", "was_edited": False, "word_pairs": [], "timestamp": "2026-01-01"},
                 ])
 
         fake_db.db = {"brochure_matches": Matches()}
         got = app._game_article_matches("art1")
         assert [m["english_id"] for m in got] == [3, 7]
-        assert got[0] == {"english_id": 3, "chuukese_ids": [4, 5], "english_text": "Hi", "was_edited": False, "word_pairs": []}
+        # A match saved before several English sentences could be chosen has only english_id.
+        assert got[0] == {"english_id": 3, "english_ids": [3], "chuukese_ids": [4, 5], "english_text": "Hi", "was_edited": False, "word_pairs": []}
+        assert got[1]["english_ids"] == [7, 8]
         assert app._game_article_matches("") == []
 
     def test_phrases_match_without_regard_to_accents_and_skip_example_sentences(self):
