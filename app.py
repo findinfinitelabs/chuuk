@@ -5558,7 +5558,8 @@ def _get_similarity_index() -> dict:
         if age < CACHE_EXPIRY_SECONDS:
             return cached["index"]
 
-    index = {"by_norm": {}, "by_prefix": {}, "english": {}, "grammar": {}, "phrases": {}}
+    # "alias": a spelling a person matched to a headword (lowercase → headword).
+    index = {"by_norm": {}, "by_prefix": {}, "english": {}, "grammar": {}, "phrases": {}, "alias": {}}
     sources = _dictionary_sources()
     if not sources:
         return index
@@ -5567,7 +5568,7 @@ def _get_similarity_index() -> dict:
         try:
             docs = _cosmos_retry(
                 lambda c=collection, f=field: list(
-                    c.find({}, {"_id": 0, f: 1, "english_translation": 1, "grammar": 1, "definition": 1, "type": 1})
+                    c.find({}, {"_id": 0, f: 1, "english_translation": 1, "grammar": 1, "definition": 1, "type": 1, "alt_spellings": 1})
                 )
             )
         except Exception as e:
@@ -5591,6 +5592,10 @@ def _get_similarity_index() -> dict:
             grammar = (doc.get("grammar") or "").strip()
             if grammar:
                 index["grammar"].setdefault(word, grammar)
+
+            for alt in doc.get("alt_spellings") or []:
+                if isinstance(alt, str) and alt.strip():
+                    index["alias"].setdefault(alt.strip().lower(), word)
 
             norm = _norm_word(word)
             if not norm:
@@ -5776,6 +5781,11 @@ def _analyze_text(text: str) -> dict:
     index = _get_similarity_index()
 
     variants = _sa.accent_variants(keys, found, index.get("by_norm") or {})
+    # A spelling a person matched to a headword is read as that headword.
+    alias = index.get("alias") or {}
+    for key in keys:
+        if key not in found and key in alias:
+            variants[key] = [alias[key]]
     if variants:
         heads = _lookup_words_bulk({h for hs in variants.values() for h in hs})
         for key, headwords in variants.items():
@@ -6977,7 +6987,8 @@ def analyze_article_url():
                 chk_sent_texts = split_sentences(raw_text, scripture_pattern)
                 eng_sent_texts = english_para_sentences.get(idx, [])
                 # One dictionary pass per paragraph, shared by its sentences.
-                maps = _analyze_text(raw_text) if not is_heading else {"dictionary": {}, "similar": {}, "phrases": {}}
+                # Headings too: their words count toward the totals.
+                maps = _analyze_text(raw_text)
 
                 # Pair sentences by content (citations, numbers, punctuation,
                 # dictionary glosses, length), not by position: a translator
@@ -7141,6 +7152,18 @@ def _freshen_definitions(blocks: list[dict]) -> None:
         app.logger.warning("definitions of a saved analysis not refreshed: %s", e)
 
 
+def _refresh_missing_words(blocks: list[dict]) -> None:
+    """Words a saved analysis marks as not in the dictionary are looked up
+    again, so one added since it was made (or held under another accent
+    spelling) shows its entry."""
+    try:
+        keys = _sa.missing_keys(blocks)
+        if keys:
+            _sa.fill_missing(blocks, _analyze_text(" ".join(sorted(keys)))["dictionary"])
+    except Exception as e:  # the analysis as saved is better than no page
+        app.logger.warning("missing words of a saved analysis not looked up again: %s", e)
+
+
 def _get_article_analyses_collection():
     """Return (or lazily create) the article_analyses collection."""
     if dict_db.db is None:
@@ -7259,6 +7282,7 @@ def get_article_analysis(analysis_id):
             return jsonify({"error": "Analysis not found"}), 404
 
         doc["paragraphs"] = _load_article_analysis_paragraphs(oid, fallback_doc=doc)
+        _refresh_missing_words(doc["paragraphs"])
         _freshen_definitions(doc["paragraphs"])
         doc["_id"] = str(doc["_id"])
         if isinstance(doc.get("created_at"), datetime):
@@ -7335,6 +7359,58 @@ def save_article_analysis():
         return jsonify({"error": str(e)}), 500
 
 
+@app.route("/api/article-analyses/literal", methods=["POST"])
+@login_required
+def save_article_literal_sentences():
+    """Keep the literal sentences of one paragraph of a saved analysis as soon
+    as they are written, so leaving the page part way loses none of them.
+
+    Body: {"url", "paragraph_index", "sentences": [{"chuukese", "literal_sense", "links"}]}
+    The sentences must line up with the stored paragraph one to one.
+    """
+    try:
+        data = request.get_json(silent=True) or {}
+        url = str(data.get("url") or "").strip()
+        index = data.get("paragraph_index")
+        sentences = data.get("sentences")
+        if not url or not isinstance(index, int) or isinstance(index, bool) or not isinstance(sentences, list):
+            return jsonify({"error": "url, paragraph_index and sentences are required"}), 400
+        col = _get_article_analyses_collection()
+        paragraphs_col = _get_article_analysis_paragraphs_collection()
+        if col is None or paragraphs_col is None:
+            return jsonify({"error": "Database unavailable"}), 503
+        analysis = col.find_one({"url": url}, {"_id": 1})
+        if not analysis:
+            return jsonify({"error": "Analysis not found"}), 404
+        where = {"analysis_id": analysis["_id"], "paragraph_index": index}
+        row = paragraphs_col.find_one(where)
+        if not row:
+            return jsonify({"error": "Paragraph not found"}), 404
+        paragraph = row.get("paragraph") or {}
+        stored = paragraph.get("sentences") or []
+        if len(stored) != len(sentences) or any(
+            not isinstance(new, dict) or str(new.get("chuukese") or "") != str((old or {}).get("chuukese") or "")
+            for old, new in zip(stored, sentences)
+        ):
+            return jsonify({"error": "The sentences do not match the saved paragraph"}), 409
+        for old, new in zip(stored, sentences):
+            literal = str(new.get("literal_sense") or "").strip()
+            if not literal:
+                continue
+            old["literal_sense"] = literal[:4000]
+            old["links"] = new.get("links") if isinstance(new.get("links"), list) else []
+        paragraph["sentences"] = stored
+        _cosmos_retry(
+            paragraphs_col.update_one,
+            where,
+            {"$set": {"paragraph": paragraph, "updated_at": datetime.now(timezone.utc)}},
+            max_retries=10,
+        )
+        return jsonify({"success": True})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
 @app.route("/api/article-analyses/lookup", methods=["GET"])
 @login_required
 def lookup_article_analysis():
@@ -7352,6 +7428,7 @@ def lookup_article_analysis():
             return jsonify({"found": False}), 404
         _lib.link(dict_db, "article", doc["_id"])
         doc["paragraphs"] = _load_article_analysis_paragraphs(doc["_id"], fallback_doc=doc)
+        _refresh_missing_words(doc["paragraphs"])
         _freshen_definitions(doc["paragraphs"])
         doc["_id"] = str(doc["_id"])
         for field in ("created_at", "updated_at"):
@@ -7389,6 +7466,110 @@ def delete_article_analysis(analysis_id):
             _cosmos_retry(paragraphs_col.delete_many, {"analysis_id": oid})
         _cosmos_retry(col.delete_one, {"_id": oid})
         return jsonify({"success": True})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/dictionary/match-spelling", methods=["POST"])
+@role_required("admin", "translator")
+def match_spelling():
+    """Record that a spelling found in a text is the word of an existing entry:
+    ``{word, headword}``. The spelling is kept on the entry (``alt_spellings``),
+    so every later lookup reads it as that entry; no second entry is made.
+    Returns the entry as the gloss maps carry it, with ``variant_of``."""
+    try:
+        data = request.get_json(silent=True) or {}
+        word = _clean_headword(str(data.get("word") or ""))
+        headword = _clean_headword(str(data.get("headword") or ""))
+        if not word or not headword or len(_WOL_WORD_RE.findall(word)) != 1:
+            return jsonify({"error": "word and headword are required"}), 400
+        if word.lower() == headword.lower():
+            return jsonify({"error": "That is the same spelling"}), 400
+        if _find_headword(word):
+            return jsonify({"error": f"“{word}” already has its own entry"}), 409
+        found = _find_headword(headword)
+        if not found:
+            return jsonify({"error": f"“{headword}” is not in the dictionary"}), 404
+        collection, field, existing = found
+        alts = sorted({a for a in (existing.get("alt_spellings") or []) if isinstance(a, str)} | {word.lower()})
+        now = datetime.now(timezone.utc)
+        _cosmos_retry(lambda: collection.update_one(
+            {"_id": existing["_id"]},
+            {"$set": {"alt_spellings": alts, "updated_date": now, "edited_by": _get_user_initials()}},
+        ))
+        _similar_index_cache["index"] = None  # the next gloss must know the match
+        held = existing.get(field) or headword
+        entry = _lookup_words_bulk({held.lower()}).get(held.lower()) or {}
+        return jsonify({"word": word, "headword": held, "entry": {**entry, "variant_of": held, "variants": [held]}})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/dictionary/add-missing", methods=["POST"])
+@role_required("admin")
+def add_missing_words():
+    """Add the words an article analysis found missing, after the person has
+    confirmed the list: ``{words: [{chuukese, english, example?}], reference?}``.
+
+    Nothing is added twice: a word any collection already holds (case ignored)
+    is left as it is and named in ``existing``. A word that differs from an
+    entry only by accents is a likely duplicate (newer publications drop
+    accents): it is not added but named in ``accent_matches`` with the entries
+    it resembles, unless its row says ``separate_word``. Returns the entries
+    for every word named, so the page can show them at once.
+    """
+    try:
+        data = request.get_json(silent=True) or {}
+        rows = data.get("words") or []
+        if not isinstance(rows, list) or not rows:
+            return jsonify({"error": "words is required"}), 400
+        if len(rows) > 200:
+            return jsonify({"error": "At most 200 words at a time"}), 400
+        reference = str(data.get("reference") or "")[:300]
+        now = datetime.now(timezone.utc)
+        initials = _get_user_initials()
+        added, existing, accent_matches, seen = [], [], [], set()
+        by_norm = _get_similarity_index().get("by_norm") or {}
+        for row in rows:
+            word = _clean_headword(str((row or {}).get("chuukese") or ""))
+            english = str((row or {}).get("english") or "").strip()
+            if not word or not english or word.isdigit() or len(_WOL_WORD_RE.findall(word)) != 1 or word.lower() in seen:
+                continue
+            seen.add(word.lower())
+            if _find_headword(word):
+                existing.append(word)
+                continue
+            # Newer publications drop accents, so a spelling that differs from
+            # an entry only by accents is most likely that entry again.
+            lookalikes = sorted(h for h in by_norm.get(_sa.norm_word(word), ()) if h.lower() != word.lower())
+            if lookalikes and not row.get("separate_word"):
+                accent_matches.append({"word": word, "entries": lookalikes})
+                continue
+            example = str(row.get("example") or "").strip()[:500]
+            entry = {
+                "chuukese_word": word,
+                "english_translation": english,
+                "definition": "",
+                "grammar": str(row.get("grammar") or "").strip() or _sa.suggest_grammar(english),
+                "confidence_score": 100,
+                "confidence_level": "verified",
+                "verified": True,
+                "user_confirmed": True,
+                "examples": [example] if example else [],
+                "type": "word",
+                "source": "Article Analysis - confirmed missing word",
+                "reference": reference,
+                "created_date": now,
+                "updated_date": now,
+                "added_by": session.get("user_email", "unknown"),
+                "edited_by": initials,
+            }
+            _cosmos_retry(lambda e=entry: dict_db.dictionary_collection.insert_one(e))
+            added.append(word)
+        if added:
+            _similar_index_cache["index"] = None  # the next gloss must know the new entries
+        dictionary = _lookup_words_bulk({w.lower() for w in added + existing}) if added or existing else {}
+        return jsonify({"added": added, "existing": existing, "accent_matches": accent_matches, "dictionary": dictionary}), 201 if added else 200
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 

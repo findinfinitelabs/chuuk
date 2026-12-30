@@ -331,7 +331,7 @@ export function GlossCard({ gloss }: { gloss: Gloss }) {
       ) : similar && similar.length > 0 ? (
         <>
           <div className={styles.glossMeta}>
-            Not in the dictionary. Similar {similar.length === 1 ? 'entry' : 'entries'} we have:
+            {gloss.word} is not in the dictionary. The closest {similar.length === 1 ? 'entry' : 'entries'} we have (other words):
           </div>
           <ul className={styles.glossList}>
             {similar.map((s) => (

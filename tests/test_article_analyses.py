@@ -186,3 +186,61 @@ def test_article_analysis_save_and_get_use_split_paragraph_storage():
         payload = get_response.get_json()
         assert payload["_id"] == str(saved_id)
         assert [paragraph["raw_text"] for paragraph in payload["paragraphs"]] == ["one", "two"]
+
+def test_literal_sentences_of_one_paragraph_are_kept_as_they_are_written():
+    os.environ.setdefault("FLASK_ENV", "testing")
+    os.environ.setdefault("FLASK_SECRET_KEY", "test-secret-key-not-for-production")
+    os.environ.setdefault("COSMOS_DB_CONNECTION_STRING", "")
+
+    with patch("src.database.dictionary_db.DictionaryDB", return_value=MagicMock(db=None)):
+        import app as flask_module  # noqa: PLC0415
+
+        flask_module = importlib.reload(flask_module)
+
+        paragraphs = FakeCollection()
+        flask_module.dict_db.db = {
+            "article_analyses": FakeCollection(),
+            "article_analysis_paragraphs": paragraphs,
+            "user_library": FakeCollection(),
+        }
+        client = flask_module.app.test_client()
+        with client.session_transaction() as session:
+            session["logged_in"] = True
+            session["user_email"] = "test@example.com"
+            session["user_role"] = "admin"
+
+        url = "https://example.com/article"
+        client.post(
+            "/api/article-analyses",
+            json={
+                "url": url,
+                "paragraphs": [
+                    {"index": 0, "raw_text": "one", "sentences": [{"chuukese": "Iei ewe."}], "sentence_count": 1},
+                    {"index": 1, "raw_text": "two", "sentences": [{"chuukese": "Ra feito."}], "sentence_count": 1},
+                ],
+            },
+        )
+
+        links = [{"w": 0, "lit": [0], "wol": []}]
+        ok = client.post(
+            "/api/article-analyses/literal",
+            json={"url": url, "paragraph_index": 1, "sentences": [{"chuukese": "Ra feito.", "literal_sense": "They came.", "links": links}]},
+        )
+        assert ok.status_code == 200
+        rows = {doc["paragraph_index"]: doc["paragraph"] for doc in paragraphs.docs}
+        assert rows[1]["sentences"][0]["literal_sense"] == "They came."
+        assert rows[1]["sentences"][0]["links"] == links
+        assert rows[1]["raw_text"] == "two"
+        assert "literal_sense" not in rows[0]["sentences"][0]
+
+        # Sentences that are not the stored ones change nothing.
+        other = client.post(
+            "/api/article-analyses/literal",
+            json={"url": url, "paragraph_index": 0, "sentences": [{"chuukese": "Something else.", "literal_sense": "x", "links": []}]},
+        )
+        assert other.status_code == 409
+        missing = client.post(
+            "/api/article-analyses/literal",
+            json={"url": "https://example.com/none", "paragraph_index": 0, "sentences": []},
+        )
+        assert missing.status_code == 404
