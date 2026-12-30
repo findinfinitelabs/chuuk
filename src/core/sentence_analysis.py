@@ -64,6 +64,64 @@ def accent_variants(keys: set[str], known: dict, by_norm: dict) -> dict[str, lis
     return out
 
 
+def _word_key(word: dict) -> str:
+    return str(word.get("key") or word.get("original") or "").lower()
+
+
+def missing_keys(blocks: list[dict]) -> set[str]:
+    """Words a saved analysis holds as not in the dictionary. A saved analysis
+    keeps the dictionary as it was on the day it was made, so a word added
+    since is still marked missing in it."""
+    keys: set[str] = set()
+    for block in blocks:
+        held = block.get("dictionary")
+        for sentence in block.get("sentences") or []:
+            for word in sentence.get("words") or []:
+                key = _word_key(word)
+                if not key or key.isdigit():
+                    continue
+                if (key not in held) if isinstance(held, dict) else not word.get("found"):
+                    keys.add(key)
+    return keys
+
+
+def fill_missing(blocks: list[dict], found: dict) -> int:
+    """Put today's entries (`found`, keyed like the `dictionary` maps) into the
+    blocks of a saved analysis for the words it holds as missing. Returns how
+    many word occurrences changed from missing to known."""
+    filled = 0
+    for block in blocks:
+        held = block.get("dictionary")
+        new: dict = {}
+        for sentence in block.get("sentences") or []:
+            for word in sentence.get("words") or []:
+                key = _word_key(word)
+                entry = found.get(key)
+                if not entry:
+                    continue
+                if (key in held) if isinstance(held, dict) else word.get("found"):
+                    continue
+                new[key] = entry
+                word.update(
+                    found=True,
+                    english=entry.get("english") or "",
+                    grammar=entry.get("grammar", ""),
+                    grammar_modifier=entry.get("grammar_modifier"),
+                    definition=entry.get("definition", ""),
+                    entry_id=entry.get("entry_id"),
+                    source=entry.get("source"),
+                    variant_of=entry.get("variant_of"),
+                )
+                filled += 1
+        if isinstance(held, dict):
+            held.update(new)
+        similar = block.get("similar")
+        if isinstance(similar, dict):
+            for key in new:
+                similar.pop(key, None)
+    return filled
+
+
 # ---------------------------------------------------------------------------
 # Grammar guess from an English gloss
 # ---------------------------------------------------------------------------

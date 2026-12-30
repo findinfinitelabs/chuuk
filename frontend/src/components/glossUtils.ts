@@ -93,9 +93,13 @@ export function spanIndex(spans: PhraseSpan[]): Map<number, PhraseSpan> {
 /** The per-word glosses of a phrase, from the dictionary map. */
 export function phraseGloss(entry: PhraseEntry, dictionary: Dictionary): Gloss['phrase'] {
   const words = entry.text.split(/[\s\-\u2011]+/).filter(Boolean)
+  // The phrase library may spell a word with other accents than the text does
+  // ("fan iten" for "fán iten"); the map is keyed by the text's spelling.
+  const find = (word: string) => dictionary[word.toLowerCase()]
+    ?? Object.entries(dictionary).find(([k]) => normKey(k) === normKey(word))?.[1]
   return {
     entry,
-    words: words.map((word) => ({ word, entry: dictionary[word.toLowerCase()] })),
+    words: words.map((word) => ({ word, entry: find(word) })),
   }
 }
 

@@ -2,6 +2,66 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version. Every new entry also has features: one per change a person can use, with page (its name in the menu), path (where it opens), title (what changed), how (how it works) and example (goal, then steps to try it). The What's new window shows them the first time the site opens after the release.",
   "releases": [
     {
+      "version": "1.0.0.43",
+      "date": "2026-12-30",
+      "title": "Article Analysis knows the words the dictionary holds, and adds the missing ones after you confirm",
+      "notes": [
+        "A saved article kept the dictionary as it was on the day it was analysed, so a word added later (in the Translation Game, for example) still read \"not in dictionary\". Opening a saved article now looks its missing words up again, so every word the dictionary holds shows its definition.",
+        "Words in headings were never looked up and counted as missing. They are looked up like the rest of the article.",
+        "Admins have an Add missing words button on an analysed article. It lists the words the dictionary does not hold, with the English each was matched to in the article, and adds only the ones you tick after you confirm.",
+        "Nothing is added twice: a word the dictionary already holds is left as it is. Newer publications drop some accents, so a word that differs from an entry only by accents is treated as that entry: it is shown under it and is never added as a second entry.",
+        "When a word is not in the dictionary but similar entries are, admins and translators can press Same word as…, pick the entry and confirm. The spelling is kept on that entry, so it shows that definition in every article from then on, without a second entry.",
+        "In the popup for a phrase, a word of the phrase no longer reads \"not in dictionary\" when the phrase library spells it with different accents than the article does.",
+        "The literal (\"Reads as\") sentences of an article are saved paragraph by paragraph as they are written. Leaving the page part way no longer loses them: opening the article again writes only the paragraphs still without one. Re-analyze keeps the literal sentence of every sentence whose Chuukese and English did not change."
+      ],
+      "features": [
+        {
+          "page": "Article Analysis",
+          "path": "/article-analysis",
+          "title": "Saved articles show words added since",
+          "how": "Open a saved article. Words that were missing when it was analysed are looked up again, and those now in the dictionary show their definition when you point at them.",
+          "example": {
+            "goal": "See a word you matched in the Translation Game in an article analysed earlier.",
+            "steps": [
+              "Open Article Analysis.",
+              "Press the article under Saved Articles.",
+              "Point at the word: its definition is shown, and the count of words in the dictionary has gone up."
+            ]
+          }
+        },
+        {
+          "page": "Article Analysis",
+          "path": "/article-analysis",
+          "title": "Match a spelling to an entry we already have",
+          "how": "For admins and translators. Press a word that reads not in dictionary. When similar entries are listed, press Same word as…, choose the entry and press Match. From then on that spelling shows the entry's definition everywhere.",
+          "example": {
+            "goal": "Tell the dictionary that a word written without its accents is a word it already holds.",
+            "steps": [
+              "Open an article and press a word marked not in dictionary.",
+              "Press Same word as… in the bar above the article.",
+              "Choose the matching entry, then press Match.",
+              "Point at the word: it now shows that entry's definition."
+            ]
+          }
+        },
+        {
+          "page": "Article Analysis",
+          "path": "/article-analysis",
+          "title": "Add missing words after confirming them",
+          "how": "For admins. Press Add missing words beside the count of words in the dictionary. Each missing word is listed with the English it was matched to in the article; correct the English, untick what you do not want, then press Add. Words already in the dictionary are never added again.",
+          "example": {
+            "goal": "Add the words of an article that the dictionary does not hold.",
+            "steps": [
+              "Analyse or open an article.",
+              "Press Add missing words.",
+              "Check the English beside each word and type it where it is empty.",
+              "Press Add: the words show their entry in the article at once."
+            ]
+          }
+        }
+      ]
+    },
+    {
       "version": "1.0.0.42",
       "date": "2026-12-26",
       "title": "The menu on the left scrolls again",

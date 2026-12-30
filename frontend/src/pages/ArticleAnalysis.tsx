@@ -14,20 +14,22 @@ import { Fragment, useState, useRef, useEffect, useCallback, useMemo } from 'rea
 import type { ReactNode } from 'react'
 import {
   Container, Title, Text, TextInput, Button, Stack, Card, Group, Badge, Divider, Loader, Alert, Paper,
-  Anchor, Progress, Box, ScrollArea, ActionIcon, NavLink as MantineNavLink, Tooltip, HoverCard, UnstyledButton,
+  Anchor, Progress, Box, ScrollArea, ActionIcon, NavLink as MantineNavLink, Tooltip, HoverCard, UnstyledButton, Menu, Modal,
 } from '@mantine/core'
 import {
   IconWorld, IconLanguage, IconAlertCircle, IconSearch, IconBookmark, IconExternalLink,
-  IconPencil, IconPlus, IconHistory, IconTrash, IconRefresh, IconSparkles, IconQuote, IconX, IconChevronDown, IconChevronRight,
+  IconPencil, IconPlus, IconHistory, IconTrash, IconRefresh, IconSparkles, IconQuote, IconX, IconChevronDown, IconChevronRight, IconLink,
 } from '@tabler/icons-react'
 import axios from 'axios'
 import { useUser } from '../contexts/UserContext'
 import { GlossedWords, GlossCard, GlossLegend } from '../components/GlossedText'
-import type { Dictionary, SimilarMap, Gloss, DictEntry } from '../components/GlossedText'
+import type { Dictionary, SimilarMap, Gloss, DictEntry, SimilarWord } from '../components/GlossedText'
 import type { PhraseMap } from '../components/glossUtils'
 import { EntryEditor } from '../components/analysis/EntryEditor'
 import type { EntryPrefill, EntrySaved } from '../components/analysis/EntryEditor'
 import { SuggestModal } from '../components/analysis/SuggestModal'
+import { AddMissingModal } from '../components/analysis/AddMissingModal'
+import type { MissingWord } from '../components/analysis/AddMissingModal'
 import { ReadingLine } from '../components/analysis/ReadingLine'
 import { WolExamplesDrawer } from '../components/analysis/WolExamples'
 import { MyComments, useStudyComments } from '../components/analysis/MyComments'
@@ -429,6 +431,8 @@ function Suggestion({ address, onUse }: { address: string; onUse: () => void }) 
 export default function ArticleAnalysis() {
   const { role } = useUser()
   const isAdmin = role === 'admin'
+  /** Admins and translators may say a spelling is the word of an existing entry. */
+  const canMatch = role === 'admin' || role === 'translator'
 
   const [url, setUrl] = useState('')
   const [englishUrl, setEnglishUrl] = useState('')
@@ -474,16 +478,49 @@ export default function ArticleAnalysis() {
   }, [paragraphs, maps])
   const progressPct = meta ? Math.round((progress / meta.paragraph_count) * 100) : 0
 
+  // Words the dictionary does not hold, each with the English it was matched
+  // to in the article (the published English first, else the "reads as" line).
+  const missing = useMemo(() => {
+    const found = new Map<string, MissingWord>()
+    const clean = (tokens: string[], at: number[]) => at
+      .map((t) => (tokens[t] || '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''))
+      // A capital that only opens the sentence is not part of the word.
+      .map((tok, i) => (at[i] === 0 ? tok.toLowerCase() : tok))
+      .filter(Boolean).join(' ')
+    paragraphs.forEach((p, pi) => p.sentences.forEach((s) => {
+      const lit = (s.literal_sense || '').split(/\s+/).filter(Boolean)
+      s.words.forEach((w, wi) => {
+        const key = (w.key || w.original).toLowerCase()
+        if (/\d/.test(key) || maps[pi]?.dictionary[key]) return
+        const link = (s.links || []).find((l) => l.w === wi)
+        const english = link ? clean(s.english_tokens || [], link.wol) || clean(lit, link.lit) : ''
+        const held = found.get(key)
+        if (!held) found.set(key, { word: w.original, key, english, example: s.text_only, count: 1 })
+        else { held.count += 1; if (!held.english && english) { held.english = english; held.example = s.text_only } }
+      })
+    }))
+    // Matched words first, then by how often the article uses them.
+    return [...found.values()].sort((a, b) => Number(!!b.english) - Number(!!a.english) || b.count - a.count || a.key.localeCompare(b.key))
+  }, [paragraphs, maps])
+  const [addMissing, setAddMissing] = useState(false)
+  const [addedNote, setAddedNote] = useState('')
+  const [matchTo, setMatchTo] = useState<{ word: string; key: string; to: SimilarWord } | null>(null)
+  const [matchBusy, setMatchBusy] = useState(false)
+  const [matchError, setMatchError] = useState('')
+
   // ── Literal sentences ───────────────────────────────────────────────────
   // Once an analysis is complete, each sentence gets a readable literal
   // English sentence, one request per paragraph, and the analysis is saved
-  // again with them so this happens once per article.
+  // again with them so this happens once per article. Each paragraph is also
+  // stored as soon as it is written, so leaving part way keeps what was done.
   const paragraphsRef = useRef(paragraphs)
   paragraphsRef.current = paragraphs
   const literalTried = useRef('')
   const [literalStatus, setLiteralStatus] = useState<{ at: number; of: number } | null>(null)
   const [literalError, setLiteralError] = useState('')
   const saveRef = useRef<(m: ArticleMeta, p: StreamedParagraph[], n: number) => Promise<void>>(async () => undefined)
+  // Whole-analysis saves and per-paragraph saves run one at a time, in order.
+  const saveChain = useRef<Promise<void>>(Promise.resolve())
   const metaUrl = meta?.url || ''
   useEffect(() => {
     if (!done || loading || !meta || !metaUrl || literalTried.current === metaUrl) return
@@ -527,6 +564,20 @@ export default function ArticleAnalysis() {
           if (cancelled) return
           results.set(p.index, { sentences: res.data?.sentences || [], links: res.data?.links || [] })
           setParagraphs(merge)
+          const got = results.get(p.index)
+          if (got && got.sentences.length === p.sentences.length) {
+            const body = {
+              url: metaUrl,
+              paragraph_index: todo[i].pi,
+              sentences: p.sentences.map((sn, si) => ({
+                chuukese: sn.chuukese,
+                literal_sense: got.sentences[si],
+                links: buildLinks(got.links[si] || [], got.sentences[si] || '', sn.english_text || '', sn.words.length),
+              })),
+            }
+            // Not stored (an analysis not saved yet, say)? The save at the end covers it.
+            saveChain.current = saveChain.current.then(() => axios.post('/api/article-analyses/literal', body).then(() => undefined, () => undefined))
+          }
         } catch (e) {
           if (!cancelled) setLiteralError(errorMessage(e, 'Could not write the literal sentences'))
           break
@@ -649,7 +700,6 @@ export default function ArticleAnalysis() {
   }, [loadSaved])
   // The first save, the literal sentences and the summaries each save the
   // whole analysis; one at a time, so two saves never interleave their rows.
-  const saveChain = useRef<Promise<void>>(Promise.resolve())
   saveRef.current = (m, p, n) => (saveChain.current = saveChain.current.then(() => saveAnalysis(m, p, n)))
 
   /** Show a stored analysis document (from the sidebar or a lookup). */
@@ -701,7 +751,16 @@ export default function ArticleAnalysis() {
   // ── Dictionary changes ──────────────────────────────────────────────────
   /** After an add or edit, update every paragraph that holds the word so the
    *  tints change at once, then re-save so the change survives a reopen. */
-  const applySaved = (saved: EntrySaved) => {
+  const applySaved = (saved: EntrySaved | EntrySaved[]) => {
+    const next = ([] as EntrySaved[]).concat(saved).reduce(applyOne, paragraphs)
+    setParagraphs(next)
+    if (meta) {
+      const count = next.reduce((n, p) => n + (p.sentence_count ?? p.sentences.length), 0)
+      saveRef.current(meta, next, count)
+    }
+  }
+
+  const applyOne = (paras: StreamedParagraph[], saved: EntrySaved): StreamedParagraph[] => {
     const key = saved.word.toLowerCase()
     const update = (entry: DictEntry | undefined, textKey: string): DictEntry => ({
       ...(entry || { grammar_modifier: null, status: 'translated' as const }),
@@ -714,8 +773,8 @@ export default function ArticleAnalysis() {
       // Adding the text's own spelling makes it a headword in its own right.
       ...(saved.mode === 'add' && textKey === key ? { variant_of: undefined, variants: undefined } : {}),
     })
-    const next = paragraphs.map((p, pi) => {
-      const m = maps[pi]
+    return paras.map((p) => {
+      const m = paragraphMaps(p)
       const dictionary = { ...m.dictionary }
       let touched = false
       // The spelling in the text, and any text spelling matched to this headword.
@@ -743,11 +802,48 @@ export default function ArticleAnalysis() {
       }))
       return { ...p, dictionary, similar, phrases: m.phrases, sentences }
     })
-    setParagraphs(next)
-    if (meta) {
-      const count = next.reduce((n, p) => n + (p.sentence_count ?? p.sentences.length), 0)
-      saveRef.current(meta, next, count)
+  }
+
+  /** A spelling of the article is confirmed as the word of an existing entry:
+   *  it reads as that entry here at once, and everywhere from now on. */
+  const confirmMatch = async () => {
+    if (!matchTo) return
+    setMatchBusy(true)
+    setMatchError('')
+    try {
+      const res = await axios.post('/api/dictionary/match-spelling', { word: matchTo.word, headword: matchTo.to.word })
+      const entry = res.data.entry as DictEntry
+      const key = matchTo.key
+      const next = paragraphs.map((p) => {
+        if (!p.sentences.some((s) => s.words.some((w) => (w.key || w.original).toLowerCase() === key))) return p
+        const m = paragraphMaps(p)
+        const similar = { ...m.similar }
+        delete similar[key]
+        const sentences = p.sentences.map((s) => ({
+          ...s,
+          words: s.words.map((w) => ((w.key || w.original).toLowerCase() !== key ? w : {
+            ...w, found: true, english: entry.english, grammar: entry.grammar, definition: entry.definition, entry_id: entry.entry_id, source: entry.source, variant_of: entry.variant_of || null,
+          })),
+        }))
+        return { ...p, dictionary: { ...m.dictionary, [key]: entry }, similar, phrases: m.phrases, sentences }
+      })
+      setParagraphs(next)
+      if (meta) saveRef.current(meta, next, next.reduce((n, p) => n + (p.sentence_count ?? p.sentences.length), 0))
+      setMatchTo(null)
+    } catch (e) {
+      setMatchError(errorMessage(e, 'Could not save the match'))
+    } finally {
+      setMatchBusy(false)
     }
+  }
+
+  /** The words confirmed in the Add missing words window are now entries. */
+  const missingAdded = (dictionary: Dictionary, added: string[], existing: string[]) => {
+    applySaved(Object.entries(dictionary).map(([word, e]) => ({
+      mode: 'add' as const, word, entry_id: e.entry_id || undefined, english: e.english, grammar: e.grammar, definition: e.definition || '',
+    })))
+    const held = existing.length ? ` ${existing.length} already in the dictionary, some under another accent spelling (${existing.slice(0, 5).join('; ')}${existing.length > 5 ? '…' : ''}): not added again.` : ''
+    setAddedNote(`${added.length} ${added.length === 1 ? 'word' : 'words'} added to the dictionary.${held}`)
   }
 
   const openEditor = (sel: Selection, prefill?: EntryPrefill | null) => {
@@ -771,7 +867,20 @@ export default function ArticleAnalysis() {
     setLoading(true); setDone(false); setError('')
     literalTried.current = ''
     summaryTried.current = ''
-    setMeta(null); setParagraphs([]); setProgress(0); setActiveId(null); setSelection(null); setGloss(null)
+    // Literal sentences already written are kept: a sentence that comes back
+    // with the same Chuukese and English gets its earlier one, not a new request.
+    const kept = new Map<string, AnalyzedSentence>()
+    for (const p of paragraphs) for (const sn of p.sentences) {
+      if (sn.literal_sense && sn.links) kept.set(`${sn.chuukese}\n${sn.english_text || ''}`, sn)
+    }
+    const keepLiteral = (para: StreamedParagraph): StreamedParagraph => (!kept.size ? para : {
+      ...para,
+      sentences: para.sentences.map((sn) => {
+        const old = kept.get(`${sn.chuukese}\n${sn.english_text || ''}`)
+        return old && !sn.literal_sense && old.words.length === sn.words.length ? { ...sn, literal_sense: old.literal_sense, links: old.links } : sn
+      }),
+    })
+    setMeta(null); setParagraphs([]); setProgress(0); setActiveId(null); setSelection(null); setGloss(null); setAddedNote('')
     abortRef.current = new AbortController()
 
     // Someone may already have analysed this article: reuse that instead of
@@ -825,7 +934,7 @@ export default function ArticleAnalysis() {
           englishTyped.current = false
           setEnglishUrl(String(event.english_url || ''))
         } else if (event.type === 'paragraph') {
-          const para = event as unknown as StreamedParagraph
+          const para = keepLiteral(event as unknown as StreamedParagraph)
           finalParas = [...finalParas, para]
           finalSentenceCount += para.sentence_count
           setParagraphs((prev) => [...prev, para])
@@ -960,9 +1069,15 @@ export default function ArticleAnalysis() {
                     <Badge variant="light" color={totals.pct >= 80 ? 'green' : totals.pct >= 50 ? 'yellow' : 'red'} size="lg">
                       {totals.known} / {totals.words} words in dictionary
                     </Badge>
+                    {isAdmin && done && missing.length > 0 && (
+                      <Button size="xs" variant="light" leftSection={<IconPlus size={14} />} onClick={() => { setAddedNote(''); setAddMissing(true) }}>
+                        Add missing words ({missing.length})
+                      </Button>
+                    )}
                   </Group>
                 )}
               </Group>
+              {addedNote && <Text size="xs" c="teal.8" mt="xs">{addedNote}</Text>}
               {loading && (
                 <Stack gap={4} mt="sm">
                   <Text size="xs" c="dimmed">Analyzing paragraph {Math.min(progress + 1, meta.paragraph_count)} of {meta.paragraph_count}…</Text>
@@ -988,6 +1103,21 @@ export default function ArticleAnalysis() {
                   <Text size="xs" c="dimmed">not in dictionary</Text>
                 )}
                 <Group gap={4} ml="auto" wrap="nowrap">
+                  {canMatch && !selectedEntry && selectedNear && selectedNear.length > 0 && (
+                    <Menu position="bottom-end" withinPortal>
+                      <Menu.Target>
+                        <Button size="xs" variant="light" color="blue" leftSection={<IconLink size={14} />}>Same word as…</Button>
+                      </Menu.Target>
+                      <Menu.Dropdown>
+                        <Menu.Label>Match “{selection.word}” to an entry</Menu.Label>
+                        {selectedNear.map((s) => (
+                          <Menu.Item key={s.word} onClick={() => { setMatchError(''); setMatchTo({ word: selection.word, key: selection.key, to: s }) }}>
+                            <Text span fw={600}>{s.word}</Text>{s.english && <Text span c="dimmed" size="sm"> — {s.english}</Text>}
+                          </Menu.Item>
+                        ))}
+                      </Menu.Dropdown>
+                    </Menu>
+                  )}
                   {isAdmin && (
                     <Button size="xs" variant="light" leftSection={selectedEntry ? <IconPencil size={14} /> : <IconPlus size={14} />} onClick={() => openEditor(selection)}>
                       {selectedEntry ? 'Edit' : 'Add'}
@@ -1194,6 +1324,31 @@ export default function ArticleAnalysis() {
         onUse={(prefill) => { const sel = suggest!; setSuggest(null); openEditor(sel, prefill) }}
       />
       <WolExamplesDrawer word={examplesWord} onClose={() => setExamplesWord(null)} />
+      <Modal opened={!!matchTo} onClose={() => setMatchTo(null)} title={<Text fw={700} size="lg">Match this spelling?</Text>}>
+        {matchTo && (
+          <Stack gap="sm">
+            <Text size="sm">
+              Read <Text span fw={700}>{matchTo.word}</Text> as the dictionary entry <Text span fw={700}>{matchTo.to.word}</Text>
+              {matchTo.to.english ? <> ({matchTo.to.english})</> : null}?
+            </Text>
+            <Text size="xs" c="dimmed">
+              The spelling is kept on that entry, so it shows this definition in every article from now on. No second entry is made.
+            </Text>
+            {matchError && <Alert color="red">{matchError}</Alert>}
+            <Group justify="flex-end">
+              <Button variant="default" onClick={() => setMatchTo(null)} disabled={matchBusy}>Cancel</Button>
+              <Button leftSection={<IconLink size={16} />} onClick={confirmMatch} loading={matchBusy}>Match</Button>
+            </Group>
+          </Stack>
+        )}
+      </Modal>
+      <AddMissingModal
+        opened={addMissing}
+        onClose={() => setAddMissing(false)}
+        words={missing}
+        reference={meta?.url || ''}
+        onAdded={missingAdded}
+      />
     </Container>
   )
 }
