@@ -4151,6 +4151,10 @@ def api_save_brochure_match():
         english_text = data.get("english_text", "")
         chuukese_text = data.get("chuukese_text", "")
         source = data.get("source", "translation_game")
+        # Several English sentences can be matched together; english_id is the first.
+        english_ids = [i for i in (data.get("english_ids") or []) if isinstance(i, int)] or (
+            [data["english_id"]] if data.get("english_id") is not None else []
+        )
 
         # Create a proper database entry in phrases_collection
         phrase_data = {
@@ -4173,6 +4177,7 @@ def api_save_brochure_match():
             "edited_by": _get_user_initials(),
             "game_metadata": {
                 "english_id": data.get("english_id"),
+                "english_ids": english_ids,
                 "chuukese_ids": data.get("chuukese_ids", []),
                 "original_english_text": data.get("original_english_text"),
                 "was_edited": data.get("original_english_text") and english_text != data.get("original_english_text"),
@@ -4197,6 +4202,7 @@ def api_save_brochure_match():
         match_data = {
             "article_id": data.get("article_id"),
             "english_id": data.get("english_id"),
+            "english_ids": english_ids,
             "chuukese_ids": data.get("chuukese_ids", []),
             "word_pairs": data.get("word_pairs") or [],
             "english_text": english_text,
@@ -4344,6 +4350,7 @@ def _game_article_matches(article_id: str) -> list[dict]:
         matches.append(
             {
                 "english_id": m.get("english_id"),
+                "english_ids": m.get("english_ids") or ([m["english_id"]] if m.get("english_id") is not None else []),
                 "chuukese_ids": m.get("chuukese_ids") or [],
                 "english_text": m.get("english_text"),
                 "was_edited": bool(m.get("was_edited")),

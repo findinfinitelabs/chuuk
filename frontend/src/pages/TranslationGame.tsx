@@ -33,7 +33,11 @@ interface Hint {
 }
 
 interface Match {
+  /** The first English sentence of the match: what the server files it under. */
   englishId: number
+  /** Every English sentence of the match, in article order; absent on matches
+   *  kept from before several could be chosen. */
+  englishIds?: number[]
   chuukeseIds: number[]  // Changed to array to support multiple Chuukese sentences
   editedEnglishText?: string
   savedWordPairs?: WordPair[]
@@ -83,11 +87,14 @@ interface SavedArticle {
 /** A match as stored by the server, returned when a saved article is reopened. */
 interface SavedMatch {
   english_id: number
+  english_ids?: number[]
   chuukese_ids: number[]
   english_text: string | null
   was_edited: boolean
   word_pairs: WordPair[]
 }
+
+const englishIdsOf = (m: Match): number[] => (m.englishIds && m.englishIds.length > 0 ? m.englishIds : [m.englishId])
 
 const _md = new MarkdownIt()
 
@@ -406,7 +413,7 @@ function TranslationGame() {
   const [englishSentences, setEnglishSentences] = useState<Sentence[]>([])
   const [chuukeseSentences, setChuukeseSentences] = useState<Sentence[]>([])
   const [loading, setLoading] = useState(false)
-  const [selectedEnglish, setSelectedEnglish] = useState<number | null>(null)
+  const [selectedEnglish, setSelectedEnglish] = useState<number[]>([])
   const [selectedChuukese, setSelectedChuukese] = useState<number[]>([])  // Changed to array
   const [matches, setMatches] = useState<Match[]>([])
   const [hints, setHints] = useState<Record<string, Hint>>({})
@@ -449,7 +456,7 @@ function TranslationGame() {
   
   // Edit modal state
   const [editModalOpen, setEditModalOpen] = useState(false)
-  const [editingEnglishId, setEditingEnglishId] = useState<number | null>(null)
+  const [editingEnglishIds, setEditingEnglishIds] = useState<number[]>([])
   const [editedText, setEditedText] = useState('')
   const [pendingChuukeseIds, setPendingChuukeseIds] = useState<number[]>([])  // Changed to array
   const [editedChuukeseTexts, setEditedChuukeseTexts] = useState<Record<number, string>>({})
@@ -512,8 +519,8 @@ function TranslationGame() {
 
   // Bring the first clue into view when an English sentence is picked.
   useEffect(() => {
-    if (selectedEnglish === null || !showClues) return
-    const hint = hints[String(selectedEnglish)]
+    if (selectedEnglish.length === 0 || !showClues) return
+    const hint = hints[String(selectedEnglish[selectedEnglish.length - 1])]
     const target = hint?.likely[0] ?? hint?.paragraph[0]
     if (target !== undefined) {
       chuukeseCardRefs.current[target]?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -586,7 +593,7 @@ function TranslationGame() {
     setPhrases({})
     setGloss(null)
     setArticleId(null)
-    setSelectedEnglish(null)
+    setSelectedEnglish([])
     setSelectedChuukese([])
     setEnglishUrl('')
     setChuukeseUrl('')
@@ -635,7 +642,7 @@ function TranslationGame() {
       // An article played before comes back with the matches already made on it.
       const restored = restoreMatches(response.data.matches)
       refreshSaved()
-      setSelectedEnglish(null)
+      setSelectedEnglish([])
       setSelectedChuukese([])
       
       notifications.show({
@@ -654,20 +661,23 @@ function TranslationGame() {
     }
   }
 
-  /** Put the matches saved on the server onto the board (one per English
-   *  sentence, latest wins) and return how many there are. */
+  /** Put the matches saved on the server onto the board (an English sentence
+   *  belongs to one match, latest wins) and return how many there are. */
   const restoreMatches = (saved: SavedMatch[] | undefined): number => {
     const restored: Match[] = (saved || [])
       .filter((m) => typeof m.english_id === 'number')
       .map((m) => ({
         englishId: m.english_id,
+        englishIds: Array.isArray(m.english_ids) && m.english_ids.length > 0 ? m.english_ids : [m.english_id],
         chuukeseIds: m.chuukese_ids || [],
         editedEnglishText: m.was_edited && m.english_text ? m.english_text : undefined,
         savedWordPairs: m.word_pairs && m.word_pairs.length > 0 ? m.word_pairs : undefined,
       }))
-    const byEnglish = new Map<number, Match>()
-    restored.forEach((m) => byEnglish.set(m.englishId, m))
-    const list = Array.from(byEnglish.values())
+    let list: Match[] = []
+    restored.forEach((m) => {
+      const ids = englishIdsOf(m)
+      list = [...list.filter((old) => !englishIdsOf(old).some((id) => ids.includes(id))), m]
+    })
     setMatches(list)
     return list.length
   }
@@ -690,7 +700,7 @@ function TranslationGame() {
       setChuukeseUrl(data.chuukese.url || '')
       setArticleTitle(data.english.title || '')
       const count = restoreMatches(data.matches)
-      setSelectedEnglish(null)
+      setSelectedEnglish([])
       setSelectedChuukese([])
       notifications.show({
         title: 'Article Restored',
@@ -727,33 +737,34 @@ function TranslationGame() {
 
   const handleEnglishClick = (id: number) => {
     // If already matched, allow re-editing by removing and reopening modal
-    const existingMatch = matches.find(m => m.englishId === id)
+    const existingMatch = matches.find(m => englishIdsOf(m).includes(id))
     if (existingMatch) {
       // Remove from matches so sentence is editable again
-      setMatches(prev => prev.filter(m => m.englishId !== id))
+      setMatches(prev => prev.filter(m => m !== existingMatch))
       setScore(prev => Math.max(0, prev - 10))
       setCorrectMatches(prev => Math.max(0, prev - 1))
       // Reopen modal with previously saved word pairs
-      openEditModal(id, existingMatch.chuukeseIds, existingMatch.savedWordPairs)
+      openEditModal(englishIdsOf(existingMatch), existingMatch.chuukeseIds, existingMatch.savedWordPairs)
       return
     }
-    
-    // If this English is already selected, deselect it
-    if (selectedEnglish === id) {
-      setSelectedEnglish(null)
-      setSelectedChuukese([])
+
+    // Several English sentences can be chosen for one match: a click adds a
+    // sentence, a second click takes it away. The Chuukese choice is kept
+    // unless no English sentence is left.
+    if (selectedEnglish.includes(id)) {
+      const left = selectedEnglish.filter(eid => eid !== id)
+      setSelectedEnglish(left)
+      if (left.length === 0) setSelectedChuukese([])
       return
     }
-    
-    setSelectedEnglish(id)
-    setSelectedChuukese([])  // Reset Chuukese selection when selecting new English
+    setSelectedEnglish([...selectedEnglish, id].sort((a, b) => a - b))
   }
 
   const handleChuukeseClick = (id: number) => {
     // If already matched, allow clicking to re-pair via the English sentence
     if (matches.some(m => m.chuukeseIds.includes(id))) return
     
-    if (!selectedEnglish) {
+    if (selectedEnglish.length === 0) {
       notifications.show({
         title: 'Select English First',
         message: 'Please select an English sentence before selecting Chuukese sentences',
@@ -771,24 +782,25 @@ function TranslationGame() {
   }
 
   const handleConfirmMatch = () => {
-    if (selectedEnglish === null || selectedChuukese.length === 0) {
+    if (selectedEnglish.length === 0 || selectedChuukese.length === 0) {
       notifications.show({
         title: 'Incomplete Selection',
-        message: 'Please select both English and at least one Chuukese sentence',
+        message: 'Please select at least one English and one Chuukese sentence',
         color: 'orange'
       })
       return
     }
     
-    openEditModal(selectedEnglish, selectedChuukese)
+    // Both sides in article order, whatever order they were clicked in.
+    openEditModal(selectedEnglish, [...selectedChuukese].sort((a, b) => a - b))
   }
 
-  const openEditModal = (englishId: number, chuukeseIds: number[], existingPairs?: WordPair[]) => {
-    const englishSentence = englishSentences.find(s => s.id === englishId)
-    if (englishSentence) {
-      setEditingEnglishId(englishId)
+  const openEditModal = (englishIds: number[], chuukeseIds: number[], existingPairs?: WordPair[]) => {
+    const chosen = englishIds.map(id => englishSentences.find(s => s.id === id)).filter((s): s is Sentence => !!s)
+    if (chosen.length > 0) {
+      setEditingEnglishIds(chosen.map(s => s.id))
       setPendingChuukeseIds(chuukeseIds)
-      const engText = englishSentence.editedText || englishSentence.text
+      const engText = chosen.map(s => s.editedText || s.text).join(' ')
       setEditedText(engText)
 
       // Initialize edited Chuukese texts with current values
@@ -863,14 +875,17 @@ function TranslationGame() {
   }
 
   const handleSaveEdit = async () => {
-    if (editingEnglishId !== null && pendingChuukeseIds.length > 0) {
-      // Update the English sentence with edited text
-      setEnglishSentences(prev => 
-        prev.map(s => s.id === editingEnglishId 
-          ? { ...s, editedText: editedText } 
-          : s
+    if (editingEnglishIds.length > 0 && pendingChuukeseIds.length > 0) {
+      // Update the English sentence with edited text. Several sentences matched
+      // together are edited as one text, which is kept on the match instead.
+      if (editingEnglishIds.length === 1) {
+        setEnglishSentences(prev =>
+          prev.map(s => s.id === editingEnglishIds[0]
+            ? { ...s, editedText: editedText }
+            : s
+          )
         )
-      )
+      }
       
       // Update Chuukese sentences with edited texts
       setChuukeseSentences(prev =>
@@ -883,7 +898,7 @@ function TranslationGame() {
       )
       
       // Proceed with sentence match
-      attemptMatch(editingEnglishId, pendingChuukeseIds, wordPairs, editedText, editedChuukeseTexts)
+      attemptMatch(editingEnglishIds, pendingChuukeseIds, wordPairs, editedText, editedChuukeseTexts)
 
       // Save word pairs if any were linked (awaited so DB is updated before modal closes).
       // The server returns the refreshed entries, which go straight into the
@@ -897,7 +912,7 @@ function TranslationGame() {
               grammar: p.grammar,
               description: p.description,
             })),
-            source_sentence_id: `${editingEnglishId}_${pendingChuukeseIds.join('_')}`,
+            source_sentence_id: `${editingEnglishIds.join('+')}_${pendingChuukeseIds.join('_')}`,
             article_id: articleId,
             article_title: articleTitle,
             article_url: chuukeseUrl,
@@ -912,7 +927,7 @@ function TranslationGame() {
       }
       
       setEditModalOpen(false)
-      setEditingEnglishId(null)
+      setEditingEnglishIds([])
       setPendingChuukeseIds([])
       setEditedText('')
       setEditedChuukeseTexts({})
@@ -942,7 +957,7 @@ function TranslationGame() {
   const saveAddedWord = async (entry: AddedWord) => {
     const res = await axios.post('/api/brochures/match/words', {
       word_pairs: [{ chuukese: entry.word, english: entry.english, grammar: entry.grammar, description: entry.definition }],
-      source_sentence_id: `${editingEnglishId}_${pendingChuukeseIds.join('_')}`,
+      source_sentence_id: `${editingEnglishIds.join('+')}_${pendingChuukeseIds.join('_')}`,
       article_id: articleId,
       article_title: articleTitle,
       article_url: chuukeseUrl,
@@ -1038,23 +1053,26 @@ function TranslationGame() {
 
   const handleCancelEdit = () => {
     setEditModalOpen(false)
-    setEditingEnglishId(null)
+    setEditingEnglishIds([])
     setPendingChuukeseIds([])
     setEditedText('')
     setEditedChuukeseTexts({})
     setWordPairs([])
     setSelEnTokens([])
     setSelChkTokens([])
-    setSelectedEnglish(null)
+    setSelectedEnglish([])
     setSelectedChuukese([])
   }
 
-  const attemptMatch = async (englishId: number, chuukeseIds: number[], currentWordPairs: WordPair[], customEnglishText?: string, customChuukeseTexts?: Record<number, string>) => {
+  const attemptMatch = async (englishIds: number[], chuukeseIds: number[], currentWordPairs: WordPair[], customEnglishText?: string, customChuukeseTexts?: Record<number, string>) => {
     // For now, assume matches are correct
     const isCorrect = true
     
-    const englishSentence = englishSentences.find(s => s.id === englishId)
-    const englishText = customEnglishText || englishSentence?.editedText || englishSentence?.text || ''
+    const englishId = englishIds[0]
+    const chosen = englishIds.map(id => englishSentences.find(s => s.id === id)).filter((s): s is Sentence => !!s)
+    const originalEnglish = chosen.map(s => s.text).join(' ')
+    const currentEnglish = chosen.map(s => s.editedText || s.text).join(' ')
+    const englishText = customEnglishText || currentEnglish
     const chuukeseTexts = chuukeseIds.map(id => {
       // Use custom edited text if provided, otherwise fall back to sentence text
       if (customChuukeseTexts && customChuukeseTexts[id]) {
@@ -1068,9 +1086,10 @@ function TranslationGame() {
       // Save match to backend
       await axios.post('/api/brochures/match', {
         english_id: englishId,
+        english_ids: englishIds,
         chuukese_ids: chuukeseIds,
         english_text: englishText,
-        original_english_text: englishSentence?.text,
+        original_english_text: originalEnglish,
         chuukese_text: chuukeseTexts,
         is_correct: isCorrect,
         user_id: 'anonymous',
@@ -1081,9 +1100,10 @@ function TranslationGame() {
       
       // Add to matches with edited text and saved word pairs
       setMatches(prev => [...prev, { 
-        englishId, 
+        englishId,
+        englishIds,
         chuukeseIds,
-        editedEnglishText: customEnglishText || englishSentence?.editedText,
+        editedEnglishText: englishText !== originalEnglish ? englishText : undefined,
         savedWordPairs: currentWordPairs,
       }])
       setScore(score + 10)
@@ -1091,14 +1111,14 @@ function TranslationGame() {
       
       notifications.show({
         title: '✅ Match Saved!',
-        message: `+10 points (${chuukeseIds.length} Chuukese sentence${chuukeseIds.length > 1 ? 's' : ''})`,
+        message: `+10 points (${englishIds.length} English, ${chuukeseIds.length} Chuukese sentence${chuukeseIds.length > 1 ? 's' : ''})`,
         color: 'green'
       })
       
       setTotalAttempts(totalAttempts + 1)
       
       // Reset selections
-      setSelectedEnglish(null)
+      setSelectedEnglish([])
       setSelectedChuukese([])
       
     } catch {
@@ -1118,7 +1138,7 @@ function TranslationGame() {
     setPhrases({})
     setGloss(null)
     setArticleId(null)
-    setSelectedEnglish(null)
+    setSelectedEnglish([])
     setSelectedChuukese([])
     setEnglishUrl('')
     setChuukeseUrl('')
@@ -1143,8 +1163,16 @@ function TranslationGame() {
   ).values()) : []
 
   // The clue for the selected English sentence, if the server could pair its paragraph.
-  const activeHint: Hint | undefined =
-    showClues && selectedEnglish !== null ? hints[String(selectedEnglish)] : undefined
+  // With several English sentences chosen, their clues are shown together.
+  const activeHint: Hint | undefined = (() => {
+    if (!showClues) return undefined
+    const found = selectedEnglish.map(id => hints[String(id)]).filter((h): h is Hint => !!h)
+    if (found.length === 0) return undefined
+    return {
+      paragraph: Array.from(new Set(found.flatMap(h => h.paragraph))),
+      likely: Array.from(new Set(found.flatMap(h => h.likely))),
+    }
+  })()
   const clueFor = (chuukeseId: number): 'likely' | 'paragraph' | null => {
     if (!activeHint) return null
     if (activeHint.likely.includes(chuukeseId)) return 'likely'
@@ -1342,7 +1370,8 @@ function TranslationGame() {
           <Alert title="How to Play" color="blue">
             <Text size="sm">
               1. Click an English sentence — the Chuukese sentences from the same paragraph light up, and the likely match is marked <Badge size="xs" color="yellow" variant="filled">Clue</Badge><br />
-              2. Click one or more Chuukese sentences that match it (hover a word for its dictionary entry)<br />
+              &nbsp;&nbsp;&nbsp;Click more English sentences when the Chuukese says them together; click one again to take it away<br />
+              2. Click one or more Chuukese sentences that match (hover a word for its dictionary entry)<br />
               &nbsp;&nbsp;&nbsp;Matched pairs share a colour and number across both columns; click a matched English sentence to redo it<br />
               3. Click "Confirm Match" button<br />
               4. Edit the English text if needed before saving
@@ -1350,13 +1379,13 @@ function TranslationGame() {
           </Alert>
           
           {/* Confirm Match Button */}
-          {selectedEnglish !== null && selectedChuukese.length > 0 && (
+          {selectedEnglish.length > 0 && selectedChuukese.length > 0 && (
             <Button 
               size="md" 
               onClick={handleConfirmMatch}
               color="green"
             >
-              Confirm Match ({selectedChuukese.length} Chuukese sentence{selectedChuukese.length > 1 ? 's' : ''})
+              Confirm Match ({selectedEnglish.length} English + {selectedChuukese.length} Chuukese sentence{selectedChuukese.length > 1 ? 's' : ''})
             </Button>
           )}
         </>
@@ -1373,9 +1402,9 @@ function TranslationGame() {
             <ScrollArea h={600}>
               <Stack gap="xs">
                 {englishSentences.map((sentence) => {
-                  const badge = matchBadge(matches, m => m.englishId === sentence.id)
+                  const badge = matchBadge(matches, m => englishIdsOf(m).includes(sentence.id))
                   const matched = !!badge
-                  const selected = selectedEnglish === sentence.id
+                  const selected = selectedEnglish.includes(sentence.id)
                   
                   return (
                     <Paper

@@ -2,6 +2,34 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version. Every new entry also has features: one per change a person can use, with page (its name in the menu), path (where it opens), title (what changed), how (how it works) and example (goal, then steps to try it). The What's new window shows them the first time the site opens after the release.",
   "releases": [
     {
+      "version": "1.0.0.45",
+      "date": "2026-12-30",
+      "title": "Translation Game: match several English sentences to one or more Chuukese sentences",
+      "notes": [
+        "More than one English sentence can be chosen for a match. Click each English sentence that belongs together, then the Chuukese sentence or sentences that say the same, and press Confirm Match. Click a chosen sentence again to take it away.",
+        "This is for places where Chuukese says in one sentence what English says in two or three, or where it takes several on both sides.",
+        "The Match Words window shows the chosen English sentences as one text, in article order. Every sentence of the match gets the same colour and number on the board, and clicking any of them reopens the match.",
+        "Clues for every chosen English sentence are shown together."
+      ],
+      "features": [
+        {
+          "page": "Translation Game",
+          "path": "/game",
+          "title": "Match several English sentences at once",
+          "how": "Click the first English sentence, then each further English sentence that belongs with it. Click the Chuukese sentence or sentences that say the same. Confirm Match shows how many are chosen on each side; the words of all of them are matched together.",
+          "example": {
+            "goal": "Match two English sentences that the Chuukese article combines into one.",
+            "steps": [
+              "Open an article in the Translation Game.",
+              "Click the first English sentence, then the one after it: both are outlined.",
+              "Click the Chuukese sentence that says both.",
+              "Press Confirm Match (2 English + 1 Chuukese sentence), link the words and confirm."
+            ]
+          }
+        }
+      ]
+    },
+    {
       "version": "1.0.0.44",
       "date": "2026-12-30",
       "title": "Translation Game: add a word the dictionary does not hold, with a suggested definition",
