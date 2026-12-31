@@ -13,6 +13,9 @@ MAIN_APP_NAME=${MAIN_APP_NAME:-chuuk-dictionary}
 MAIN_IMAGE=${MAIN_IMAGE:-chuuk-dictionary-app}
 OLLAMA_APP_NAME=${OLLAMA_APP_NAME:-chuuk-ollama}
 OLLAMA_IMAGE=${OLLAMA_IMAGE:-chuuk-ollama}
+# Ollama is switched off (the site translates with Claude and Google). Set
+# DEPLOY_OLLAMA=true to build and run it again; it costs about $47 a month.
+DEPLOY_OLLAMA=${DEPLOY_OLLAMA:-false}
 IMAGE_TAG=${IMAGE_TAG:-latest}
 COSMOS_DB_NAME=${COSMOS_DB_NAME:-chuuk-dictionary-cosmos}
 # The MongoDB database inside that account. It has SHARED autoscale throughput:
@@ -196,9 +199,11 @@ build_images() {
   az acr build --registry "$ACR_NAME" --image "${MAIN_IMAGE}:${IMAGE_TAG}" --file Dockerfile --platform linux/amd64 .
   success "Main image built and pushed"
 
-  log "Building Ollama image ${OLLAMA_IMAGE}:${IMAGE_TAG} (linux/amd64)..."
-  az acr build --registry "$ACR_NAME" --image "${OLLAMA_IMAGE}:${IMAGE_TAG}" --file Dockerfile.ollama --platform linux/amd64 .
-  success "Ollama image built and pushed"
+  if [ "$DEPLOY_OLLAMA" = "true" ]; then
+    log "Building Ollama image ${OLLAMA_IMAGE}:${IMAGE_TAG} (linux/amd64)..."
+    az acr build --registry "$ACR_NAME" --image "${OLLAMA_IMAGE}:${IMAGE_TAG}" --file Dockerfile.ollama --platform linux/amd64 .
+    success "Ollama image built and pushed"
+  fi
 }
 
 load_or_generate_secret() {
@@ -451,7 +456,7 @@ json.dump(patch, sys.stdout)  # JSON is valid YAML
 }
 
 main() {
-  log "🚀 Starting Chuuk deployment (main + Ollama)"
+  log "🚀 Starting Chuuk deployment"
   require_az
   ensure_login
   ensure_resource_group
@@ -463,12 +468,16 @@ main() {
   build_images
   fetch_cosmos
   ensure_cosmos_database
-  deploy_ollama
+  if [ "$DEPLOY_OLLAMA" = "true" ]; then
+    deploy_ollama
+  fi
   deploy_main
   echo ""
   success "Deployment complete"
   echo "Main app: https://${APP_FQDN}"
-  echo "Ollama:   ${OLLAMA_BASE_URL} (internal)"
+  if [ "$DEPLOY_OLLAMA" = "true" ]; then
+    echo "Ollama:   ${OLLAMA_BASE_URL} (internal)"
+  fi
   echo "Logs: az containerapp logs show --name ${MAIN_APP_NAME} --resource-group ${RESOURCE_GROUP} --follow"
 }
 
