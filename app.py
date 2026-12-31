@@ -5964,16 +5964,17 @@ def api_wol_english():
         return jsonify({"error": str(e)}), 500
 
 
-def _dictionary_for_query(query: str) -> dict:
+def _dictionary_for_query(query: str, looked: dict | None = None) -> dict:
     """What our dictionary holds for a searched word or phrase.
 
     ``entry`` is the word's own entry (accent spellings folded together),
     ``phrase`` the multi-word headword when the whole query is one, ``words``
     each word of a phrase with its entry, and ``similar`` related headwords
-    when we hold nothing for a single word.
+    when we hold nothing for a single word. ``looked`` is an analysis that
+    already covers the query, when many are answered from one lookup.
     """
     query = query.strip().strip("\"“”")
-    looked = _analyze_text(query)
+    looked = looked or _analyze_text(query)
     found, similar, phrases = looked["dictionary"], looked["similar"], looked["phrases"]
     tokens = [m.group(0) for m in _WOL_WORD_RE.finditer(query)]
     out: dict = {"entry": None, "phrase": None, "words": [], "similar": []}
@@ -7893,7 +7894,33 @@ def api_my_word_definition():
         return jsonify({"error": "The dictionary is busy. Please try again in a moment."}), 503
 
 
-app.register_blueprint(_learner_blueprint(lambda: dict_db, login_required, _cosmos_retry, counterpart=_my_word_counterpart))
+def _my_words_entries(words: list[str]) -> dict:
+    """The dictionary's answer for each word of a person's list, from one
+    lookup of them all, so the list arrives with its entries."""
+    words = [w for w in dict.fromkeys(words) if w]
+    if not words:
+        return {}
+    looked = _analyze_text(" . ".join(words))  # the full stops keep two list words from reading as one phrase
+    out = {}
+    for w in words:
+        held = _dictionary_for_query(w, looked)
+        out[w] = {k: held[k] for k in ("entry", "phrase", "words")}
+    # The full entry as the Database page shows it (numbered definitions with
+    # their examples, how the word is built), from the rows held in memory.
+    wanted = {str(e["entry_id"]): e for held in out.values() for e in (held["entry"], held["phrase"]) if isinstance(e, dict) and e.get("entry_id")}
+    if wanted and entry_rows.ready():
+        for row in entry_rows.rows():
+            entry = wanted.get(str(row.get("_id")))
+            if entry is not None:
+                entry["senses"] = entry_browser.senses(row)
+                for field in ("form", "literal", "see_also", "grammar_note", "notes"):
+                    entry[field] = str(row.get(field) or "").strip()
+    elif wanted:
+        entry_rows.warm()
+    return out
+
+
+app.register_blueprint(_learner_blueprint(lambda: dict_db, login_required, _cosmos_retry, counterpart=_my_word_counterpart, entries=_my_words_entries))
 from src.api.talks import create_blueprint as _talks_blueprint  # noqa: E402
 from src.api.verbs import create_blueprint as _verbs_blueprint  # noqa: E402
 

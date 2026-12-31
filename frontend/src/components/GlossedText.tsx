@@ -121,8 +121,9 @@ export function GlossedWords({
   /** Multi-word headwords to underline as one unit when they occur. */
   phrases?: PhraseMap
   onGloss: (g: Gloss | null) => void
-  /** Clicking any word (known or not) reports it, for pages that edit entries. */
-  onWordClick?: (word: string) => void
+  /** Clicking any word (known or not) reports it, for pages that edit entries,
+   *  with where on the screen it was pressed. */
+  onWordClick?: (word: string, at: { x: number; y: number }) => void
   keyPrefix?: string
 }): ReactNode {
   const indicators = useIndicators()
@@ -186,7 +187,7 @@ export function GlossedWords({
     const label = entry ? `${tok}: ${entry.english || 'in the dictionary'}` : base ? `${tok}, from ${base.word}: ${base.english}` : span ? `${tok}, part of ${span.entry.text}` : near ? `${tok}: similar to ${near[0]?.word}` : tok
     const select = (e: { clientX: number; clientY: number; stopPropagation: () => void }) => {
       e.stopPropagation()
-      if (onWordClick) { onWordClick(tok); return }
+      if (onWordClick) { onWordClick(tok, { x: e.clientX, y: e.clientY }); return }
       if (!hoverable) return
       if (pinned === ti) { setPinned(null); onGloss(null) } else { setPinned(ti); onGloss(gloss(e)) }
     }

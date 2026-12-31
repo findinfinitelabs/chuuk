@@ -10,14 +10,17 @@
  * A list of pairs (a flashcard set exported from elsewhere) can be pasted in.
  * Everything here belongs to the person signed in.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ActionIcon, Alert, Autocomplete, Badge, Button, Container, Group, Loader, Modal, Paper, Popover, Progress, SegmentedControl, Stack, Table, Text,
-  TextInput, Textarea, Title, Tooltip,
+  ActionIcon, Alert, Anchor, Autocomplete, Badge, Button, Container, Group, Loader, Modal, Paper, Progress, SegmentedControl, Stack, Table, Text,
+  TextInput, Textarea, Title, Tooltip, UnstyledButton,
 } from '@mantine/core'
-import { IconCards, IconCheck, IconFlame, IconInfoCircle, IconMicrophone, IconPencil, IconPlus, IconTrash, IconUpload, IconX } from '@tabler/icons-react'
+import { IconCards, IconCheck, IconChevronDown, IconChevronRight, IconFlame, IconMicrophone, IconPencil, IconPlus, IconTrash, IconUpload, IconX } from '@tabler/icons-react'
 import axios from 'axios'
 import { useSuggestions } from '../hooks/useSuggestions'
+import { useUser } from '../contexts/UserContext'
+import EntryDetail from '../components/EntryDetail'
+import type { Sense } from '../components/EntryDetail'
 import styles from './MyWords.module.css'
 
 interface Word {
@@ -31,6 +34,10 @@ interface Word {
   seen: number
   right: number
   due: string | null
+  /** How often it is used in the analysed articles, as last counted; null before the first count. */
+  used?: Usage | null
+  /** The dictionary's entry, sent with the list. */
+  dictionary?: Held
 }
 
 interface Day { day: string; reviews: number; right: number; added: number }
@@ -84,62 +91,138 @@ function recognition(): Recognition | null {
 
 // ── What the dictionary says ─────────────────────────────────────────────────
 
-interface Entry { english?: string; grammar?: string; definition?: string; verified?: boolean }
+interface Entry {
+  english?: string; grammar?: string; definition?: string; verified?: boolean
+  /** The numbered definitions with their examples, as the Database page shows them. */
+  senses?: Sense[]
+  form?: string; literal?: string; see_also?: string; grammar_note?: string; notes?: string
+}
 interface Held { entry: Entry | null; phrase: Entry | null; words: { word: string; entry: Entry | null }[] }
 
-function EntryLines({ entry }: { entry: Entry }) {
+/** The whole entry as the Database page shows it: the numbered definitions,
+ *  how the word is built, its spellings, a sentence from wol.jw.org and the
+ *  verses of both testaments. */
+function EntryLines({ word, entry }: { word: string; entry: Entry }) {
+  const senses = entry.senses?.length ? entry.senses : entry.definition ? [{ definition: entry.definition, examples: [] }] : []
   return (
     <>
-      <Text size="sm"><b>{entry.english || 'No English given'}</b>{entry.grammar ? <Text span size="xs" c="dimmed"> · {entry.grammar}</Text> : null}</Text>
-      {entry.definition && <Text size="sm" style={{ whiteSpace: 'pre-line' }}>{entry.definition}</Text>}
+      <Text size="sm"><b>{entry.english || 'No English given'}</b>{entry.grammar ? <Text span size="xs" c="dimmed"> · {entry.grammar}</Text> : null}{entry.verified ? <Text span size="xs" c="dimmed"> · verified</Text> : null}</Text>
+      <EntryDetail entry={{ chuukese_word: word, senses, form: entry.form, literal: entry.literal, see_also: entry.see_also, grammar_note: entry.grammar_note, notes: entry.notes }} />
     </>
   )
 }
 
-/** The info button on a word: the dictionary's own entry, read when it is opened. */
-function Definition({ word }: { word: string }) {
-  const [opened, setOpened] = useState(false)
-  const [held, setHeld] = useState<Held | null>(null)
-  const [failed, setFailed] = useState('')
-  const open = () => {
-    setOpened((o) => !o)
-    if (held || opened) return
-    setFailed('')
+/** The dictionary's own entry for a word. It comes with the list, so opening
+ *  a row shows it at once; it is read here only when the list did not bring it. */
+function DictionaryEntry({ word, known }: { word: string; known?: Held }) {
+  const [got, setGot] = useState<{ word: string; held?: Held; failed?: string } | null>(null)
+  useEffect(() => {
+    if (known) return
+    let gone = false
     axios.get('/api/my-words/definition', { params: { word } })
-      .then((res) => setHeld(res.data))
-      .catch((e) => setFailed(errorMessage(e, 'Could not read the dictionary')))
-  }
+      .then((res) => { if (!gone) setGot({ word, held: res.data }) })
+      .catch((e) => { if (!gone) setGot({ word, failed: errorMessage(e, 'Could not read the dictionary') }) })
+    return () => { gone = true }
+  }, [word, known])
+  const mine = got && got.word === word ? got : null
+  const held = known || mine?.held
   const main = held?.entry || held?.phrase || null
   const parts = (held?.words || []).filter((w) => w.entry)
   return (
-    <Popover opened={opened} onChange={setOpened} width={340} position="bottom-start" withArrow shadow="md">
-      <Popover.Target>
-        <Tooltip label="What the dictionary says">
-          <ActionIcon variant="subtle" color="blue" aria-label={`What the dictionary says about ${word}`} aria-expanded={opened} onClick={open}>
-            <IconInfoCircle size={16} />
-          </ActionIcon>
-        </Tooltip>
-      </Popover.Target>
-      <Popover.Dropdown>
-        <Stack gap={6}>
-          <Text size="xs" fw={700} c="dimmed" tt="uppercase">In the dictionary</Text>
-          <Text className={styles.chk}>{word}</Text>
-          {failed ? <Text size="sm" c="red">{failed}</Text>
-            : !held ? <Group gap="xs"><Loader size="xs" /><Text size="sm" c="dimmed">Looking it up…</Text></Group>
-              : (
-                <>
-                  {main && <EntryLines entry={main} />}
-                  {!main && parts.length === 0 && <Text size="sm" c="dimmed">The dictionary has no entry for this.</Text>}
-                  {!main && parts.length > 0 && <Text size="sm" c="dimmed">The dictionary has no entry for the whole phrase. Word by word:</Text>}
-                  {parts.length > 0 && (main ? <Text size="xs" c="dimmed" mt={4}>Word by word:</Text> : null)}
-                  {parts.map((p) => (
-                    <Text key={p.word} size="sm"><Text span fw={600}>{p.word}</Text> — {p.entry?.english || '?'}{p.entry?.grammar ? <Text span size="xs" c="dimmed"> · {p.entry.grammar}</Text> : null}</Text>
-                  ))}
-                </>
-              )}
+    <Stack gap={6}>
+      <Text size="xs" fw={700} c="dimmed" tt="uppercase">In the dictionary</Text>
+      {mine?.failed ? <Text size="sm" c="red">{mine.failed}</Text>
+        : !held ? <Group gap="xs"><Loader size="xs" /><Text size="sm" c="dimmed">Looking it up…</Text></Group>
+          : (
+            <>
+              {main && <EntryLines word={word} entry={main} />}
+              {!main && parts.length === 0 && <Text size="sm" c="dimmed">The dictionary has no entry for this.</Text>}
+              {!main && parts.length > 0 && <Text size="sm" c="dimmed">The dictionary has no entry for the whole phrase. Word by word:</Text>}
+              {parts.length > 0 && (main ? <Text size="xs" c="dimmed" mt={4}>Word by word:</Text> : null)}
+              {parts.map((p) => (
+                <Text key={p.word} size="sm"><Text span fw={600}>{p.word}</Text> — {p.entry?.english || '?'}{p.entry?.grammar ? <Text span size="xs" c="dimmed"> · {p.entry.grammar}</Text> : null}</Text>
+              ))}
+            </>
+          )}
+    </Stack>
+  )
+}
+
+// ── Where a word is used ─────────────────────────────────────────────────────
+
+interface Usage { count: number; articles: number }
+interface UsedSentence { chuukese: string; english: string; spans: [number, number][] }
+interface UsedArticle { id: string; title: string; url: string; count: number; sentences: UsedSentence[] }
+interface Uses { word: string; count: number; shown: number; articles: UsedArticle[] }
+
+const times = (n: number) => (n === 1 ? 'once' : `${n} times`)
+const articlesText = (n: number) => (n === 1 ? '1 article' : `${n} articles`)
+
+/** The sentence with every use of the word bold and marked. */
+function Marked({ text, spans }: { text: string; spans: [number, number][] }) {
+  const parts: React.ReactNode[] = []
+  let at = 0
+  spans.forEach(([start, end], i) => {
+    if (start > at) parts.push(text.slice(at, start))
+    parts.push(<mark key={i} className={styles.hit}>{text.slice(start, end)}</mark>)
+    at = end
+  })
+  parts.push(text.slice(at))
+  return <Text className={styles.chk}>{parts}</Text>
+}
+
+/** The sentences last read for a word, kept in this browser so the row opens with them at once. */
+const usesKey = (id: string) => `myWordUses:${id}`
+function keptUses(id: string): Uses | undefined {
+  try {
+    const kept = JSON.parse(localStorage.getItem(usesKey(id)) || 'null')
+    return kept && Array.isArray(kept.articles) ? kept : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** The sentences a word is used in, article by article. The ones kept from
+ *  last time show at once; they are read again behind them and replaced if
+ *  anything changed. */
+function WordUses({ id }: { id: string }) {
+  const [got, setGot] = useState<{ id: string; uses?: Uses; failed?: string } | null>(() => ({ id, uses: keptUses(id) }))
+  useEffect(() => {
+    let gone = false
+    axios.get(`/api/my-words/${id}/usage`)
+      .then((res) => {
+        if (gone) return
+        setGot({ id, uses: res.data })
+        try { localStorage.setItem(usesKey(id), JSON.stringify(res.data)) } catch { /* a full store only means reading again next time */ }
+      })
+      // What was kept stays on screen when the new reading fails.
+      .catch((e) => { if (!gone) setGot((prev) => (prev?.id === id && prev.uses ? prev : { id, failed: errorMessage(e, 'Could not read the sentences') })) })
+    return () => { gone = true }
+  }, [id])
+  const mine = got && got.id === id ? got : null
+  const uses = mine?.uses
+  if (mine?.failed) return <Text size="sm" c="red">{mine.failed}</Text>
+  if (!uses) return <Group gap="xs"><Loader size="xs" /><Text size="sm" c="dimmed">Reading the sentences…</Text></Group>
+  const shown = uses.articles.reduce((n, a) => n + a.sentences.length, 0)
+  return (
+    <Stack gap="md">
+      <Text size="xs" fw={700} c="dimmed" tt="uppercase">Used {times(uses.count)} in {articlesText(uses.articles.length)}</Text>
+      {uses.articles.map((a) => (
+        <Stack key={a.id} gap={8}>
+          <Group gap="xs" wrap="nowrap" align="baseline">
+            <Text fw={700} size="sm" className={styles.chk}>{a.title || a.url}</Text>
+            <Badge size="xs" variant="light" color="gray">{a.count}</Badge>
+          </Group>
+          {a.sentences.map((sn, i) => (
+            <div key={i} className={styles.use}>
+              <Marked text={sn.chuukese} spans={sn.spans} />
+              {sn.english && <Text size="sm" c="dimmed">{sn.english}</Text>}
+            </div>
+          ))}
         </Stack>
-      </Popover.Dropdown>
-    </Popover>
+      ))}
+      {shown < uses.count && uses.shown >= 200 && <Text size="xs" c="dimmed">Only the first sentences are shown.</Text>}
+    </Stack>
   )
 }
 
@@ -196,10 +279,28 @@ function Flashcards({ words, onClose, onAnswered }: { words: Word[]; onClose: ()
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 
+/** The list as it was last time, kept in this browser for each person: the
+ *  words with their numbers and dictionary entries. The page opens with it at
+ *  once and brings it up to date behind the scenes. */
+const listKey = (email: string) => `myWords:${email.toLowerCase()}`
+function keptList(email: string | null): { words: Word[]; progress: ProgressData | null } | null {
+  if (!email) return null
+  try {
+    const kept = JSON.parse(localStorage.getItem(listKey(email)) || 'null')
+    return kept && Array.isArray(kept.words) ? { words: kept.words, progress: kept.progress || null } : null
+  } catch {
+    return null
+  }
+}
+
 export default function MyWords() {
-  const [words, setWords] = useState<Word[]>([])
-  const [progress, setProgress] = useState<ProgressData | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { email } = useUser()
+  const [kept] = useState(() => keptList(email))
+  const [words, setWords] = useState<Word[]>(kept?.words || [])
+  const [progress, setProgress] = useState<ProgressData | null>(kept?.progress || null)
+  const [loading, setLoading] = useState(!kept)
+  // True once the server's list has replaced the kept one; only then is it kept again.
+  const [fresh, setFresh] = useState(false)
   const [error, setError] = useState('')
   const [text, setText] = useState('')
   const [language, setLanguage] = useState('auto')
@@ -216,6 +317,12 @@ export default function MyWords() {
   const [importing, setImporting] = useState(false)
   const [importNote, setImportNote] = useState('')
   const [filter, setFilter] = useState('')
+  // How often each word is used in the analysed articles, counted again behind
+  // the list; until that arrives each word shows the number kept from last time.
+  const [usage, setUsage] = useState<{ usage: Record<string, Usage>; articles: number } | null>(null)
+  // One row is open at a time: its dictionary entry or the sentences it is used in.
+  const [open, setOpen] = useState<{ id: string; what: 'entry' | 'uses' } | null>(null)
+  const toggle = (id: string, what: 'entry' | 'uses') => setOpen((o) => (o && o.id === id && o.what === what ? null : { id, what }))
   const heard = useRef<Recognition | null>(null)
   const canListen = useMemo(() => typeof window !== 'undefined' && !!recognition(), [])
 
@@ -224,6 +331,7 @@ export default function MyWords() {
       const res = await axios.get('/api/my-words', { params: { day: localDay() } })
       setWords(res.data?.words || [])
       setProgress(res.data?.progress || null)
+      setFresh(true)
       setError('')
     } catch (e) {
       setError(errorMessage(e, 'Could not load your words'))
@@ -233,6 +341,17 @@ export default function MyWords() {
   }, [])
 
   useEffect(() => { void load() }, [load])
+
+  // Counted after the list is on screen, and again when a word is added or corrected.
+  const wordsKey = useMemo(() => words.map((w) => `${w.id}:${w.chuukese}`).join('|'), [words])
+  useEffect(() => {
+    if (!wordsKey) return
+    let gone = false
+    axios.get('/api/my-words/usage')
+      .then((res) => { if (!gone) setUsage({ usage: res.data?.usage || {}, articles: res.data?.articles || 0 }) })
+      .catch(() => { if (!gone) setUsage({ usage: {}, articles: 0 }) })
+    return () => { gone = true }
+  }, [wordsKey])
 
   /** `english` comes with a word picked from the dictionary's suggestions: the pair is kept as the dictionary has it. */
   const add = async (value: string, lang: string, english = '') => {
@@ -332,10 +451,20 @@ export default function MyWords() {
     }
   }
 
+  // Keep the list, with the newest numbers, for the next time the page opens.
+  useEffect(() => {
+    if (!email || !fresh) return
+    try {
+      localStorage.setItem(listKey(email), JSON.stringify({ words: words.map((w) => ({ ...w, used: usage?.usage[w.id] ?? w.used })), progress }))
+    } catch { /* a full store only means the page loads as before next time */ }
+  }, [email, fresh, words, progress, usage])
+
   const due = useMemo(() => words.filter(isDue), [words])
   const shownWords = useMemo(() => {
     const f = filter.trim().toLowerCase()
-    return f ? words.filter((w) => w.chuukese.toLowerCase().includes(f) || w.english.toLowerCase().includes(f)) : words
+    const shown = f ? words.filter((w) => w.chuukese.toLowerCase().includes(f) || w.english.toLowerCase().includes(f)) : words
+    // Alphabetical by the Chuukese; accents and capitals do not change the order.
+    return [...shown].sort((a, b) => a.chuukese.localeCompare(b.chuukese, undefined, { sensitivity: 'base' }))
   }, [words, filter])
   const most = Math.max(1, ...(progress?.days || []).map((d) => d.reviews + d.added))
   const sourceNote = (w: Word) => (
@@ -441,21 +570,35 @@ export default function MyWords() {
         {loading ? <Group justify="center" py="md"><Loader size="sm" /></Group>
           : words.length === 0 ? <Text size="sm" c="dimmed">No words yet. Add your first one above.</Text>
             : (
-              <Table.ScrollContainer minWidth={520}>
+              <Table.ScrollContainer minWidth={600}>
                 <Table verticalSpacing={6} highlightOnHover>
                   <Table.Thead>
-                    <Table.Tr><Table.Th>Chuukese</Table.Th><Table.Th>English</Table.Th><Table.Th>How well you know it</Table.Th><Table.Th>Next review</Table.Th><Table.Th /></Table.Tr>
+                    <Table.Tr><Table.Th>Chuukese</Table.Th><Table.Th>English</Table.Th><Table.Th><Tooltip label="Times used in the analysed articles. Press a number to read the sentences."><span>Used</span></Tooltip></Table.Th><Table.Th>How well you know it</Table.Th><Table.Th>Next review</Table.Th><Table.Th /></Table.Tr>
                   </Table.Thead>
                   <Table.Tbody>
-                    {shownWords.map((w) => (
-                      <Table.Tr key={w.id}>
+                    {shownWords.map((w) => {
+                      const used = usage?.usage[w.id] ?? w.used
+                      const opened = open?.id === w.id ? open.what : null
+                      return (
+                      <Fragment key={w.id}>
+                      <Table.Tr>
                         <Table.Td>
-                          <Group gap={4} wrap="nowrap">
-                            <Definition key={w.chuukese} word={w.chuukese} />
-                            <Text span className={styles.chk}>{w.chuukese}</Text> {sourceNote(w)}
-                          </Group>
+                          <Text span className={styles.chk}>{w.chuukese}</Text> {sourceNote(w)}
                         </Table.Td>
-                        <Table.Td>{w.english}</Table.Td>
+                        <Table.Td>
+                          <UnstyledButton className={styles.expand} onClick={() => toggle(w.id, 'entry')} aria-expanded={opened === 'entry'} aria-label={`${w.english}. ${opened === 'entry' ? 'Hide' : 'Show'} the dictionary entry for ${w.chuukese}`}>
+                            {opened === 'entry' ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}
+                            <span>{w.english}</span>
+                          </UnstyledButton>
+                        </Table.Td>
+                        <Table.Td>
+                          {!used ? <Text span size="sm" c="dimmed" aria-label="Not counted yet">…</Text>
+                            : used.count > 0 ? (
+                              <Tooltip label={`Used ${times(used.count)} in ${articlesText(used.articles)}. Press to ${opened === 'uses' ? 'hide' : 'read'} the sentences.`}>
+                                <Anchor component="button" type="button" fw={700} onClick={() => toggle(w.id, 'uses')} aria-expanded={opened === 'uses'}>{used.count}</Anchor>
+                              </Tooltip>
+                            ) : <Text span size="sm" c="dimmed">0</Text>}
+                        </Table.Td>
                         <Table.Td>
                           <span className={styles.boxes} role="img" aria-label={`Step ${w.box + 1} of ${BOXES}`}>
                             {Array.from({ length: BOXES }, (_, i) => <span key={i} className={`${styles.boxDot} ${i <= w.box && w.seen > 0 ? styles.boxDotOn : ''}`} />)}
@@ -470,7 +613,16 @@ export default function MyWords() {
                           </Group>
                         </Table.Td>
                       </Table.Tr>
-                    ))}
+                      {opened && (
+                        <Table.Tr className={styles.openRow}>
+                          <Table.Td colSpan={6}>
+                            {opened === 'entry' ? <DictionaryEntry word={w.chuukese} known={w.dictionary} /> : <WordUses key={w.id} id={w.id} />}
+                          </Table.Td>
+                        </Table.Tr>
+                      )}
+                      </Fragment>
+                      )
+                    })}
                   </Table.Tbody>
                 </Table>
               </Table.ScrollContainer>

@@ -28,12 +28,14 @@ from __future__ import annotations
 
 import hashlib
 import re
+import time
 from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, jsonify, request
 
 from src.api import user_library as _lib
 from src.core.word_evidence import plain
+from src.core.word_usage import UsageIndex
 
 PHRASES = "phrase"
 CARDS = "card"
@@ -44,6 +46,7 @@ MAX_WORDS = 2000
 LEARNED_BOX = 3
 DAYS_KEPT = 120
 DAYS_SHOWN = 14
+USAGE_KEPT = 300  # seconds the sentences of a person's articles are kept
 _DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MAX_PHRASES = 500
 MAX_CARDS = 2000
@@ -131,10 +134,12 @@ def parse_list(text: str, chuukese_first: bool = True) -> list[tuple[str, str]]:
     return out
 
 
-def create_blueprint(get_db, login_required, cosmos_retry, now=lambda: datetime.now(timezone.utc), counterpart=None):
+def create_blueprint(get_db, login_required, cosmos_retry, now=lambda: datetime.now(timezone.utc), counterpart=None, entries=None):
     """``counterpart(text, language)`` finds the other language for a word a
     person adds to their list: {"chuukese", "english", "source", "others"} or
-    None when nothing was found. ``language`` is "auto", "en" or "chk"."""
+    None when nothing was found. ``language`` is "auto", "en" or "chk".
+    ``entries(words)`` gives what the dictionary holds for each Chuukese word of
+    a list, ``{word: {"entry", "phrase", "words"}}``, from one lookup."""
     bp = Blueprint("learner", __name__)
 
     def col(kind: str):
@@ -340,16 +345,31 @@ def create_blueprint(get_db, login_required, cosmos_retry, now=lambda: datetime.
 
     def word(doc: dict) -> dict:
         out = {k: doc.get(k, "") for k in ("chuukese", "english", "source", "typed")}
+        # The list is all lowercase, whatever was typed or stored before it was.
+        out["chuukese"] = str(out["chuukese"] or "").lower()
         return {
             "id": str(doc["_id"]),
             **out,
-            "others": list(doc.get("others") or []),
+            "others": [str(o).lower() for o in (doc.get("others") or [])],
+            # How often it was used in the analysed articles when last counted; None before the first count.
+            "used": {"count": int(used.get("count") or 0), "articles": int(used.get("articles") or 0)} if isinstance(used := doc.get("used"), dict) else None,
             "box": int(doc.get("box") or 0),
             "seen": int(doc.get("seen") or 0),
             "right": int(doc.get("right") or 0),
             "due": iso(aware(doc.get("due"))),
             "created_at": iso(aware(doc.get("created_at"))),
         }
+
+    def with_dictionary(words: list[dict]) -> list[dict]:
+        """Each word with the dictionary's entry beside it, so opening a row
+        asks for nothing. Without it the page reads the entry when opened."""
+        if entries is None or not words:
+            return words
+        try:
+            found = entries([w["chuukese"] for w in words])
+        except Exception:
+            return words
+        return [{**w, "dictionary": found[w["chuukese"]]} if w["chuukese"] in found else w for w in words]
 
     def my_words(c, email) -> list[dict]:
         docs = cosmos_retry(lambda: list(c.find({"user_email": email, "kind": WORDS})))
@@ -363,7 +383,70 @@ def create_blueprint(get_db, login_required, cosmos_retry, now=lambda: datetime.
         if c is None or not email:
             return jsonify({"words": [], "progress": None})
         docs = my_words(c, email)
-        return jsonify({"words": [word(d) for d in docs], "progress": progress(c, email, docs, today(request.args))})
+        return jsonify({"words": with_dictionary([word(d) for d in docs]), "progress": progress(c, email, docs, today(request.args))})
+
+    # ── Where my words are used ──────────────────────────────────────────────
+    # Counted in every article saved in Article Analysis, whoever analysed it.
+    # The sentences are read once and kept a few minutes: every word of the
+    # list is looked up in them, and again when its sentences are opened.
+    usage_cache: dict = {}
+
+    def usage_index():
+        db = get_db()
+        if db is None or getattr(db, "db", None) is None:
+            return UsageIndex([])
+        if usage_cache and usage_cache["until"] > time.monotonic():
+            return usage_cache["index"]
+        ids = sorted((d["_id"] for d in cosmos_retry(lambda: list(db.db["article_analyses"].find({})))), key=str)
+        articles = []
+        for oid in ids:
+            doc = cosmos_retry(lambda o=oid: db.db["article_analyses"].find_one({"_id": o}))
+            if not doc:
+                continue
+            rows = cosmos_retry(lambda o=oid: list(db.db["article_analysis_paragraphs"].find({"analysis_id": o})))
+            rows.sort(key=lambda r: r.get("paragraph_index", 0))
+            paragraphs = [r.get("paragraph") or {} for r in rows] or doc.get("paragraphs") or []
+            sentences = [
+                {"chuukese": str(sn.get("chuukese") or ""), "english": str(sn.get("english_text") or "")}
+                for p in paragraphs for sn in (p.get("sentences") or []) if isinstance(sn, dict) and sn.get("chuukese")
+            ]
+            articles.append({"id": str(oid), "title": doc.get("chuukese_title") or "", "url": doc.get("url") or "", "sentences": sentences})
+        index = UsageIndex(articles)
+        usage_cache.update(until=time.monotonic() + USAGE_KEPT, index=index)
+        return index
+
+    @bp.route("/api/my-words/usage", methods=["GET"])
+    @login_required
+    def words_usage():
+        """How often each of my words is used in the analysed articles, counted
+        now. The page shows the numbers kept from last time and asks this in the
+        background to bring them up to date."""
+        c, email = col(WORDS), _lib.current_email()
+        if c is None or not email:
+            return jsonify({"usage": {}, "articles": 0})
+        index = usage_index()
+        usage = {}
+        for d in my_words(c, email):
+            counted = index.count(d.get("chuukese") or "")
+            usage[str(d["_id"])] = counted
+            # Kept on the word, so the list shows the number at once next time;
+            # written only when it changed.
+            if d.get("used") != counted:
+                cosmos_retry(lambda d=d, counted=counted: c.update_one({"_id": d["_id"], "user_email": email}, {"$set": {"used": counted}}))
+        return jsonify({"usage": usage, "articles": len(index.articles)})
+
+    @bp.route("/api/my-words/<word_id>/usage", methods=["GET"])
+    @login_required
+    def word_usage(word_id):
+        """The sentences one of my words is used in, by article, with where
+        the word stands in each so the page can mark it."""
+        c, email, oid = col(WORDS), _lib.current_email(), object_id(word_id)
+        if c is None or not email or oid is None:
+            return jsonify({"error": "Not found"}), 404
+        doc = cosmos_retry(lambda: c.find_one({"_id": oid, "user_email": email, "kind": WORDS}))
+        if not doc:
+            return jsonify({"error": "Not found"}), 404
+        return jsonify({"word": doc.get("chuukese") or "", **usage_index().uses(doc.get("chuukese") or "")})
 
     @bp.route("/api/my-words", methods=["POST"])
     @login_required
@@ -391,7 +474,7 @@ def create_blueprint(get_db, login_required, cosmos_retry, now=lambda: datetime.
         key = item_id(fold(found["chuukese"]))
         held = cosmos_retry(lambda: c.find_one({"user_email": email, "kind": WORDS, "item_id": key}))
         if held:
-            return jsonify({"word": word(held), "already": True})
+            return jsonify({"word": with_dictionary([word(held)])[0], "already": True})
         if cosmos_retry(lambda: c.count_documents({"user_email": email, "kind": WORDS})) >= MAX_WORDS:
             return jsonify({"error": f"Your list holds {MAX_WORDS} words. Remove one to add another."}), 400
         moment = now()
@@ -399,7 +482,7 @@ def create_blueprint(get_db, login_required, cosmos_retry, now=lambda: datetime.
             "user_email": email,
             "kind": WORDS,
             "item_id": key,
-            "chuukese": str(found["chuukese"])[:200],
+            "chuukese": str(found["chuukese"])[:200].lower(),
             "english": str(found["english"])[:300],
             "source": str(found.get("source") or "mine")[:40],
             "typed": str(found.get("typed") or "")[:10],
@@ -413,7 +496,7 @@ def create_blueprint(get_db, login_required, cosmos_retry, now=lambda: datetime.
         }
         doc["_id"] = cosmos_retry(lambda: c.insert_one(doc)).inserted_id
         tally(c, email, today(data), added=1)
-        return jsonify({"word": word(doc)}), 201
+        return jsonify({"word": with_dictionary([word(doc)])[0]}), 201
 
     @bp.route("/api/my-words/import", methods=["POST"])
     @login_required
@@ -433,6 +516,7 @@ def create_blueprint(get_db, login_required, cosmos_retry, now=lambda: datetime.
         moment = now()
         added = skipped = 0
         for chuukese, english in pairs:
+            chuukese = chuukese.lower()
             key = item_id(fold(chuukese))
             if key in have:
                 skipped += 1
@@ -462,7 +546,7 @@ def create_blueprint(get_db, login_required, cosmos_retry, now=lambda: datetime.
         held = cosmos_retry(lambda: c.find_one({"_id": oid, "user_email": email, "kind": WORDS}))
         if not held:
             return jsonify({"error": "Not found"}), 404
-        chuukese = _text(data, "chuukese", 200) or held.get("chuukese", "")
+        chuukese = (_text(data, "chuukese", 200) or held.get("chuukese", "")).lower()
         english = _text(data, "english", 300) or held.get("english", "")
         key = item_id(fold(chuukese))
         if key != held.get("item_id"):
@@ -470,11 +554,11 @@ def create_blueprint(get_db, login_required, cosmos_retry, now=lambda: datetime.
             if clash:
                 return jsonify({"error": f"“{chuukese}” is already in your list"}), 409
         change = {"chuukese": chuukese, "english": english, "item_id": key, "updated_at": now()}
-        if chuukese != held.get("chuukese") or english != held.get("english"):
+        if chuukese != str(held.get("chuukese") or "").lower() or english != held.get("english"):
             change["source"] = "mine"
         cosmos_retry(lambda: c.update_one({"_id": oid, "user_email": email}, {"$set": change}))
         held.update(change)
-        return jsonify({"word": word(held)})
+        return jsonify({"word": with_dictionary([word(held)])[0]})
 
     @bp.route("/api/my-words/<word_id>", methods=["DELETE"])
     @login_required
