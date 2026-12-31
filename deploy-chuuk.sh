@@ -455,6 +455,28 @@ json.dump(patch, sys.stdout)  # JSON is valid YAML
   success "Main app URL: https://${APP_FQDN}"
 }
 
+# Each build pushes a new image under the same tag and leaves the previous one
+# behind untagged (about 4.5 GB each). Remove those so registry storage stays
+# inside the 10 GB the Basic plan includes. A failure here never fails the deploy.
+cleanup_registry() {
+  local repos=("$MAIN_IMAGE")
+  if [ "$DEPLOY_OLLAMA" = "true" ]; then
+    repos+=("$OLLAMA_IMAGE")
+  fi
+  local repo digest digests removed
+  for repo in "${repos[@]}"; do
+    digests=$(az acr manifest list-metadata --registry "$ACR_NAME" --name "$repo" \
+      --query "[?tags==null].digest" -o tsv 2>/dev/null || true)
+    removed=0
+    for digest in $digests; do
+      if az acr repository delete --name "$ACR_NAME" --image "${repo}@${digest}" --yes >/dev/null 2>&1; then
+        removed=$((removed + 1))
+      fi
+    done
+    log "Registry cleanup: removed ${removed} untagged image(s) from ${repo}"
+  done
+}
+
 main() {
   log "🚀 Starting Chuuk deployment"
   require_az
@@ -472,6 +494,7 @@ main() {
     deploy_ollama
   fi
   deploy_main
+  cleanup_registry
   echo ""
   success "Deployment complete"
   echo "Main app: https://${APP_FQDN}"
