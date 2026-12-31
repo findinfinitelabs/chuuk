@@ -81,17 +81,40 @@ function Testament({ title, part }: { title: string; part: Verses | null }) {
   )
 }
 
+/** Evidence already read in this visit, so an entry opened again shows it at once. */
+const seen = new Map<string, Evidence>()
+
+/** Evidence read on an earlier visit, kept in this browser: shown at once and
+ *  read again behind it. */
+const evidenceKey = (word: string) => `entryEvidence:${word.toLowerCase()}`
+function keptEvidence(word: string): Evidence | undefined {
+  try {
+    const kept = JSON.parse(localStorage.getItem(evidenceKey(word)) || 'null')
+    return kept && Array.isArray(kept.spellings) ? kept : undefined
+  } catch {
+    return undefined
+  }
+}
+
 export default function EntryDetail({ entry }: { entry: DetailEntry }) {
-  const [evidence, setEvidence] = useState<Evidence | null>(null)
-  const [failed, setFailed] = useState(false)
+  const word = entry.chuukese_word
+  const [got, setGot] = useState<{ word: string; evidence?: Evidence; failed?: boolean } | null>(null)
+  const [kept] = useState(() => ({ word, evidence: keptEvidence(word) }))
+  const evidence = seen.get(word) || (got?.word === word ? got.evidence : undefined) || (kept.word === word ? kept.evidence : undefined) || null
+  const failed = !evidence && got?.word === word && !!got.failed
 
   useEffect(() => {
+    if (seen.has(word)) return
     let current = true
-    axios.get('/api/database/evidence', { params: { word: entry.chuukese_word } })
-      .then(r => { if (current) setEvidence(r.data) })
-      .catch(() => { if (current) setFailed(true) })
+    axios.get('/api/database/evidence', { params: { word } })
+      .then(r => {
+        seen.set(word, r.data)
+        try { localStorage.setItem(evidenceKey(word), JSON.stringify(r.data)) } catch { /* read again next time */ }
+        if (current) setGot({ word, evidence: r.data })
+      })
+      .catch(() => { if (current) setGot({ word, failed: true }) })
     return () => { current = false }
-  }, [entry.chuukese_word])
+  }, [word])
 
   const facts = [
     ['How it is built', entry.form], ['Literally', entry.literal], ['See', entry.see_also], ['Grammar', entry.grammar_note], ['Notes', entry.notes],

@@ -2,6 +2,52 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version. Every new entry also has features: one per change a person can use, with page (its name in the menu), path (where it opens), title (what changed), how (how it works) and example (goal, then steps to try it). The What's new window shows them the first time the site opens after the release.",
   "releases": [
     {
+      "version": "1.0.0.46",
+      "date": "2026-12-31",
+      "title": "My Words: add any word from an article, an alphabetical lowercase list, and the sentences each word is used in",
+      "notes": [
+        "In Article Analysis, press any Chuukese word: a small menu opens right at the word with Add to My Words, so you do not go back to the top of the page. The word goes onto your list with its English. A word the dictionary does not hold is translated first and marked for you to check.",
+        "Your words are listed in alphabetical order by the Chuukese, all in lowercase, however they were typed.",
+        "A new Used column shows how many times each word is used in the articles saved in Article Analysis. The numbers are kept from the last time, so they are there the moment the list opens; they are counted again behind the scenes and change only if an article was added or removed. A word you have just added shows … until its first count arrives.",
+        "Press the number: the row opens and shows the sentences the word is used in, article by article, with the word bold and marked and the English under each sentence. Press it again to close the row.",
+        "The ⓘ button is gone. Press the English of a word instead and the row opens with the whole entry as the Database page shows it: every numbered meaning, how the word is built, its spellings, a sentence from wol.jw.org and the verses of both testaments. The definition arrives with the list, so it is there at once.",
+        "My Words opens at once: the list, its numbers and its dictionary entries are kept in your browser from the last visit and brought up to date behind the scenes.",
+        "A word is found whatever its accents or umlauts, and a phrase is found where its words stand together. Only whole words are counted, so a longer word that begins the same way is not."
+      ],
+      "features": [
+        {
+          "page": "Article Analysis",
+          "path": "/article-analysis",
+          "title": "Add a word of the article to My Words",
+          "how": "Press a Chuukese word in an analysed article. A small menu opens at the word with its English and Add to My Words. Press it: the word is added to your list and the menu says so. The My Words button in the bar above the article does the same.",
+          "example": {
+            "goal": "Keep a word you met in an article so you can practise it.",
+            "steps": [
+              "Open an article in Article Analysis.",
+              "Press a word you want to remember.",
+              "Press Add to My Words in the menu that opens at the word.",
+              "Open My Words: the word is in your list."
+            ]
+          }
+        },
+        {
+          "page": "My Words",
+          "path": "/my-words",
+          "title": "See where your words are used",
+          "how": "Your list is in alphabetical order with a Used column: how many times each word is used in the analysed articles. Press the number and the row opens with the sentences, the word bold and marked. Press the English of a word to open its dictionary entry the same way.",
+          "example": {
+            "goal": "Read a word of your list in the sentences you have already studied.",
+            "steps": [
+              "Open My Words.",
+              "Find a word with a number under Used.",
+              "Press the number: the sentences open under the row, with the English underneath each.",
+              "Press the English of the word to see its dictionary entry instead."
+            ]
+          }
+        }
+      ]
+    },
+    {
       "version": "1.0.0.45",
       "date": "2026-12-30",
       "title": "Translation Game: match several English sentences to one or more Chuukese sentences",

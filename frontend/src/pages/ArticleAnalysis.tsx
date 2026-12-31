@@ -18,7 +18,7 @@ import {
 } from '@mantine/core'
 import {
   IconWorld, IconLanguage, IconAlertCircle, IconSearch, IconBookmark, IconExternalLink,
-  IconPencil, IconPlus, IconHistory, IconTrash, IconRefresh, IconSparkles, IconQuote, IconX, IconChevronDown, IconChevronRight, IconLink,
+  IconPencil, IconPlus, IconHistory, IconTrash, IconRefresh, IconSparkles, IconQuote, IconX, IconChevronDown, IconChevronRight, IconLink, IconCards, IconCheck,
 } from '@tabler/icons-react'
 import axios from 'axios'
 import { useUser } from '../contexts/UserContext'
@@ -259,7 +259,7 @@ function SentenceRow({
   label: string
   maps: { dictionary: Dictionary; similar: SimilarMap; phrases: PhraseMap }
   onGloss: (g: Gloss | null) => void
-  onSelect: (sel: Selection) => void
+  onSelect: (sel: Selection, at?: { x: number; y: number }) => void
   selectedKey: string | null
 }) {
   const [hoverKey, setHoverKey] = useState<string | null>(null)
@@ -316,7 +316,7 @@ function SentenceRow({
               similar={maps.similar}
               phrases={maps.phrases}
               onGloss={(g) => { onGloss(g); setHoverKey(g ? g.word.toLowerCase() : null) }}
-              onWordClick={(w) => onSelect({ word: w, key: w.toLowerCase(), sentence })}
+              onWordClick={(w, at) => onSelect({ word: w, key: w.toLowerCase(), sentence }, at)}
             />
           )
         ))}
@@ -507,6 +507,37 @@ export default function ArticleAnalysis() {
   const [matchTo, setMatchTo] = useState<{ word: string; key: string; to: SimilarWord } | null>(null)
   const [matchBusy, setMatchBusy] = useState(false)
   const [matchError, setMatchError] = useState('')
+  // Adding the selected word to the person's own My Words list.
+  const [myWord, setMyWord] = useState<{ key: string; busy?: boolean; note?: string; failed?: boolean } | null>(null)
+  // The small menu that opens at a word when it is pressed, so adding it to
+  // My Words does not mean going back to the top of the page.
+  const [wordMenu, setWordMenu] = useState<{ sel: Selection; x: number; y: number } | null>(null)
+  useEffect(() => {
+    if (!wordMenu) return
+    const close = () => setWordMenu(null)
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    document.addEventListener('click', close)
+    document.addEventListener('keydown', onKey)
+    window.addEventListener('scroll', close, true)
+    return () => {
+      document.removeEventListener('click', close)
+      document.removeEventListener('keydown', onKey)
+      window.removeEventListener('scroll', close, true)
+    }
+  }, [wordMenu])
+  const addToMyWords = async (sel: Selection, entry?: DictEntry) => {
+    setMyWord({ key: sel.key, busy: true })
+    try {
+      // The dictionary's English when the word has it; otherwise the server
+      // finds the English (dictionary first, then a translation).
+      const res = await axios.post('/api/my-words', entry?.english
+        ? { chuukese: sel.word, english: entry.english.slice(0, 300), from_dictionary: true }
+        : { text: sel.word, language: 'chk' })
+      setMyWord({ key: sel.key, note: res.data?.already ? 'Already in My Words' : 'Added to My Words' })
+    } catch (e) {
+      setMyWord({ key: sel.key, failed: true, note: errorMessage(e, 'Could not add the word') })
+    }
+  }
 
   // ── Literal sentences ───────────────────────────────────────────────────
   // Once an analysis is complete, each sentence gets a readable literal
@@ -1131,6 +1162,16 @@ export default function ArticleAnalysis() {
                   <Button size="xs" variant="light" color="teal" leftSection={<IconQuote size={14} />} onClick={() => setExamplesWord(selection.word)}>
                     Examples
                   </Button>
+                  {myWord?.key === selection.key && myWord.note && !myWord.failed ? (
+                    <Badge size="lg" variant="light" color="teal" leftSection={<IconCheck size={12} />}>{myWord.note}</Badge>
+                  ) : (
+                    <Tooltip label={myWord?.key === selection.key && myWord.failed ? myWord.note : 'Add this word to your My Words list'}>
+                      <Button size="xs" variant="light" color={myWord?.key === selection.key && myWord.failed ? 'red' : 'grape'} leftSection={<IconCards size={14} />}
+                        loading={myWord?.key === selection.key && !!myWord.busy} onClick={() => void addToMyWords(selection, selectedEntry)}>
+                        My Words
+                      </Button>
+                    </Tooltip>
+                  )}
                   <Tooltip label="Clear selection">
                     <ActionIcon variant="subtle" color="gray" onClick={() => setSelection(null)} aria-label="Clear selection"><IconX size={14} /></ActionIcon>
                   </Tooltip>
@@ -1264,7 +1305,7 @@ export default function ArticleAnalysis() {
                             label={kind === 'intro' ? `i${pi + 1}.${si + 1}` : `${prefix}.${si + 1}`}
                             maps={maps[pi]}
                             onGloss={setGloss}
-                            onSelect={setSelection}
+                            onSelect={(sel, at) => { setSelection(sel); setGloss(null); setWordMenu(at ? { sel, ...at } : null) }}
                             selectedKey={selection?.sentence === s ? selection.key : null}
                             articleRef={meta?.title || meta?.url || ''}
                           />
@@ -1304,6 +1345,36 @@ export default function ArticleAnalysis() {
       </Text>
 
       {gloss && <GlossCard gloss={gloss} />}
+      {wordMenu && (() => {
+        const { sel, x, y } = wordMenu
+        const entry = pageDictionary[sel.key]
+        const mine = myWord?.key === sel.key ? myWord : null
+        const above = y > window.innerHeight - 170
+        return (
+          <Paper
+            withBorder shadow="md" radius="md" p="xs" role="dialog" aria-label={`${sel.word}: actions`}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: 'fixed', zIndex: 250, width: 250,
+              left: Math.max(8, Math.min(x - 20, window.innerWidth - 258)),
+              ...(above ? { bottom: window.innerHeight - y + 14 } : { top: y + 14 }),
+            }}
+          >
+            <Stack gap={6}>
+              <Text fw={700} className={styles.headword} c="blue.8">{sel.word}</Text>
+              <Text size="sm" c={entry?.english ? undefined : 'dimmed'} lineClamp={3}>{entry?.english || 'not in dictionary'}</Text>
+              {mine?.note && !mine.failed ? (
+                <Badge size="lg" variant="light" color="teal" leftSection={<IconCheck size={12} />}>{mine.note}</Badge>
+              ) : (
+                <Button size="xs" variant="light" color="grape" leftSection={<IconCards size={14} />} loading={!!mine?.busy} onClick={() => void addToMyWords(sel, entry)}>
+                  Add to My Words
+                </Button>
+              )}
+              {mine?.failed && <Text size="xs" c="red">{mine.note}</Text>}
+            </Stack>
+          </Paper>
+        )
+      })()}
 
       <EntryEditor
         opened={!!editor}

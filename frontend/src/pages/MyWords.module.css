@@ -110,3 +110,44 @@
   font-weight: 600;
   color: #376B9A;
 }
+
+/* The English of a word: press it to open the dictionary entry under the row */
+.expand {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  font-size: inherit;
+}
+
+.expand svg {
+  flex: none;
+  margin-top: 4px;
+  color: #6685A1;
+}
+
+.expand:hover span,
+.expand:focus-visible span {
+  text-decoration: underline;
+}
+
+/* The opened part of a row: its dictionary entry or the sentences it is used in */
+.openRow > td {
+  background: #F5F8FB;
+  padding: 12px 16px 14px 28px;
+}
+
+/* One sentence a word is used in */
+.use {
+  padding-left: 10px;
+  border-left: 3px solid #D9E2EC;
+}
+
+/* The word itself inside that sentence */
+.hit {
+  font-weight: 700;
+  color: inherit;
+  background: #DCEBFA;
+  border-radius: 3px;
+  padding: 0 2px;
+}
