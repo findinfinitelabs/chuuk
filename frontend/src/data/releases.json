@@ -2,6 +2,49 @@
   "_format": "Version is major.minor.build.deploy. Newest release first. Add a new entry here for every deployment; the footer shows the first entry's version. Every new entry also has features: one per change a person can use, with page (its name in the menu), path (where it opens), title (what changed), how (how it works) and example (goal, then steps to try it). The What's new window shows them the first time the site opens after the release.",
   "releases": [
     {
+      "version": "1.0.0.47",
+      "date": "2026-12-31",
+      "title": "My Words: the review is multiple choice, and a new word arrives with its count and definition",
+      "notes": [
+        "Reviewing your words is now multiple choice. Each card shows a word and up to four answers to pick from, taken from your other words. It no longer asks whether you knew the answer.",
+        "After you pick, the right answer turns green with a tick. If your pick was wrong it turns red with an X. Under the answers the right word is shown with its English, its part of speech and the dictionary's definitions. Press Next to go on.",
+        "A word you add is counted in the analysed articles as it is added, so it is in the list at once with its Used number and its dictionary entry. Its sentences are read straight away too, so pressing the number opens them without a wait. This is also true of a word added from Article Analysis.",
+        "Behind the scenes: the unused Ollama service was switched off and old copies of the site were removed from storage, which lowers the monthly hosting cost. Nothing on the site changes because of it."
+      ],
+      "features": [
+        {
+          "page": "My Words",
+          "path": "/my-words",
+          "title": "Review with multiple choice",
+          "how": "Press Review. Each card shows a word and the answers to pick from. Pick one: the right answer turns green and shows its definition, and a wrong pick turns red. Press Next for the following card. A word you got right comes back after a longer wait each time; one you missed comes back tomorrow.",
+          "example": {
+            "goal": "Practise the words that are due and see the definition of each answer.",
+            "steps": [
+              "Open My Words.",
+              "Press Review.",
+              "Pick the answer you think is right.",
+              "Read the definition under the green answer, then press Next."
+            ]
+          }
+        },
+        {
+          "page": "My Words",
+          "path": "/my-words",
+          "title": "A new word arrives with its count and definition",
+          "how": "Type a word and add it. It appears in the list at once with its Used number and its dictionary entry. Press the number to read the sentences it is used in.",
+          "example": {
+            "goal": "Add a word and see straight away where it is used.",
+            "steps": [
+              "Open My Words.",
+              "Type a word and press Add.",
+              "Look at its Used number in the list.",
+              "Press the number to read the sentences."
+            ]
+          }
+        }
+      ]
+    },
+    {
       "version": "1.0.0.46",
       "date": "2026-12-31",
       "title": "My Words: add any word from an article, an alphabetical lowercase list, and the sentences each word is used in",

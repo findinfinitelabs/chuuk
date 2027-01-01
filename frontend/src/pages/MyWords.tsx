@@ -228,51 +228,123 @@ function WordUses({ id }: { id: string }) {
 
 // ── Flashcards ───────────────────────────────────────────────────────────────
 
-function Flashcards({ words, onClose, onAnswered }: { words: Word[]; onClose: () => void; onAnswered: (w: Word) => void }) {
-  const [index, setIndex] = useState(0)
-  const [shown, setShown] = useState(false)
-  const [right, setRight] = useState(0)
-  const word = words[index]
+/** One question: a word, the side asked for, and the answers to pick from. */
+interface Card { word: Word; fromEnglish: boolean; answer: string; choices: string[] }
 
-  const answer = (correct: boolean) => {
-    if (!word) return
+const CHOICES = 4
+const same = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'ʻ`-]/g, '').toLowerCase().trim()
+
+function shuffled<T>(list: T[]): T[] {
+  const out = [...list]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
+/** The wrong answers come from the person's other words. One that would also
+ *  be right (the same word, another accepted answer, or another word with the
+ *  same meaning) is never offered as wrong. */
+function makeCard(word: Word, fromEnglish: boolean, all: Word[]): Card {
+  const side = (w: Word) => (fromEnglish ? w.chuukese : w.english)
+  const asked = (w: Word) => (fromEnglish ? w.english : w.chuukese)
+  const answer = side(word)
+  const taken = new Set([same(answer), ...(word.others || []).map(same)])
+  const wrong: string[] = []
+  for (const other of shuffled(all)) {
+    if (wrong.length >= CHOICES - 1) break
+    const text = side(other)
+    if (other.id === word.id || !text || taken.has(same(text)) || same(asked(other)) === same(asked(word))) continue
+    taken.add(same(text))
+    wrong.push(text)
+  }
+  return { word, fromEnglish, answer, choices: shuffled([answer, ...wrong]) }
+}
+
+/** The dictionary's definitions for the right answer, shown once a card is answered. */
+function AnswerDefinition({ word }: { word: Word }) {
+  const entry = word.dictionary?.entry || word.dictionary?.phrase || null
+  const definitions = entry?.senses?.length ? entry.senses.map((sn) => sn.definition).filter(Boolean) : entry?.definition ? [entry.definition] : []
+  return (
+    <div className={styles.answerNote}>
+      <Text size="sm"><Text span fw={700} className={styles.chk}>{word.chuukese}</Text> — {word.english}{entry?.grammar ? <Text span size="xs" c="dimmed"> · {entry.grammar}</Text> : null}</Text>
+      {definitions.length === 1 && <Text size="sm" mt={4}>{definitions[0]}</Text>}
+      {definitions.length > 1 && (
+        <ol className={styles.answerSenses}>
+          {definitions.map((d, i) => <li key={i}><Text size="sm">{d}</Text></li>)}
+        </ol>
+      )}
+      {definitions.length === 0 && <Text size="xs" c="dimmed" mt={4}>The dictionary has no definition for this word.</Text>}
+    </div>
+  )
+}
+
+function Flashcards({ words, all, onClose, onAnswered }: { words: Word[]; all: Word[]; onClose: () => void; onAnswered: (w: Word) => void }) {
+  // Every other card asks from Chuukese, so both directions are practised.
+  const [cards] = useState<Card[]>(() => words.map((w, i) => makeCard(w, i % 2 === 0, all)))
+  const [index, setIndex] = useState(0)
+  const [picked, setPicked] = useState<string | null>(null)
+  const [right, setRight] = useState(0)
+  const card = cards[index]
+
+  const pick = (choice: string) => {
+    if (!card || picked !== null) return
+    const correct = choice === card.answer
+    setPicked(choice)
     if (correct) setRight((n) => n + 1)
-    axios.post(`/api/my-words/${word.id}/answer`, { correct, day: localDay() })
+    axios.post(`/api/my-words/${card.word.id}/answer`, { correct, day: localDay() })
       .then((res) => { if (res.data?.word) onAnswered(res.data.word) })
       .catch(() => { /* practising still works when the answer cannot be recorded */ })
-    setShown(false)
-    setIndex((i) => i + 1)
   }
+  const next = () => { setPicked(null); setIndex((i) => i + 1) }
 
-  if (!word) {
+  if (!card) {
     return (
       <Stack gap="sm" align="center" py="md">
         <Text fw={700} size="lg">Done for now</Text>
-        <Text>You knew {right} of {words.length}.</Text>
-        <Text size="sm" c="dimmed" ta="center">Words you knew come back after a longer wait each time. The others come back tomorrow.</Text>
+        <Text>You got {right} of {cards.length} right.</Text>
+        <Text size="sm" c="dimmed" ta="center">Words you got right come back after a longer wait each time. The others come back tomorrow.</Text>
         <Button onClick={onClose}>Close</Button>
       </Stack>
     )
   }
-  // Every other card asks from Chuukese, so both directions are practised.
-  const fromEnglish = index % 2 === 0
+  const answered = picked !== null
+  const wasRight = picked === card.answer
   return (
     <Stack gap="md">
-      <Progress value={(index / words.length) * 100} size="sm" radius="xl" aria-label={`Card ${index + 1} of ${words.length}`} />
+      <Progress value={(index / cards.length) * 100} size="sm" radius="xl" aria-label={`Card ${index + 1} of ${cards.length}`} />
       <div className={styles.card}>
-        <Text className={styles.cardAsk}>{fromEnglish ? 'How do you say this in Chuukese?' : 'What does this mean?'}</Text>
-        <Text className={styles.cardFront}>{fromEnglish ? word.english : word.chuukese}</Text>
-        {shown && <Text className={styles.cardBack}>{fromEnglish ? word.chuukese : word.english}</Text>}
+        <Text className={styles.cardAsk}>{card.fromEnglish ? 'How do you say this in Chuukese?' : 'What does this mean?'}</Text>
+        <Text className={styles.cardFront}>{card.fromEnglish ? card.word.english : card.word.chuukese}</Text>
       </div>
-      {shown ? (
-        <Group justify="center" gap="sm">
-          <Button variant="default" leftSection={<IconX size={16} />} onClick={() => answer(false)}>Not yet</Button>
-          <Button leftSection={<IconCheck size={16} />} onClick={() => answer(true)} autoFocus>I knew it</Button>
-        </Group>
-      ) : (
-        <Group justify="center"><Button onClick={() => setShown(true)} autoFocus>Show the answer</Button></Group>
+      <Stack gap={8} role="group" aria-label="Pick the answer">
+        {card.choices.map((choice) => {
+          const isAnswer = answered && choice === card.answer
+          const isWrongPick = answered && choice === picked && !wasRight
+          return (
+            <UnstyledButton
+              key={choice}
+              className={`${styles.choice} ${isAnswer ? styles.choiceRight : ''} ${isWrongPick ? styles.choiceWrong : ''}`}
+              onClick={() => pick(choice)}
+              disabled={answered}
+              aria-label={isAnswer ? `${choice}, the right answer` : isWrongPick ? `${choice}, your answer, wrong` : choice}
+            >
+              <span className={card.fromEnglish ? styles.chk : undefined}>{choice}</span>
+              {isAnswer && <IconCheck size={18} aria-hidden />}
+              {isWrongPick && <IconX size={18} aria-hidden />}
+            </UnstyledButton>
+          )
+        })}
+      </Stack>
+      {answered && (
+        <>
+          <Text size="sm" fw={700} c={wasRight ? 'green.8' : 'red.8'} role="status">{wasRight ? 'Right.' : 'Not this time. The right answer is in green.'}</Text>
+          <AnswerDefinition word={card.word} />
+          <Group justify="center"><Button onClick={next} autoFocus>{index + 1 < cards.length ? 'Next' : 'Finish'}</Button></Group>
+        </>
       )}
-      <Text size="xs" c="dimmed" ta="center">Card {index + 1} of {words.length}</Text>
+      <Text size="xs" c="dimmed" ta="center">Card {index + 1} of {cards.length}</Text>
     </Stack>
   )
 }
@@ -365,8 +437,15 @@ export default function MyWords() {
       const res = await axios.post('/api/my-words', english
         ? { chuukese: typed, english, from_dictionary: true, day: localDay() }
         : { text: typed, language: lang, day: localDay() })
-      setAdded({ word: res.data.word, already: !!res.data.already })
+      const word: Word = res.data.word
+      setAdded({ word, already: !!res.data.already })
       setText('')
+      // The word arrives with its count and dictionary entry, so it is in the
+      // list at once; its sentences are read now, ready for when the number is pressed.
+      setWords((all) => (all.some((x) => x.id === word.id) ? all : [word, ...all]))
+      axios.get(`/api/my-words/${word.id}/usage`)
+        .then((uses) => { try { localStorage.setItem(usesKey(word.id), JSON.stringify(uses.data)) } catch { /* read again when opened */ } })
+        .catch(() => { /* read again when opened */ })
       await load()
     } catch (e) {
       setError(errorMessage(e, 'Could not add that word'))
@@ -400,7 +479,7 @@ export default function MyWords() {
   }
 
   const replace = (w: Word) => {
-    setWords((all) => all.map((x) => (x.id === w.id ? w : x)))
+    setWords((all) => all.map((x) => (x.id === w.id ? { ...w, dictionary: w.dictionary ?? x.dictionary } : x)))
     setAdded((a) => (a && a.word.id === w.id ? { ...a, word: w } : a))
   }
 
@@ -631,7 +710,7 @@ export default function MyWords() {
 
       <Modal opened={!!session} onClose={() => { setSession(null); void load() }} size="md" title={<Text fw={700}>Review your words</Text>}>
         {/* Mounted afresh each time it opens, so every run starts at the first card. */}
-        {session && <Flashcards words={session} onClose={() => { setSession(null); void load() }} onAnswered={replace} />}
+        {session && <Flashcards words={session} all={words} onClose={() => { setSession(null); void load() }} onAnswered={replace} />}
       </Modal>
 
       <Modal opened={!!editing} onClose={() => setEditing(null)} title={<Text fw={700}>Correct this word</Text>}>

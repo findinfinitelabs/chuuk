@@ -494,6 +494,12 @@ def create_blueprint(get_db, login_required, cosmos_retry, now=lambda: datetime.
             "created_at": moment,
             "updated_at": moment,
         }
+        # Counted in the analysed articles as it is added, so the word arrives
+        # with its number. A count that fails only means it is counted later.
+        try:
+            doc["used"] = usage_index().count(doc["chuukese"])
+        except Exception:
+            pass
         doc["_id"] = cosmos_retry(lambda: c.insert_one(doc)).inserted_id
         tally(c, email, today(data), added=1)
         return jsonify({"word": with_dictionary([word(doc)])[0]}), 201
