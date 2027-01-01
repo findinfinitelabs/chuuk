@@ -111,7 +111,7 @@ export const TOURS: Record<string, Tour> = {
     page: 'My Words',
     steps: [
       { target: 'mywords-add', title: 'Add a word you want to learn', body: 'Type a word or phrase in English or Chuukese. As you type, words already in the dictionary appear underneath: pick one to add it as the dictionary has it. Or press Add and the other language is found, or translated when the dictionary does not have it. The microphone takes a spoken English word.' },
-      { target: 'mywords-review', title: 'Review what is due', body: 'Each word is a flashcard. Say the answer to yourself, show it, and say whether you knew it. A word you knew comes back after a longer wait each time; one you did not comes back tomorrow.' },
+      { target: 'mywords-review', title: 'Review what is due', body: 'Each word is a flashcard with answers to pick from. The right answer turns green with its definition; a wrong pick turns red. A word you got right comes back after a longer wait each time; one you missed comes back tomorrow.' },
       { target: 'mywords-progress', title: 'Your progress', body: 'How many words you have, how many you have learned, how many are due, and how many days in a row you have added or reviewed something.' },
       { target: 'mywords-import', title: 'Bring in a list', body: 'Paste a list of pairs, such as a flashcard set you exported, to add many words at once.' },
       { target: 'mywords-list', title: 'Your list', body: 'Your words in alphabetical order, with how often each is used in the analysed articles, how well you know it and when it comes back. Press the English to open the dictionary entry under the row; press the number under Used to read the sentences the word is used in. Use the pencil to correct a word and the bin to remove it.' },

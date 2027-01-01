@@ -201,8 +201,9 @@ def test_a_word_is_counted_in_every_analysed_article_whatever_its_accents():
     assert phrase["chuukese"] == "tongei kot"  # the list is all lowercase
     assert got["usage"][phrase["id"]] == {"count": 1, "articles": 1}
     assert got["usage"][unused["id"]] == {"count": 0, "articles": 0}
+    # A word is counted as it is added, so it arrives with its number.
+    assert word["used"] == {"count": 6, "articles": 3} and unused["used"] == {"count": 0, "articles": 0}
     # The numbers stay on the words: the list has them at once the next time.
-    assert word["used"] is None
     listed = {w["id"]: w["used"] for w in me.get("/api/my-words").get_json()["words"]}
     assert listed[word["id"]] == {"count": 6, "articles": 3} and listed[unused["id"]] == {"count": 0, "articles": 0}
 
